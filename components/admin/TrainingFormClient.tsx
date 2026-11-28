@@ -8,10 +8,13 @@ import {
   changeChoice,
   cruiseDatesLabel,
   cruiseDatesUrl,
+  daySailingCombos,
   PICK_ORDERS,
   pickFields,
   noChoice,
   optionsFor,
+  sailingsOnDayUrl,
+  typesFor,
   type CruiseChoice,
   type CruiseCombo,
   type PickOrder,
@@ -51,8 +54,16 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
   const [form, setForm] = useState<FormState>(() => emptyForm(browserZone()));
   const [formKey, setFormKey] = useState(0);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  // By Cruise/Ship (default) or By port: only the order of the cruise dropdowns changes.
+  // By Cruise/Ship (default) or By port only reorders the cruise dropdowns; By date starts from the cruise's start date.
   const [order, setOrder] = useState<PickOrder>("ship");
+  const types = TRAINING_TYPES.filter((type) => typesFor(order).includes(type.value));
+  /** Switching to or from By date starts the cruise again, and By date has no Onboarding training. */
+  const changeOrder = (next: PickOrder) => {
+    if ((next === "date") !== (order === "date")) {
+      set({ cruise: null, endDate: "", ...(form.type && !typesFor(next).includes(form.type) ? { type: "" } : {}) });
+    }
+    setOrder(next);
+  };
   // Counts estimate requests; a change to the form makes an answer still on its way stale.
   const lookupRef = useRef(0);
   // A session change suggests the travel again; any change needs a new estimate.
@@ -108,7 +119,8 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
     <section className="training-form" aria-labelledby="training-form-title">
       <div className="training-form__header">
         <h2 id="training-form-title">
-          Schedule training <span className="training-form__hint">(select Cruise line or Port first)</span>
+          Schedule training{" "}
+          <span className="training-form__hint">{order === "date" ? "(select the Cruise date first)" : "(select Cruise line or Port first)"}</span>
         </h2>
       </div>
 
@@ -121,7 +133,7 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
               name="training-order"
               value={option.value}
               checked={order === option.value}
-              onChange={() => setOrder(option.value)}
+              onChange={() => changeOrder(option.value)}
             />
             {option.label}
           </label>
@@ -129,13 +141,17 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
       </fieldset>
 
       <div className="training-form__fields" key={formKey}>
-        <CruisePicker
-          combos={combos}
-          today={today}
-          order={order}
-          cruise={form.cruise}
-          onChange={(cruise) => set({ cruise, endDate: "" })}
-        />
+        {order === "date" ? (
+          <DayCruisePicker combos={combos} today={today} onChange={(cruise) => set({ cruise, endDate: "" })} />
+        ) : (
+          <CruisePicker
+            combos={combos}
+            today={today}
+            order={order}
+            cruise={form.cruise}
+            onChange={(cruise) => set({ cruise, endDate: "" })}
+          />
+        )}
 
         <div className="training-form__field">
           <label htmlFor="training-trainer">Trainer</label>
@@ -152,7 +168,7 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
 
         <fieldset className="training-form__types">
           <legend>Training type</legend>
-          {TRAINING_TYPES.map((type) => (
+          {types.map((type) => (
             <label key={type.value} className={`training-form__type training-type--${type.value}`}>
               <input
                 type="radio"
@@ -279,6 +295,8 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
 
 const toOptions = (values: string[]): Option[] => values.map((value) => ({ label: value, value }));
 
+const labels = { cruiseLine: "Cruise line", ship: "Ship", port: "Port" } as const;
+
 const selectedValue = (option: unknown) => (Array.isArray(option) ? "" : String((option as Option | null)?.value ?? ""));
 
 type PickerProps = {
@@ -314,7 +332,7 @@ function CruisePicker({ combos, today, order, cruise, onChange }: PickerProps) {
   };
 
   const change = (field: keyof CruiseChoice, value: string) => {
-    const next = changeChoice(combos, choice, field, value);
+    const next = changeChoice(combos, choice, field, value, order);
     setChoice(next);
     setSailings([]);
     setLoading(false);
@@ -322,7 +340,6 @@ function CruisePicker({ combos, today, order, cruise, onChange }: PickerProps) {
     void loadSailings(next);
   };
 
-  const labels = { cruiseLine: "Cruise line", ship: "Ship", port: "Port" } as const;
   const dropdowns = pickFields(order).map((field) => ({ field, label: labels[field], options: toOptions(optionsFor(combos, choice, field)) }));
   const dateOptions = sailings.map((sailing) => ({ label: cruiseDatesLabel(sailing), value: String(sailing.id) }));
   const ready = Boolean(choice.ship && choice.port);
@@ -361,6 +378,86 @@ function CruisePicker({ combos, today, order, cruise, onChange }: PickerProps) {
           onChange={(option) => onChange(sailings.find((sailing) => String(sailing.id) === selectedValue(option)) ?? null)}
         />
       </div>
+    </>
+  );
+}
+
+type DayPickerProps = {
+  combos: CruiseCombo[];
+  today: string;
+  onChange: (cruise: CruiseOption | null) => void;
+};
+
+/**
+ * By date: Cruise date, then Cruise line, Ship, and Port dropdowns listing only
+ * the sailings starting that day. The cruise is chosen once all three fit one sailing.
+ */
+function DayCruisePicker({ combos, today, onChange }: DayPickerProps) {
+  const [day, setDay] = useState("");
+  const [sailings, setSailings] = useState<ReturnType<typeof daySailingCombos>>([]);
+  const [loading, setLoading] = useState(false);
+  const [choice, setChoice] = useState<CruiseChoice>(noChoice);
+  const request = useRef<AbortController | null>(null);
+
+  const changeDay = async (next: string) => {
+    request.current?.abort();
+    setDay(next);
+    setSailings([]);
+    setChoice(noChoice);
+    onChange(null);
+    if (!next) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true);
+    const response = await fetch(sailingsOnDayUrl(next), { signal: controller.signal }).catch(() => null);
+    const body = await response?.json().catch(() => null);
+    if (controller.signal.aborted) return;
+    setSailings(response?.ok ? daySailingCombos(body.docs as CruiseOption[], combos) : []);
+    setLoading(false);
+  };
+
+  const dayCombos = sailings.map(({ combo }) => combo);
+  const change = (field: keyof CruiseChoice, value: string) => {
+    const next = changeChoice(dayCombos, choice, field, value, "date");
+    setChoice(next);
+    const match = sailings.find(({ combo }) => combo.cruiseLine === next.cruiseLine && combo.ship === next.ship && combo.port === next.port);
+    onChange(match?.sailing ?? null);
+  };
+
+  return (
+    <>
+      <div className="training-form__field">
+        <label htmlFor="training-cruise-date">Cruise date</label>
+        <DatePicker
+          overrides={{ id: "training-cruise-date", minDate: new Date(`${today}T00:00:00`) }}
+          pickerAppearance="dayOnly"
+          displayFormat="d MMM yyyy"
+          placeholder="Choose a date"
+          value={day ? `${day}T12:00:00.000Z` : undefined}
+          onChange={(date) => void changeDay(date ? date.toISOString().slice(0, 10) : "")}
+        />
+      </div>
+      {pickFields("date").map((field) => {
+        const options = toOptions(optionsFor(dayCombos, choice, field));
+        return (
+          <div className="training-form__field" key={field}>
+            <label htmlFor={`training-${field}`}>{labels[field]}</label>
+            <ReactSelect
+              key={`${day}|${choice[field]}`}
+              inputId={`training-${field}`}
+              isSearchable
+              isClearable
+              disabled={!day}
+              isLoading={loading}
+              placeholder="Choose"
+              options={options}
+              value={options.find((option) => option.value === choice[field])}
+              noOptionsMessage={() => "No sailings start on this date."}
+              onChange={(option) => change(field, selectedValue(option))}
+            />
+          </div>
+        );
+      })}
     </>
   );
 }

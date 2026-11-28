@@ -561,22 +561,134 @@ test("the cruise fields are ordered By Cruise/Ship (default) or By port", async 
   await expect(page.locator(".training-form__field").filter({ has: page.locator("#training-ship") })).toContainText(cruise.ship);
 });
 
-test("clearing the cruise line clears the ship too", async ({ page }) => {
+test("By date lists the day's sailings and allows only Online and Departure day training", async ({ page }) => {
   await logIn(page);
-  const field = (id: string) => page.locator(".training-form__field").filter({ has: page.locator(`#${id}`) });
+  const order = page.getByRole("group", { name: "Choose the cruise" });
+  const types = page.getByRole("group", { name: "Training type" });
+  await page.getByLabel("Onboarding training", { exact: true }).check();
+  await order.getByLabel("By date").check();
+  const labels = page.locator(".training-form__fields > .training-form__field > label");
+  await expect(labels).toHaveText(["Cruise date", "Cruise line", "Ship", "Port", "Trainer"]);
+  await expect(types.getByRole("radio")).toHaveCount(2);
+  await expect(types.getByLabel("Onboarding training")).toHaveCount(0);
+  await expect(page.locator("#training-ship")).toBeDisabled();
+
+  const date = page.locator("#training-cruise-date");
+  await date.fill(cruiseDatesLabel({ ...cruise, endDate: null, arrival: "" }));
+  await date.press("Enter");
   await page.locator("#training-ship").fill(cruise.ship);
   await page.locator(".rs__option").filter({ hasText: cruise.ship }).first().click();
+  const field = (id: string) => page.locator(".training-form__field").filter({ has: page.locator(`#${id}`) });
   await expect(field("training-cruiseLine")).toContainText(cruise.cruiseLine);
-  const port = page.locator(".training-form__field").filter({ has: page.locator("#training-port") });
-  if (!(await port.innerText()).includes("Miami, Florida")) {
+  if (!(await field("training-port").innerText()).includes("Miami, Florida")) {
     await page.locator("#training-port").fill("Miami, Florida");
     await page.locator(".rs__option").filter({ hasText: "Miami, Florida" }).first().click();
   }
+  await chooseTrainer(page);
+  await types.getByLabel("Departure day training").check();
+  await expect(page.getByRole("button", { name: "Add to Calendar" })).toBeEnabled();
 
-  await field("training-cruiseLine").locator(".clear-indicator").click();
+  // Back to By Cruise/Ship: the cruise starts again and Onboarding returns.
+  await order.getByLabel("By Cruise/Ship").check();
+  await expect(types.getByRole("radio")).toHaveCount(3);
+  await expect(page.locator(".training-form__check")).toHaveText("Choose a cruise.");
+});
+
+test("By date, clearing a field clears the ones after it", async ({ page }) => {
+  await logIn(page);
+  await page.getByRole("group", { name: "Choose the cruise" }).getByLabel("By date").check();
+  const field = (id: string) => page.locator(".training-form__field").filter({ has: page.locator(`#${id}`) });
+  const clear = (id: string) => field(id).locator(".clear-indicator").click();
+  const date = page.locator("#training-cruise-date");
+  const chooseByDate = async () => {
+    // Typing the same date again would only reopen the calendar.
+    if (!(await date.inputValue())) {
+      await date.fill(cruiseDatesLabel({ ...cruise, endDate: null, arrival: "" }));
+      await date.press("Enter");
+    }
+    await page.locator("#training-ship").fill(cruise.ship);
+    await page.locator(".rs__option").filter({ hasText: cruise.ship }).first().click();
+    if (!(await field("training-port").innerText()).includes("Miami, Florida")) {
+      await page.locator("#training-port").fill("Miami, Florida");
+      await page.locator(".rs__option").filter({ hasText: "Miami, Florida" }).first().click();
+    }
+    await expect(field("training-cruiseLine")).toContainText(cruise.cruiseLine);
+  };
+
+  await chooseByDate();
+  await clear("training-ship");
+  await expect(field("training-ship")).not.toContainText(cruise.ship);
+  await expect(field("training-port")).not.toContainText("Miami, Florida");
+  await expect(field("training-cruiseLine")).toContainText(cruise.cruiseLine);
+
+  await chooseByDate();
+  await clear("training-cruiseLine");
   await expect(field("training-cruiseLine")).not.toContainText(cruise.cruiseLine);
   await expect(field("training-ship")).not.toContainText(cruise.ship);
+  await expect(field("training-port")).not.toContainText("Miami, Florida");
+
+  await chooseByDate();
+  await date.fill("");
+  await date.press("Enter");
+  await expect(field("training-cruiseLine")).not.toContainText(cruise.cruiseLine);
+  await expect(field("training-ship")).not.toContainText(cruise.ship);
+  await expect(field("training-port")).not.toContainText("Miami, Florida");
+  await expect(page.locator("#training-ship")).toBeDisabled();
+});
+
+test("By Cruise/Ship, clearing a dropdown clears the ones after it", async ({ page }) => {
+  await logIn(page);
+  const field = (id: string) => page.locator(".training-form__field").filter({ has: page.locator(`#${id}`) });
+  const clear = (id: string) => field(id).locator(".clear-indicator").click();
+  const dates = cruiseDatesLabel(cruise).split(" – ")[0];
+
+  await chooseCruise(page);
+  await clear("training-port");
+  await expect(field("training-port")).not.toContainText("Miami, Florida");
+  await expect(field("training-dates")).not.toContainText(dates);
+  await expect(field("training-ship")).toContainText(cruise.ship);
+
+  await chooseCruise(page);
+  await clear("training-ship");
+  await expect(field("training-ship")).not.toContainText(cruise.ship);
+  await expect(field("training-port")).not.toContainText("Miami, Florida");
+  await expect(field("training-dates")).not.toContainText(dates);
+  await expect(field("training-cruiseLine")).toContainText(cruise.cruiseLine);
+
+  await chooseCruise(page);
+  await clear("training-cruiseLine");
+  await expect(field("training-cruiseLine")).not.toContainText(cruise.cruiseLine);
+  await expect(field("training-ship")).not.toContainText(cruise.ship);
+  await expect(field("training-port")).not.toContainText("Miami, Florida");
+  await expect(page.locator("#training-dates")).toBeDisabled();
+});
+
+test("By port, clearing a dropdown clears the ones after it", async ({ page }) => {
+  await logIn(page);
+  await page.getByRole("group", { name: "Choose the cruise" }).getByLabel("By port").check();
+  const field = (id: string) => page.locator(".training-form__field").filter({ has: page.locator(`#${id}`) });
+  const clear = (id: string) => field(id).locator(".clear-indicator").click();
+  const dates = cruiseDatesLabel(cruise).split(" – ")[0];
+
+  await chooseCruise(page);
+  await clear("training-ship");
+  await expect(field("training-ship")).not.toContainText(cruise.ship);
+  await expect(field("training-dates")).not.toContainText(dates);
+  await expect(field("training-cruiseLine")).toContainText(cruise.cruiseLine);
   await expect(field("training-port")).toContainText("Miami, Florida");
+
+  await chooseCruise(page);
+  await clear("training-cruiseLine");
+  await expect(field("training-cruiseLine")).not.toContainText(cruise.cruiseLine);
+  await expect(field("training-ship")).not.toContainText(cruise.ship);
+  await expect(field("training-dates")).not.toContainText(dates);
+  await expect(field("training-port")).toContainText("Miami, Florida");
+
+  await chooseCruise(page);
+  await clear("training-port");
+  await expect(field("training-port")).not.toContainText("Miami, Florida");
+  await expect(field("training-cruiseLine")).not.toContainText(cruise.cruiseLine);
+  await expect(field("training-ship")).not.toContainText(cruise.ship);
   await expect(page.locator("#training-dates")).toBeDisabled();
 });
 
