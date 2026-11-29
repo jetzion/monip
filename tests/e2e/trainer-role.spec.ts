@@ -88,8 +88,7 @@ test("trainers get the Training Schedule tools and no website content", async ({
     expect((await request.get(path, { headers: trainer })).status(), path).toBe(200);
   }
 
-  // View only: no editing sailings, trainers, or port time zones.
-  expect((await request.patch(`/api/cruise-sailings/${cruiseId}`, { headers: trainer, data: { nights: 1 } })).status()).toBe(403);
+  // No importing sailings or adding trainers or port time zones (sailing times: see below).
   expect((await request.get("/api/cruise-sailings/template", { headers: trainer })).status()).toBe(403);
   expect((await request.post("/api/cruise-sailings/import", { headers: trainer })).status()).toBe(403);
   expect((await request.post("/api/trainers", { headers: trainer, data: { firstName: "No", lastName: "Access" } })).status()).toBe(403);
@@ -226,6 +225,44 @@ test("trainers change travel rates, but not a port's name or time zone", async (
       data: { flightFare: zone.flightFare ?? null, hotelPerNight: zone.hotelPerNight ?? null },
     });
     await request.post("/api/globals/training-costs", { headers: admin, data: { carRentalPerDay: costs.carRentalPerDay ?? null } });
+  }
+});
+
+test("trainers change a sailing's Arrival and Departure, and nothing else", async ({ page, request }) => {
+  type Sailing = { id: number; ship: string; nights: number; arrival: string | null; departure: string | null };
+  const ship = `E2E Role Ship ${RUN}`;
+  const created = await request.post("/api/cruise-sailings", {
+    headers: admin,
+    data: { cruiseLine: "E2E Line", ship, startDate: "2031-05-05T12:00:00.000Z", nights: 4, startPort: "Miami, Florida", arrival: "07:00", departure: "16:00" },
+  });
+  const sailing = ((await created.json()) as { doc: Sailing }).doc;
+  try {
+    const saved = await request.patch(`/api/cruise-sailings/${sailing.id}`, {
+      headers: trainer,
+      data: { ship: "Renamed", nights: 1, arrival: "07:45", departure: "18:15" },
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+    // Field access drops the admin-only fields and keeps the times.
+    expect(((await saved.json()) as { doc: Sailing }).doc).toMatchObject({ ship, nights: 4, arrival: "07:45", departure: "18:15" });
+
+    const invalid = await request.patch(`/api/cruise-sailings/${sailing.id}`, { headers: trainer, data: { arrival: "7pm" } });
+    expect(invalid.status()).toBe(400);
+    expect(await invalid.text()).toContain("The following field is invalid: Arrival");
+    expect((await request.post("/api/cruise-sailings", { headers: trainer, data: { cruiseLine: "No", ship: "Access", startDate: "2031-05-05" } })).status()).toBe(403);
+    expect((await request.delete(`/api/cruise-sailings/${sailing.id}`, { headers: trainer })).status()).toBe(403);
+
+    // In the admin, only Arrival and Departure can be edited.
+    await login(page, TRAINER);
+    await page.goto(`/admin/collections/cruise-sailings/${sailing.id}`);
+    await expect(page.locator("#field-ship")).toBeDisabled();
+    await expect(page.locator("#field-nights")).toBeDisabled();
+    await page.locator("#field-arrival").fill("06:30");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("updated successfully")).toBeVisible();
+    const after = await request.get(`/api/cruise-sailings/${sailing.id}?depth=0`, { headers: admin });
+    expect(((await after.json()) as Sailing).arrival).toBe("06:30");
+  } finally {
+    await request.delete(`/api/cruise-sailings/${sailing.id}`, { headers: admin });
   }
 });
 

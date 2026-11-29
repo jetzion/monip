@@ -1,17 +1,24 @@
 import type { CollectionConfig } from "payload";
 
-import { editTabsHiddenFromTrainers, isAdmin, isTraining } from "../access/roles";
+import { editTabsHiddenFromTrainers, isAdmin, isAdminField, isTraining } from "../access/roles";
 import { importEndpoint } from "../lib/sailings/import-endpoint";
 import { templateEndpoint } from "../lib/sailings/template-endpoint";
 import { isTimesOnly, timesOnlyWhere } from "../lib/sailings/times-only";
+import { isTime } from "../lib/training/time";
 
 const fullTextCell = "/components/admin/FullTextCell#FullTextCell";
 
 const dayOnly = { date: { pickerAppearance: "dayOnly" as const, displayFormat: "d MMM yyyy" } };
 
+/** Only admins change this field; trainers may change only Arrival and Departure. */
+const adminOnly = { update: isAdminField };
+
+const validTime = (value: string | null | undefined) => !value || isTime(value) || "Enter a time as HH:MM, for example 07:30.";
+
 /**
  * Cruise sailings imported from the fleet calendar workbook (Sailings sheet).
- * Admins edit, trainers view; operator data is commercially sensitive and never public.
+ * Admins edit; trainers view and change only Arrival and Departure. Operator data
+ * is commercially sensitive and never public.
  * Ship + Start date identifies a sailing; re-imports match on it.
  */
 export const CruiseSailings: CollectionConfig = {
@@ -34,7 +41,8 @@ export const CruiseSailings: CollectionConfig = {
       "arrival",
       "departure",
     ],
-    description: "Cruise sailings imported from the fleet calendar workbook. Admins and trainers only; only admins import or edit.",
+    description:
+      "Cruise sailings imported from the fleet calendar workbook. Admins and trainers only; only admins import or edit, and trainers may change Arrival and Departure.",
     pagination: { defaultLimit: 10, limits: [10, 25, 50, 100] },
     // "Hide sailings without arrival and departure times" (on by default).
     baseFilter: async ({ req }) => ((await isTimesOnly(req.payload, req.user)) ? timesOnlyWhere : null),
@@ -52,7 +60,7 @@ export const CruiseSailings: CollectionConfig = {
   access: {
     read: isTraining,
     create: isAdmin,
-    update: isAdmin,
+    update: isTraining,
     delete: isAdmin,
   },
   indexes: [{ fields: ["ship", "startDate"], unique: true }],
@@ -60,28 +68,29 @@ export const CruiseSailings: CollectionConfig = {
     {
       type: "row",
       fields: [
-        { name: "cruiseLine", label: "Cruise line", type: "text", required: true, index: true },
-        { name: "ship", label: "Ship", type: "text", required: true, index: true },
-        { name: "operator", label: "Operator", type: "text", index: true },
+        { name: "cruiseLine", label: "Cruise line", type: "text", access: adminOnly, required: true, index: true },
+        { name: "ship", label: "Ship", type: "text", access: adminOnly, required: true, index: true },
+        { name: "operator", label: "Operator", type: "text", access: adminOnly, index: true },
       ],
     },
     {
       type: "row",
       fields: [
-        { name: "startDate", label: "Start date", type: "date", required: true, index: true, admin: dayOnly },
-        { name: "endDate", label: "End date", type: "date", index: true, admin: dayOnly },
-        { name: "nights", label: "Nights", type: "number", min: 0, admin: { step: 1 } },
+        { name: "startDate", label: "Start date", type: "date", access: adminOnly, required: true, index: true, admin: dayOnly },
+        { name: "endDate", label: "End date", type: "date", access: adminOnly, index: true, admin: dayOnly },
+        { name: "nights", label: "Nights", type: "number", access: adminOnly, min: 0, admin: { step: 1 } },
       ],
     },
     {
       type: "row",
       fields: [
-        { name: "startPort", label: "Start port", type: "text", index: true },
-        { name: "endPort", label: "End port", type: "text" },
+        { name: "startPort", label: "Start port", type: "text", access: adminOnly, index: true },
+        { name: "endPort", label: "End port", type: "text", access: adminOnly },
       ],
     },
     {
       name: "portsInOrder",
+      access: adminOnly,
       label: "Ports in order",
       type: "textarea",
       admin: {
@@ -94,12 +103,14 @@ export const CruiseSailings: CollectionConfig = {
       fields: [
         {
           name: "confidence",
+          access: adminOnly,
           label: "Confidence",
           type: "text",
           admin: { components: { Cell: "/components/admin/ConfidenceCell#ConfidenceCell" } },
         },
         {
           name: "source",
+          access: adminOnly,
           label: "Source",
           type: "textarea",
           admin: { description: "Usually a URL.", components: { Cell: fullTextCell } },
@@ -113,12 +124,14 @@ export const CruiseSailings: CollectionConfig = {
           name: "arrival",
           label: "Arrival",
           type: "text",
+          validate: validTime,
           admin: { description: "Ship's arrival time at the start port on embarkation day (HH:MM)." },
         },
         {
           name: "departure",
           label: "Departure",
           type: "text",
+          validate: validTime,
           admin: { description: "Ship's departure time from the start port on embarkation day (HH:MM)." },
         },
       ],

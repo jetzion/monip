@@ -319,7 +319,8 @@ If credentials, content, access, or a business decision is missing:
 -   Cruise sailings and the Training Schedule (sessions, trainers, port
     time zones, the training report and its PDF) are commercially
     sensitive: keep them to admins and trainers (role `trainer`: view-only
-    sailings, trainers, and port time zones; no website content) and out of
+    sailings except Arrival and Departure, trainers, and port time zones
+    except travel rates; no website content) and out of
     public pages, search, the sitemap, and the chat. Content access uses
     `isContentEditor` (admins and editors), never "any logged-in user", and
     content collections are `hidden` from trainers in the admin menu.

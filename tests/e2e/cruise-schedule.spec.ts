@@ -198,6 +198,24 @@ test("Import Excel refuses files that are not .xlsx", async ({ request }) => {
   expect(await response.json()).toEqual({ error: "The file must be an Excel workbook (.xlsx)." });
 });
 
+test("in a narrow window the table scrolls sideways in a box no taller than the window", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await logIn(page);
+  const table = page.locator(".collection-list--cruise-sailings .table");
+  const box = await table.evaluate((element) => ({
+    overflowX: getComputedStyle(element).overflowX,
+    wider: element.scrollWidth > element.clientWidth,
+    height: element.getBoundingClientRect().height,
+  }));
+  expect(box).toMatchObject({ overflowX: "auto", wider: true });
+  expect(box.height).toBeLessThanOrEqual(800);
+
+  // The last column can be reached, and the headings stay on top.
+  await table.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+  await expect(table.locator("th").filter({ hasText: "Departure" })).toBeInViewport();
+  await expect(table.locator("thead th").first()).toHaveCSS("position", "sticky");
+});
+
 test("Ports in order and Source start hidden; the checkbox shows them", async ({ page }) => {
   await logIn(page);
   const toggle = () => page.getByLabel("Hide Ports in order and Source");

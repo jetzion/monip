@@ -481,8 +481,34 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
   }
 }
 
-// Sailings table: the ship stands out, aligned figures.
+// Sailings table: too wide for a narrow window, so it scrolls in a box no
+// taller than the window, keeping its horizontal scrollbar on screen. The
+// scrollbar is styled so macOS shows it before scrolling; headings stay on top.
 .collection-list--cruise-sailings .table {
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+
+  &::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 5px;
+    background: var(--theme-elevation-300);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--theme-elevation-50);
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--theme-elevation-0);
+  }
+
   td.cell-ship {
     font-weight: 600;
   }

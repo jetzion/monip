@@ -602,7 +602,7 @@ export interface Inquiry {
   createdAt: string;
 }
 /**
- * Cruise sailings imported from the fleet calendar workbook. Admins and trainers only; only admins import or edit.
+ * Cruise sailings imported from the fleet calendar workbook. Admins and trainers only; only admins import or edit, and trainers may change Arrival and Departure.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cruise-sailings".
