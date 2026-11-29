@@ -102,6 +102,13 @@ export function formTravel(form: FormState, portZones: Record<string, string>, h
   return { ...travelDefaults(times.type, trainingDays(times), homeBase), ...form.travel };
 }
 
+/** What is wrong with the form's trip, such as missing hotel dates, or null. */
+export function travelProblem(form: FormState, portZones: Record<string, string>, homeBase: string | null) {
+  const times = formTimes(form, portZones);
+  const travel = formTravel(form, portZones, homeBase);
+  return travel && !("message" in times) ? travelError(travel, trainingDays(times)) : null;
+}
+
 /**
  * Checks the form with the same rules the server uses. Returns the session
  * description when it can be added, or what is still missing or wrong.
@@ -114,7 +121,7 @@ export function checkForm(
   const times = formTimes(form, portZones);
   if ("message" in times) return { ready: false, reason: times.message };
   const travel = formTravel(form, portZones, homeBase);
-  const problem = travel && travelError(travel, trainingDays(times));
+  const problem = travelProblem(form, portZones, homeBase);
   if (problem) return { ready: false, reason: problem.message };
   if (travel && !form.estimate) return { ready: false, reason: "Click Estimate cost to see the travel cost." };
   if (travel && form.estimate?.lookup === "loading") return { ready: false, reason: "Looking up current prices online." };

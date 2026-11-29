@@ -202,6 +202,15 @@ test("a trainer away from home base gets a suggested trip and an acknowledged es
     await travel.getByLabel("Destination airport", { exact: true }).fill("MIA");
     await travel.getByLabel("Hotel needed").check();
     await travel.getByLabel("Car rental needed").check();
+    // Hotel and car dates start blank; no estimate until they are chosen.
+    for (const label of ["Hotel check-in", "Hotel check-out", "Car pick-up", "Car return"]) await expect(travel.getByLabel(label)).toHaveValue("");
+    await expect(check).toHaveText("Choose the hotel check-in and check-out dates.");
+    await expect(page.getByRole("button", { name: "Estimate cost" })).toHaveCount(0);
+    await travel.getByLabel("Hotel check-in").fill(dayBefore);
+    await travel.getByLabel("Hotel check-out").fill(cruiseDay);
+    await expect(check).toHaveText("Choose the car rental pick-up and return dates.");
+    await travel.getByLabel("Car pick-up").fill(dayBefore);
+    await travel.getByLabel("Car return").fill(cruiseDay);
     await travel.getByLabel("Return date").fill(dayBefore);
     await expect(check).toContainText("The return date must be on or after the training ends");
     await travel.getByLabel("Return date").fill(cruiseDay);

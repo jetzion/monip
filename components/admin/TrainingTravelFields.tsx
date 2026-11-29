@@ -13,7 +13,7 @@ type DayField = "departureDate" | "returnDate" | "hotelCheckIn" | "hotelCheckOut
 type TextField = "departureCity" | "departureAirport" | "destinationAirport" | "returnAirport";
 type Choice = "airTravel" | "hotel" | "carRental" | "rideshare";
 
-/** The trainer's trip for in-person training away from home base. Dates are filled in from the training. */
+/** The trainer's trip for in-person training away from home base. Departure and return dates are suggested; hotel and car dates start blank. */
 export function TrainingTravelFields({ travel, onChange, endPort }: Props) {
   const day = (field: DayField, label: string) => (
     <div className="training-form__field">
@@ -49,7 +49,7 @@ export function TrainingTravelFields({ travel, onChange, endPort }: Props) {
   return (
     <fieldset className="training-travel">
       <legend>Travel</legend>
-      <p className="training-form__hint">Dates are suggested from the training; change them as needed.</p>
+      <p className="training-form__hint">Departure and return dates are suggested from the training. Choose the hotel and car rental dates.</p>
       {endPort && (
         <p className="training-form__hint">
           This cruise ends in {endPort}: enter the airport the trainer flies home from under Return from airport.

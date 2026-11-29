@@ -19,7 +19,17 @@ import {
   type CruiseCombo,
   type PickOrder,
 } from "@/lib/training/cruise-choice";
-import { checkForm, emptyForm, errorMessages, formTravel, sessionBody, travelChoice, type CruiseOption, type FormState } from "@/lib/training/form";
+import {
+  checkForm,
+  emptyForm,
+  errorMessages,
+  formTravel,
+  sessionBody,
+  travelChoice,
+  travelProblem,
+  type CruiseOption,
+  type FormState,
+} from "@/lib/training/form";
 import { estimateLines, withOverrides, type TravelRates } from "@/lib/training/estimate";
 import { DURATIONS, TRAINING_TYPES } from "@/lib/training/schedule";
 
@@ -255,7 +265,8 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
 
         {travel && <TrainingTravelFields travel={travel} onChange={setTravel} endPort={endsElsewhere} />}
 
-        {travel && lines && (
+        {/* No estimate until the trip is complete, such as the hotel and car dates chosen. */}
+        {travel && lines && !travelProblem(form, portZones, homeBase) && (
           <div className="training-estimate__wrap">
             <Button buttonStyle="secondary" size="medium" disabled={form.estimate?.lookup === "loading"} onClick={() => void estimate()}>
               Estimate cost

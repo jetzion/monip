@@ -44,8 +44,8 @@ export const trainingDays = (times: { startsAt: string; endsAt: string; timeZone
 
 /**
  * Suggested travel: leave the day before departure-day training or on the
- * cruise start day for onboarding, return on the last training day; hotel and
- * car cover the trip.
+ * cruise start day for onboarding, return on the last training day. Hotel and
+ * car dates start blank for the user to choose.
  */
 export function travelDefaults(type: TrainingType, days: TrainingDays, homeBase: string | null): Travel {
   const departureDate = type === "departureDay" ? addDays(days.first, -1) : days.first;
@@ -58,11 +58,11 @@ export function travelDefaults(type: TrainingType, days: TrainingDays, homeBase:
     destinationAirport: "",
     returnAirport: "",
     hotel: false,
-    hotelCheckIn: departureDate,
-    hotelCheckOut: days.last,
+    hotelCheckIn: "",
+    hotelCheckOut: "",
     carRental: false,
-    carPickUp: departureDate,
-    carReturn: days.last,
+    carPickUp: "",
+    carReturn: "",
     rideshare: false,
   };
 }

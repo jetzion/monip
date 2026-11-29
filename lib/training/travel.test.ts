@@ -24,7 +24,11 @@ describe("needsTravel", () => {
 
 describe("travelDefaults", () => {
   it("leaves the day before departure-day training and returns the same day", () => {
-    expect(trip()).toMatchObject({ departureCity: "Orlando, Florida", departureDate: "2026-12-04", returnDate: "2026-12-05", hotelCheckIn: "2026-12-04" });
+    expect(trip()).toMatchObject({ departureCity: "Orlando, Florida", departureDate: "2026-12-04", returnDate: "2026-12-05" });
+  });
+
+  it("leaves the hotel and car dates blank for the user to choose", () => {
+    expect(trip()).toMatchObject({ hotelCheckIn: "", hotelCheckOut: "", carPickUp: "", carReturn: "" });
   });
 
   it("covers the cruise for onboarding", () => {
@@ -57,10 +61,14 @@ describe("travelError", () => {
   });
 
   it("keeps hotel and car dates within the trip and in order", () => {
-    expect(travelError(trip({ hotel: true }), days)).toBeNull();
-    expect(travelError(trip({ hotel: true, hotelCheckIn: "2026-12-03" }), days)?.message).toBe("The hotel dates must be within the trip.");
-    expect(travelError(trip({ hotel: true, hotelCheckOut: "2026-12-04" }), days)?.message).toBe("The hotel check-out must be after check-in.");
-    expect(travelError(trip({ carRental: true, carReturn: "2026-12-04" }), days)?.message).toBe("The car rental return must be after pick-up.");
+    const hotel = { hotel: true, hotelCheckIn: "2026-12-04", hotelCheckOut: "2026-12-05" };
+    const car = { carRental: true, carPickUp: "2026-12-04", carReturn: "2026-12-05" };
+    expect(travelError(trip({ hotel: true }), days)?.message).toBe("Choose the hotel check-in and check-out dates.");
+    expect(travelError(trip({ carRental: true }), days)?.message).toBe("Choose the car rental pick-up and return dates.");
+    expect(travelError(trip({ ...hotel, ...car }), days)).toBeNull();
+    expect(travelError(trip({ ...hotel, hotelCheckIn: "2026-12-03" }), days)?.message).toBe("The hotel dates must be within the trip.");
+    expect(travelError(trip({ ...hotel, hotelCheckOut: "2026-12-04" }), days)?.message).toBe("The hotel check-out must be after check-in.");
+    expect(travelError(trip({ ...car, carReturn: "2026-12-04" }), days)?.message).toBe("The car rental return must be after pick-up.");
   });
 });
 
@@ -96,7 +104,7 @@ describe("travelSummary", () => {
 
   it("lists the parts of the trip that are needed", () => {
     expect(travelSummary(trip())).toEqual(["From Orlando, Florida, 4 Dec 2026 – 5 Dec 2026"]);
-    expect(travelSummary(trip({ airTravel: true, departureAirport: "MCO", destinationAirport: "MIA", hotel: true, rideshare: true }))).toEqual([
+    expect(travelSummary(trip({ airTravel: true, departureAirport: "MCO", destinationAirport: "MIA", hotel: true, hotelCheckIn: "2026-12-04", hotelCheckOut: "2026-12-05", rideshare: true }))).toEqual([
       "From Orlando, Florida, 4 Dec 2026 – 5 Dec 2026",
       "Flight MCO – MIA",
       "Hotel 4 Dec 2026 – 5 Dec 2026",
