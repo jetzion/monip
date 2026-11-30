@@ -132,6 +132,57 @@ test("Add to Calendar stays disabled until the form is complete", async ({ page 
   await expect(page.getByText("Choose a date.")).toBeVisible();
 });
 
+test("Only show cruises with: filters by arrival and departure times and is remembered", async ({ page, request }) => {
+  const headers = await auth(request);
+  const ship = `E2E Times ${RUN}`;
+  const created = await request.post("/api/cruise-sailings", {
+    headers,
+    data: { cruiseLine: "E2E Line", ship, startDate: "2030-05-01T12:00:00.000Z", endDate: "2030-05-05T12:00:00.000Z", nights: 4, startPort: "Miami, Florida", endPort: "Miami, Florida" },
+  });
+  expect(created.ok(), await created.text()).toBe(true);
+  const sailingId = ((await created.json()) as { doc: { id: number } }).doc.id;
+  const filter = page.getByRole("group", { name: "Only show cruises with:" });
+  const radio = (name: string) => filter.getByRole("radio", { name, exact: true });
+  /** Changes the filter and waits until the choice is saved. */
+  const choose = async (name: string) => {
+    const saved = page.waitForResponse((response) => response.url().includes("/api/payload-preferences/") && response.request().method() === "POST");
+    await radio(name).check();
+    await saved;
+  };
+  const shipOptions = async () => {
+    await page.locator("#training-ship").fill(ship);
+    return page.locator(".rs__option").filter({ hasText: ship });
+  };
+  const shipField = page.locator(".training-form__field").filter({ has: page.locator("#training-ship") });
+
+  try {
+    await logIn(page);
+    // Default: both times, so the test cruise (no times) is not offered.
+    await expect(radio("Arrival and Departure")).toBeChecked();
+    await expect(await shipOptions()).toHaveCount(0);
+    await choose("Either Arrival or Departure");
+    await expect(await shipOptions()).toHaveCount(0);
+
+    // With an arrival time only, Either offers it; the choice is remembered.
+    await request.patch(`/api/cruise-sailings/${sailingId}`, { headers, data: { arrival: "07:00" } });
+    await page.reload();
+    await expect(radio("Either Arrival or Departure")).toBeChecked();
+    await (await shipOptions()).first().click();
+    await page.locator("#training-dates").click();
+    await page.locator(".rs__option").first().click();
+    await expect(page.locator(".training-form__field").filter({ has: page.locator("#training-dates") })).toContainText("1 May");
+
+    // All keeps the picked cruise; Arrival and Departure no longer fits it, so the cruise is chosen again.
+    await choose("All");
+    await expect(shipField).toContainText(ship);
+    await choose("Arrival and Departure");
+    await expect(shipField).not.toContainText(ship);
+    await expect(page.locator("#training-dates")).toBeDisabled();
+  } finally {
+    await request.delete(`/api/cruise-sailings/${sailingId}`, { headers });
+  }
+});
+
 test("a cruise can be chosen Port first, then Cruise line, then Ship", async ({ page }) => {
   await logIn(page);
   const field = (id: string) => page.locator(".training-form__field").filter({ has: page.locator(`#${id}`) });
@@ -356,6 +407,8 @@ test("travel can be added at home base, and is needed when the cruise ends elsew
   const dates = cruiseDatesLabel({ id: 0, ship, cruiseLine: "E2E Line", startDate: "2030-04-07T12:00:00.000Z", endDate: "2030-04-19T12:00:00.000Z" }).split(" – ")[0];
   try {
     await logIn(page);
+    // The test cruise has no arrival and departure times yet.
+    await page.getByRole("radio", { name: "All", exact: true }).check();
     const pick = async (id: string, text: string) => {
       await page.locator(`#${id}`).click();
       await page.locator(`#${id}`).fill(text);
@@ -442,7 +495,10 @@ test("the calendar shows sessions by day, filters them, and opens their details"
   await expect(entry(page, first, "departureDay")).toHaveAttribute("aria-label", new RegExp(`${cruise.arrival} – .* · ${TRAINER_NAME} · `));
   await expect(entry(page, first, "onboarding")).toContainText(`${initialsOf(SECOND_TRAINER.firstName, SECOND_TRAINER.lastName)} - ${cruise.ship}`);
   await expect(entry(page, first, "onboarding")).toHaveAttribute("aria-label", new RegExp(`^Onboarding training, .* · ${SECOND_NAME} · `));
+  // The last day can fall past this month's grid (a cruise from 30 Nov to 10 Dec): check it on its own month.
+  await page.goto(`${LIST}?calMonth=${last.slice(0, 7)}`);
   await expect(entry(page, last, "onboarding")).toHaveCount(1);
+  await page.goto(`${LIST}?calMonth=${month}`);
 
   await page.locator("#training-filter-calType").fill("Onboarding training");
   await page.keyboard.press("Enter");

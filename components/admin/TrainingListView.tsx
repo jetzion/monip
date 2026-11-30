@@ -8,6 +8,7 @@ import { initialsOf } from "@/lib/admin/initials";
 import { calendarHref, gridRange, localDay, monthGrid, monthOf, readParams, type CalendarSession } from "@/lib/training/calendar";
 import { preferredCombos } from "@/lib/training/cruise-choice";
 import { upcomingCruiseCombos } from "@/lib/training/cruise-options";
+import { timesFilterOf } from "@/lib/training/times-filter";
 import { cruiseChanges } from "@/lib/training/review";
 import { readEstimate, travelStatus, type TravelRates } from "@/lib/training/estimate";
 import { TRAINING_TYPES } from "@/lib/training/schedule";
@@ -46,7 +47,7 @@ export async function TrainingListView({ payload, user, searchParams, collection
   if (params.calCruise) where.push({ cruise: { equals: params.calCruise } });
   if (params.calType) where.push({ type: { equals: params.calType } });
 
-  const [allCombos, preferences, trainers, zones, costs, shown, scheduled, selected] = await Promise.all([
+  const [allCombos, preferences, trainers, zones, costs, shown, scheduled, selected, timesFilter] = await Promise.all([
     upcomingCruiseCombos(payload, today),
     payload.findGlobal({ slug: "training-preferences", user, overrideAccess: false }),
     payload.find({
@@ -72,6 +73,7 @@ export async function TrainingListView({ payload, user, searchParams, collection
     params.calSession
       ? payload.findByID({ collection: "training-sessions", id: params.calSession, user, overrideAccess: false, depth: 1, disableErrors: true })
       : null,
+    timesFilterOf(payload, user),
   ]);
 
   // Compare each session's copy of its cruise with the cruise as it is now.
@@ -215,6 +217,7 @@ export async function TrainingListView({ payload, user, searchParams, collection
           portZones={Object.fromEntries(zones.docs.map((zone) => [zone.port, zone.timeZone]))}
           combos={combos}
           today={today}
+          timesFilter={timesFilter}
         />
 
         <section className="training-calendar" aria-label="Training calendar">

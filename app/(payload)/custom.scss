@@ -1940,6 +1940,32 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
   text-align: center;
 }
 
+// Schedule training: "Only show cruises with:", right of the title (below it when narrow).
+// The legend floats so it sits on the same line as the options.
+.training-form__times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    float: left;
+    margin: 0;
+    padding: 0;
+    font-weight: 600;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+}
+
 // Schedule training: By Cruise/Ship or By port, below the title.
 .training-form__order {
   display: flex;

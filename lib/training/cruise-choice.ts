@@ -1,8 +1,12 @@
 import type { CruiseOption } from "./form";
 import { TRAINING_TYPES, type TrainingType } from "./schedule";
 
-/** One cruise line, ship, and start port that has upcoming sailings. */
-export type CruiseCombo = { cruiseLine: string; ship: string; port: string };
+/**
+ * One cruise line, ship, and start port that has upcoming sailings; from the
+ * server, also whether one of them has both an arrival and a departure time,
+ * and whether one has either (for "Only show cruises with:").
+ */
+export type CruiseCombo = { cruiseLine: string; ship: string; port: string; withBoth?: boolean; withEither?: boolean };
 
 /** The Cruise line, Ship, and Port dropdowns; "" means not chosen. */
 export type CruiseChoice = { cruiseLine: string; ship: string; port: string };

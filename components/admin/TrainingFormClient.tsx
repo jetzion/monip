@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, DatePicker, ReactSelect } from "@payloadcms/ui";
+import { Button, DatePicker, ReactSelect, usePreferences } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 
@@ -32,6 +32,7 @@ import {
 } from "@/lib/training/form";
 import { estimateLines, withOverrides, type TravelRates } from "@/lib/training/estimate";
 import { DURATIONS, TRAINING_TYPES } from "@/lib/training/schedule";
+import { comboMatchesTimes, matchesTimes, TIMES_FILTER_KEY, TIMES_FILTERS, type TimesFilter } from "@/lib/training/times-filter";
 
 import { lookUpTripPrices, TrainingEstimate } from "./TrainingEstimate";
 import { TrainingTravelFields } from "./TrainingTravelFields";
@@ -52,6 +53,8 @@ type Props = {
   rates: TravelRates;
   combos: CruiseCombo[];
   today: string;
+  /** The user's saved "Only show cruises with:" choice. */
+  timesFilter: TimesFilter;
 };
 
 /**
@@ -59,10 +62,23 @@ type Props = {
  * line, ship, port, and dates; the server works out the session times and
  * checks conflicts.
  */
-export function TrainingFormClient({ trainers, homeBases, portZones, rates, combos, today }: Props) {
+export function TrainingFormClient({ trainers, homeBases, portZones, rates, combos, today, timesFilter }: Props) {
   const router = useRouter();
+  const { setPreference } = usePreferences();
   const [form, setForm] = useState<FormState>(() => emptyForm(browserZone()));
   const [formKey, setFormKey] = useState(0);
+  // "Only show cruises with:" narrows the cruises offered; remounting the picker starts the cruise again.
+  const [times, setTimes] = useState<TimesFilter>(timesFilter);
+  const [pickerKey, setPickerKey] = useState(0);
+  const shownCombos = useMemo(() => combos.filter((combo) => comboMatchesTimes(combo, times)), [combos, times]);
+  /** Saves the choice; a picked cruise that still qualifies stays, otherwise the cruise is chosen again. */
+  const changeTimes = (next: TimesFilter) => {
+    setTimes(next);
+    void setPreference<TimesFilter>(TIMES_FILTER_KEY, next);
+    if (form.cruise && matchesTimes(form.cruise, next)) return;
+    set({ cruise: null, endDate: "" });
+    setPickerKey((key) => key + 1);
+  };
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   // By Cruise/Ship (default) or By port only reorders the cruise dropdowns; By date starts from the cruise's start date.
   const [order, setOrder] = useState<PickOrder>("ship");
@@ -132,6 +148,21 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
           Schedule training{" "}
           <span className="training-form__hint">{order === "date" ? "(select the Cruise date first)" : "(select Cruise line or Port first)"}</span>
         </h2>
+        <fieldset className="training-form__times">
+          <legend>Only show cruises with:</legend>
+          {TIMES_FILTERS.map((option) => (
+            <label key={option.value}>
+              <input
+                type="radio"
+                name="training-times"
+                value={option.value}
+                checked={times === option.value}
+                onChange={() => changeTimes(option.value)}
+              />
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
       </div>
 
       {/* Named for screen readers only; no visible label beside the buttons. */}
@@ -152,10 +183,18 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
 
       <div className="training-form__fields" key={formKey}>
         {order === "date" ? (
-          <DayCruisePicker combos={combos} today={today} onChange={(cruise) => set({ cruise, endDate: "" })} />
+          <DayCruisePicker
+            key={pickerKey}
+            combos={combos}
+            times={times}
+            today={today}
+            onChange={(cruise) => set({ cruise, endDate: "" })}
+          />
         ) : (
           <CruisePicker
-            combos={combos}
+            key={pickerKey}
+            combos={shownCombos}
+            times={times}
             today={today}
             order={order}
             cruise={form.cruise}
@@ -311,7 +350,9 @@ const labels = { cruiseLine: "Cruise line", ship: "Ship", port: "Port" } as cons
 const selectedValue = (option: unknown) => (Array.isArray(option) ? "" : String((option as Option | null)?.value ?? ""));
 
 type PickerProps = {
+  /** Combinations already narrowed by the times filter. */
   combos: CruiseCombo[];
+  times: TimesFilter;
   today: string;
   order: PickOrder;
   cruise: CruiseOption | null;
@@ -321,9 +362,9 @@ type PickerProps = {
 /**
  * Cruise line, Ship, Port (or Port first, By port), and Cruise dates dropdowns.
  * The first three can be filled in any order, and each lists only what fits the others. Cruise dates
- * lists the ship's upcoming sailings from the port, loaded through the REST API.
+ * lists the ship's upcoming sailings from the port that pass the times filter, loaded through the REST API.
  */
-function CruisePicker({ combos, today, order, cruise, onChange }: PickerProps) {
+function CruisePicker({ combos, times, today, order, cruise, onChange }: PickerProps) {
   const [choice, setChoice] = useState<CruiseChoice>(noChoice);
   const [sailings, setSailings] = useState<CruiseOption[]>([]);
   const [loading, setLoading] = useState(false);
@@ -352,7 +393,9 @@ function CruisePicker({ combos, today, order, cruise, onChange }: PickerProps) {
   };
 
   const dropdowns = pickFields(order).map((field) => ({ field, label: labels[field], options: toOptions(optionsFor(combos, choice, field)) }));
-  const dateOptions = sailings.map((sailing) => ({ label: cruiseDatesLabel(sailing), value: String(sailing.id) }));
+  const dateOptions = sailings
+    .filter((sailing) => matchesTimes(sailing, times))
+    .map((sailing) => ({ label: cruiseDatesLabel(sailing), value: String(sailing.id) }));
   const ready = Boolean(choice.ship && choice.port);
 
   return (
@@ -394,16 +437,19 @@ function CruisePicker({ combos, today, order, cruise, onChange }: PickerProps) {
 }
 
 type DayPickerProps = {
+  /** Preferred combinations, not narrowed by the times filter (each sailing is checked itself). */
   combos: CruiseCombo[];
+  times: TimesFilter;
   today: string;
   onChange: (cruise: CruiseOption | null) => void;
 };
 
 /**
  * By date: Cruise date, then Cruise line, Ship, and Port dropdowns listing only
- * the sailings starting that day. The cruise is chosen once all three fit one sailing.
+ * the sailings starting that day that pass the times filter. The cruise is
+ * chosen once all three fit one sailing.
  */
-function DayCruisePicker({ combos, today, onChange }: DayPickerProps) {
+function DayCruisePicker({ combos, times, today, onChange }: DayPickerProps) {
   const [day, setDay] = useState("");
   const [sailings, setSailings] = useState<ReturnType<typeof daySailingCombos>>([]);
   const [loading, setLoading] = useState(false);
@@ -427,11 +473,12 @@ function DayCruisePicker({ combos, today, onChange }: DayPickerProps) {
     setLoading(false);
   };
 
-  const dayCombos = sailings.map(({ combo }) => combo);
+  const shown = sailings.filter(({ sailing }) => matchesTimes(sailing, times));
+  const dayCombos = shown.map(({ combo }) => combo);
   const change = (field: keyof CruiseChoice, value: string) => {
     const next = changeChoice(dayCombos, choice, field, value, "date");
     setChoice(next);
-    const match = sailings.find(({ combo }) => combo.cruiseLine === next.cruiseLine && combo.ship === next.ship && combo.port === next.port);
+    const match = shown.find(({ combo }) => combo.cruiseLine === next.cruiseLine && combo.ship === next.ship && combo.port === next.port);
     onChange(match?.sailing ?? null);
   };
 

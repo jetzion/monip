@@ -162,6 +162,8 @@ Until the email service is set up, notification emails are not delivered: check 
 
 **Schedule a session** with the **Schedule training** form at the top of the page (its title reminds you to select Cruise line or Port first):
 
+To the right of the title, **Only show cruises with:** narrows the cruises the form offers: **Arrival and Departure** (the default: only sailings with both times in the Cruise Fleet Schedule), **Either Arrival or Departure** (at least one time), or **All**. It applies to every training type and is remembered for you. If you change it after picking a cruise that no longer fits, the cruise fields are cleared so you can choose again.
+
 1. Below the title, choose how to pick the cruise: **By Cruise/Ship** (the default: Cruise line, Ship, Port, Cruise dates) or **By port** (Port, Cruise line, Ship, Cruise dates); only the order of the fields changes, and choices already made are kept. Then choose the cruise with **Cruise line**, **Ship**, **Port**, and **Cruise dates**. Fill in the first three in any order, for example Port first, then Cruise line, then Ship: each list shows only what fits the others, and a list left with one option fills itself in (choosing a ship fills in its cruise line, and its port when it sails from only one). To pick something a list no longer shows, clear one of the other choices with its **x**. Clearing **Cruise line** also clears **Ship** (a ship belongs to its cruise line); the port stays. **Cruise dates** stays greyed out until a ship and port are chosen, then lists that ship's sailings from that port starting today or later, with arrival and departure times when known.
 2. Choose the **Trainer**.
 3. Choose the **Training type** (each has the same colour as on the calendar):

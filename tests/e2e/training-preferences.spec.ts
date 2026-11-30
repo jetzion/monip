@@ -91,8 +91,9 @@ test("lists cruise lines, ships, and ports, and saves the ticked ones", async ({
 
 test("Schedule training lists only the preferred ships and ports", async ({ page, request }) => {
   const today = new Date().toISOString().slice(0, 10);
+  // With both times: Schedule training offers only those until "Only show cruises with:" is changed.
   const found = await request.get(
-    `/api/cruise-sailings?limit=1&depth=0&sort=startDate&where[startPort][exists]=true&where[startDate][greater_than_equal]=${today}`,
+    `/api/cruise-sailings?limit=1&depth=0&sort=startDate&where[startPort][exists]=true&where[arrival][exists]=true&where[arrival][not_equals]=&where[departure][exists]=true&where[departure][not_equals]=&where[startDate][greater_than_equal]=${today}`,
     { headers: admin },
   );
   const sailing = ((await found.json()) as { docs: { ship: string; startPort: string }[] }).docs[0];
