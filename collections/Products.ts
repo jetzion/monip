@@ -1,5 +1,5 @@
 import { statusCell } from "../fields/statusCell";
-import type { CollectionBeforeChangeHook, CollectionConfig, Where } from "payload";
+import type { CollectionBeforeChangeHook, CollectionConfig, TextField, Where } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
 import { hiddenFromTrainers } from "../access/roles";
@@ -25,6 +25,19 @@ const listField = (name: string, label: string, description: string) => ({
   hasMany: true,
   admin: { description },
 });
+
+const baseSlugField = slugField("name");
+
+/** Slug that follows the product name as the editor types it. */
+const productSlugField: TextField = {
+  ...baseSlugField,
+  admin: {
+    ...baseSlugField.admin,
+    description:
+      "Used in the page URL. Fills in from the name as you type; you can edit it. Changing it later breaks existing links.",
+    components: { Field: "/components/admin/SlugField#SlugField" },
+  },
+};
 
 export const Products: CollectionConfig = {
   slug: "products",
@@ -59,7 +72,7 @@ export const Products: CollectionConfig = {
       required: true,
       hooks: { beforeDuplicate: [({ value }) => (typeof value === "string" ? `${value} (copy)` : value)] },
     },
-    slugField("name"),
+    productSlugField,
     {
       name: "featured",
       type: "checkbox",

@@ -190,7 +190,7 @@ export interface Product {
   id: number;
   name: string;
   /**
-   * Used in the page URL. Leave empty to generate from the name. Changing it later breaks existing links.
+   * Used in the page URL. Fills in from the name as you type; you can edit it. Changing it later breaks existing links.
    */
   slug: string;
   /**
