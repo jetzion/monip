@@ -1,8 +1,5 @@
-import { MediaDownloadField as MediaDownloadField_a502e1952b0dec6807f92727589f6d7f } from '../../../components/admin/MediaDownload'
-import { MediaDownloadCell as MediaDownloadCell_a502e1952b0dec6807f92727589f6d7f } from '../../../components/admin/MediaDownload'
-import { AltField as AltField_c8023bd6876f2f6eabbe8ee1669f7d06 } from '../../../components/admin/AltField'
-import { CategoryListView as CategoryListView_82b483ff09918e7862fccfb8f41ae622 } from '../../../components/admin/CategoryListView'
-import { DescribeProductButton as DescribeProductButton_d77fb2d212277d9eb398fa125ea2703c } from '../../../components/admin/DescribeProductButton'
+import { InquiryProductCell as InquiryProductCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad } from '../../../components/admin/InquiryCells'
+import { EmailStatusCell as EmailStatusCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad } from '../../../components/admin/InquiryCells'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -26,15 +23,21 @@ import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { StatusCell as StatusCell_4da1f90de99340c8531cff72a46c36b2 } from '../../../components/admin/StatusCell'
+import { YesNoCell as YesNoCell_c819861bcfbec7c19feb676c4d30e0cc } from '../../../components/admin/YesNoCell'
+import { DescribeProductButton as DescribeProductButton_d77fb2d212277d9eb398fa125ea2703c } from '../../../components/admin/DescribeProductButton'
+import { CategoryListView as CategoryListView_82b483ff09918e7862fccfb8f41ae622 } from '../../../components/admin/CategoryListView'
+import { MediaDownloadField as MediaDownloadField_a502e1952b0dec6807f92727589f6d7f } from '../../../components/admin/MediaDownload'
+import { MediaDownloadCell as MediaDownloadCell_a502e1952b0dec6807f92727589f6d7f } from '../../../components/admin/MediaDownload'
+import { AltField as AltField_c8023bd6876f2f6eabbe8ee1669f7d06 } from '../../../components/admin/AltField'
+import { TrainingListView as TrainingListView_b7d1e6dccebff39962c3ba895682b4fe } from '../../../components/admin/TrainingListView'
 import { FullTextCell as FullTextCell_e04bfd2377652c449b32de2642fbb4e8 } from '../../../components/admin/FullTextCell'
 import { ConfidenceCell as ConfidenceCell_eae2f9c2caa07a9d07d60a294571ddd1 } from '../../../components/admin/ConfidenceCell'
 import { TrainingNavBeforeList as TrainingNavBeforeList_8f0a8a1ab8575a25e6e561f865c5dd50 } from '../../../components/admin/TrainingNav'
 import { SailingActions as SailingActions_ee8702e49f227826a466e738562c37c1 } from '../../../components/admin/SailingActions'
 import { SailingFilters as SailingFilters_0ba85c529e77b4340522f0eed15d2531 } from '../../../components/admin/SailingFilters'
-import { TrainingListView as TrainingListView_b7d1e6dccebff39962c3ba895682b4fe } from '../../../components/admin/TrainingListView'
 import { TrainerNameCell as TrainerNameCell_157a20f05e6ce6904c8bfe1095811d8c } from '../../../components/admin/TrainerNameCell'
 import { DayLimitCell as DayLimitCell_e503686402ee9b4f3c68bc959cb2a53c } from '../../../components/admin/DayLimitCell'
-import { YesNoCell as YesNoCell_c819861bcfbec7c19feb676c4d30e0cc } from '../../../components/admin/YesNoCell'
 import { TimeZoneCell as TimeZoneCell_2cc30d12fe747966f39f67be801387c5 } from '../../../components/admin/TimeZoneCell'
 import { RateCell as RateCell_f6f87838229c7ffd73599936a0b803d2 } from '../../../components/admin/RateCell'
 import { ColorPicker as ColorPicker_ac8d8918ba8653d4240c4de6aececaba } from '../../../components/admin/ColorPicker'
@@ -52,11 +55,8 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 
 /** @type import('payload').ImportMap */
 export const importMap = {
-  "/components/admin/MediaDownload#MediaDownloadField": MediaDownloadField_a502e1952b0dec6807f92727589f6d7f,
-  "/components/admin/MediaDownload#MediaDownloadCell": MediaDownloadCell_a502e1952b0dec6807f92727589f6d7f,
-  "/components/admin/AltField#AltField": AltField_c8023bd6876f2f6eabbe8ee1669f7d06,
-  "/components/admin/CategoryListView#CategoryListView": CategoryListView_82b483ff09918e7862fccfb8f41ae622,
-  "/components/admin/DescribeProductButton#DescribeProductButton": DescribeProductButton_d77fb2d212277d9eb398fa125ea2703c,
+  "/components/admin/InquiryCells#InquiryProductCell": InquiryProductCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad,
+  "/components/admin/InquiryCells#EmailStatusCell": EmailStatusCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -80,15 +80,21 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#BoldFeatureClient": BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/StatusCell#StatusCell": StatusCell_4da1f90de99340c8531cff72a46c36b2,
+  "/components/admin/YesNoCell#YesNoCell": YesNoCell_c819861bcfbec7c19feb676c4d30e0cc,
+  "/components/admin/DescribeProductButton#DescribeProductButton": DescribeProductButton_d77fb2d212277d9eb398fa125ea2703c,
+  "/components/admin/CategoryListView#CategoryListView": CategoryListView_82b483ff09918e7862fccfb8f41ae622,
+  "/components/admin/MediaDownload#MediaDownloadField": MediaDownloadField_a502e1952b0dec6807f92727589f6d7f,
+  "/components/admin/MediaDownload#MediaDownloadCell": MediaDownloadCell_a502e1952b0dec6807f92727589f6d7f,
+  "/components/admin/AltField#AltField": AltField_c8023bd6876f2f6eabbe8ee1669f7d06,
+  "/components/admin/TrainingListView#TrainingListView": TrainingListView_b7d1e6dccebff39962c3ba895682b4fe,
   "/components/admin/FullTextCell#FullTextCell": FullTextCell_e04bfd2377652c449b32de2642fbb4e8,
   "/components/admin/ConfidenceCell#ConfidenceCell": ConfidenceCell_eae2f9c2caa07a9d07d60a294571ddd1,
   "/components/admin/TrainingNav#TrainingNavBeforeList": TrainingNavBeforeList_8f0a8a1ab8575a25e6e561f865c5dd50,
   "/components/admin/SailingActions#SailingActions": SailingActions_ee8702e49f227826a466e738562c37c1,
   "/components/admin/SailingFilters#SailingFilters": SailingFilters_0ba85c529e77b4340522f0eed15d2531,
-  "/components/admin/TrainingListView#TrainingListView": TrainingListView_b7d1e6dccebff39962c3ba895682b4fe,
   "/components/admin/TrainerNameCell#TrainerNameCell": TrainerNameCell_157a20f05e6ce6904c8bfe1095811d8c,
   "/components/admin/DayLimitCell#DayLimitCell": DayLimitCell_e503686402ee9b4f3c68bc959cb2a53c,
-  "/components/admin/YesNoCell#YesNoCell": YesNoCell_c819861bcfbec7c19feb676c4d30e0cc,
   "/components/admin/TimeZoneCell#TimeZoneCell": TimeZoneCell_2cc30d12fe747966f39f67be801387c5,
   "/components/admin/RateCell#RateCell": RateCell_f6f87838229c7ffd73599936a0b803d2,
   "/components/admin/ColorPicker#ColorPicker": ColorPicker_ac8d8918ba8653d4240c4de6aececaba,

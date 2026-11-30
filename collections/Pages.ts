@@ -1,3 +1,4 @@
+import { statusCell } from "../fields/statusCell";
 import type { CollectionConfig } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
@@ -20,6 +21,7 @@ export type PageKey = (typeof PAGE_KEYS)[number]["value"];
 export const Pages: CollectionConfig = {
   slug: "pages",
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     useAsTitle: "title",
     defaultColumns: ["title", "key", "_status", "updatedAt"],
@@ -39,6 +41,7 @@ export const Pages: CollectionConfig = {
     afterDelete: [revalidateSiteOnDelete],
   },
   fields: [
+    statusCell,
     { name: "title", type: "text", required: true },
     {
       name: "headline",

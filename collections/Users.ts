@@ -24,6 +24,7 @@ const ensureFirstUserIsAdmin: CollectionBeforeChangeHook = async ({
 export const Users: CollectionConfig = {
   slug: "users",
   admin: {
+    group: "Settings",
     // Trainers reach their own account from the avatar menu, not the navigation.
     hidden: hiddenFromTrainers,
     components: { views: { edit: editTabsHiddenFromTrainers } },

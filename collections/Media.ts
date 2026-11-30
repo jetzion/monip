@@ -17,6 +17,7 @@ const defaultAlt: CollectionBeforeValidateHook = ({ data }) => {
 export const Media: CollectionConfig = {
   slug: 'media',
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     defaultColumns: ['filename', 'alt', 'updatedAt', 'download'],
   },

@@ -9,6 +9,7 @@ import { isAdmin } from "../access/roles";
 export const Inquiries: CollectionConfig = {
   slug: "inquiries",
   admin: {
+    group: "Inbox",
     useAsTitle: "name",
     defaultColumns: ["name", "email", "productName", "emailStatus", "createdAt"],
     description: "Website inquiries. Read-only record of what was submitted.",
@@ -45,7 +46,12 @@ export const Inquiries: CollectionConfig = {
     {
       name: "productName",
       type: "text",
-      admin: { readOnly: true, position: "sidebar", description: "Captured at submission time." },
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        description: "Captured at submission time.",
+        components: { Cell: "/components/admin/InquiryCells#InquiryProductCell" },
+      },
     },
     {
       name: "productUrl",
@@ -65,6 +71,7 @@ export const Inquiries: CollectionConfig = {
         readOnly: true,
         position: "sidebar",
         description: "Whether the notification email to MONIP was accepted.",
+        components: { Cell: "/components/admin/InquiryCells#EmailStatusCell" },
       },
     },
   ],

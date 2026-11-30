@@ -1,3 +1,4 @@
+import { statusCell } from "../fields/statusCell";
 import type { CollectionConfig } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
@@ -9,6 +10,7 @@ import { revalidateSite, revalidateSiteOnDelete } from "../hooks/revalidate";
 export const Services: CollectionConfig = {
   slug: "services",
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     useAsTitle: "title",
     defaultColumns: ["title", "sortOrder", "_status", "updatedAt"],
@@ -29,6 +31,7 @@ export const Services: CollectionConfig = {
     afterDelete: [revalidateSiteOnDelete],
   },
   fields: [
+    statusCell,
     { name: "title", type: "text", required: true },
     slugField(),
     {

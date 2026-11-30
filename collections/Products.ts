@@ -1,3 +1,4 @@
+import { statusCell } from "../fields/statusCell";
 import type { CollectionBeforeChangeHook, CollectionConfig, Where } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
@@ -28,9 +29,10 @@ const listField = (name: string, label: string, description: string) => ({
 export const Products: CollectionConfig = {
   slug: "products",
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     useAsTitle: "name",
-    defaultColumns: ["name", "category", "featured", "_status", "updatedAt"],
+    defaultColumns: ["name", "primaryImage", "category", "featured", "_status", "updatedAt"],
     description:
       "Product samples shown in the public catalog. Only published products are visible on the site.",
     livePreview: livePreview((data) => (data.slug ? `/products/${data.slug}` : null)),
@@ -49,6 +51,7 @@ export const Products: CollectionConfig = {
     afterDelete: [revalidateDeletedProduct],
   },
   fields: [
+    statusCell,
     {
       name: "name",
       type: "text",
@@ -64,6 +67,7 @@ export const Products: CollectionConfig = {
       admin: {
         position: "sidebar",
         description: "Show this product on the homepage, which shows the 4 most recently published featured products.",
+        components: { Cell: "/components/admin/YesNoCell#YesNoCell" },
       },
     },
     {

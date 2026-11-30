@@ -117,8 +117,9 @@ test("the admin menu shows trainers the training tools, not website content", as
   await login(other, ADMIN);
   await expect(other.locator("nav").getByRole("link", { name: "Users" })).toBeVisible();
   await expect(other.locator("nav").getByRole("link", { name: "Training planning costs" })).toBeVisible();
-  // Admins keep Collections (website content and users) next to the Training group.
-  await expect(other.locator("nav").getByText("Collections", { exact: true })).toBeVisible();
+  // Admins keep Website and Settings (website content and users) next to the Training group.
+  await expect(other.locator("nav").getByText("Website", { exact: true })).toBeVisible();
+  await expect(other.locator("nav").getByText("Settings", { exact: true })).toBeVisible();
   await expect(other.locator("nav").getByText("Training", { exact: true })).toBeVisible();
   await other.goto("/admin/collections/cruise-sailings");
   await expect(other.getByRole("button", { name: "Import Excel" })).toBeVisible();
@@ -134,7 +135,7 @@ test("the admin menu shows trainers the training tools, not website content", as
   await expect(nav.getByRole("link", { name: "Training planning costs" })).toHaveCount(0);
   // Trainers see one group, Training.
   await expect(nav.getByText("Training", { exact: true })).toBeVisible();
-  await expect(nav.getByText("Collections", { exact: true })).toHaveCount(0);
+  await expect(nav.getByText("Website", { exact: true })).toHaveCount(0);
 
   await page.goto("/admin/collections/cruise-sailings");
   await expect(page.getByRole("button", { name: "Import Excel" })).toHaveCount(0);

@@ -8,6 +8,7 @@ import { revalidateCategories, revalidateDeletedCategory } from "../hooks/revali
 export const Categories: CollectionConfig = {
   slug: "categories",
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     useAsTitle: "title",
     defaultColumns: ["title", "parent", "sortOrder"],

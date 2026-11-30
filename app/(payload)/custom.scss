@@ -125,6 +125,25 @@ html[data-theme="dark"] {
   --color: #fff;
 }
 
+// Secondary buttons outlined in the brand accent, so every action button
+// is indigo: filled for the main action, outlined for the others.
+.btn--style-secondary:not(.btn--disabled) {
+  --color: var(--monip-accent-text);
+  --btn-border: 1px solid color-mix(in srgb, var(--monip-accent-text) 70%, transparent);
+  --hover-color: var(--monip-accent-text);
+  --hover-bg: var(--monip-tint);
+  --hover-btn-border: 1px solid var(--monip-accent-text);
+}
+
+// Create New and Bulk Upload beside a list or document title: brand-tinted pills.
+.list-header__title-actions .btn--style-pill:not(.btn--disabled) {
+  --bg-color: color-mix(in srgb, var(--monip-accent-text) 12%, transparent);
+  --color: var(--monip-accent-text);
+  --hover-bg: color-mix(in srgb, var(--monip-accent-text) 22%, transparent);
+  --hover-color: var(--monip-accent-text);
+  font-weight: 600;
+}
+
 // A brand stripe across the top of every admin page.
 body::before {
   content: "";
@@ -218,6 +237,23 @@ body::before {
 .table td.cell-title,
 .table td.cell-filename {
   min-width: 220px;
+}
+
+// Image columns (product image, client logo, story image): just the thumbnail, no
+// filename, in a narrow column. The thumbnail links to the item like the name.
+.table .relationship-cell .file__filename {
+  display: none;
+}
+
+.table td.cell-primaryImage,
+.table td.cell-logo,
+.table td.cell-featuredImage {
+  width: 1%;
+  min-width: 0;
+}
+
+.table tr:has(.relationship-cell .file) td {
+  vertical-align: middle;
 }
 
 .table td.cell-updatedAt,
@@ -525,6 +561,7 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
 
 // Confidence: confirmed green, a cruise line's own calendar blue, unconfirmed amber, pattern grey.
 .confidence-pill,
+.status-pill,
 .yes-no {
   --pill-color: var(--theme-elevation-500);
   display: inline-block;
@@ -552,6 +589,24 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
 
 .yes-no--yes {
   --pill-color: #15803d;
+}
+
+// Status pills in lists: published or sent green, draft or pending grey (default), unpublished changes amber, failed red.
+.status-pill--published,
+.status-pill--sent {
+  --pill-color: #15803d;
+}
+
+.status-pill--changed {
+  --pill-color: #b45309;
+}
+
+.status-pill--failed {
+  --pill-color: #b91c1c;
+}
+
+.inquiry-general {
+  color: var(--theme-elevation-500);
 }
 
 // Trainers list: initials badge before the first name, and an empty monthly limit.

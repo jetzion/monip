@@ -1,3 +1,4 @@
+import { statusCell } from "../fields/statusCell";
 import type { CollectionConfig } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
@@ -12,6 +13,7 @@ export const SuccessStories: CollectionConfig = {
   slug: "success-stories",
   labels: { singular: "Success story", plural: "Success stories" },
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     useAsTitle: "title",
     defaultColumns: ["featuredImage", "title", "industry", "_status"],
@@ -36,6 +38,7 @@ export const SuccessStories: CollectionConfig = {
     afterDelete: [revalidateSiteOnDelete],
   },
   fields: [
+    statusCell,
     {
       name: "title",
       type: "text",

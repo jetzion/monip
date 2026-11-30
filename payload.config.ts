@@ -47,6 +47,8 @@ export default buildConfig({
     user: Users.slug,
     // The built-in icon, not Gravatar: Gravatar would send a hash of each user's email to an outside service.
     avatar: "default",
+    // "25 Nov 2026, 11:18 AM" in lists and the edit header, matching the training lists.
+    dateFormat: "d MMM yyyy, h:mm a",
     importMap: {
       baseDir: path.resolve(dirname),
     },
@@ -86,7 +88,8 @@ export default buildConfig({
       ],
     },
   },
-  collections: [Users, Media, Categories, Products, Services, SuccessStories, Clients, Offices, Pages, Inquiries, CruiseSailings, TrainingSessions, Trainers, PortTimeZones],
+  // Order sets the admin menu: Inbox, Website, Training, then Settings.
+  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users],
   globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),

@@ -34,6 +34,7 @@ export const Home: GlobalConfig = {
   slug: "home",
   label: "Home page",
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     description:
       "Text on the homepage. Link destinations are fixed; featured products are chosen on each product.",

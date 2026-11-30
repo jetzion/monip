@@ -67,20 +67,20 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
-    media: Media;
-    categories: Category;
+    inquiries: Inquiry;
+    pages: Page;
     products: Product;
+    categories: Category;
     services: Service;
     'success-stories': SuccessStory;
     clients: Client;
     offices: Office;
-    pages: Page;
-    inquiries: Inquiry;
-    'cruise-sailings': CruiseSailing;
+    media: Media;
     'training-sessions': TrainingSession;
+    'cruise-sailings': CruiseSailing;
     trainers: Trainer;
     'port-time-zones': PortTimeZone;
+    users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,20 +88,20 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    categories: CategoriesSelect<false> | CategoriesSelect<true>;
+    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    categories: CategoriesSelect<false> | CategoriesSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     'success-stories': SuccessStoriesSelect<false> | SuccessStoriesSelect<true>;
     clients: ClientsSelect<false> | ClientsSelect<true>;
     offices: OfficesSelect<false> | OfficesSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
-    inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
-    'cruise-sailings': CruiseSailingsSelect<false> | CruiseSailingsSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     'training-sessions': TrainingSessionsSelect<false> | TrainingSessionsSelect<true>;
+    'cruise-sailings': CruiseSailingsSelect<false> | CruiseSailingsSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     'port-time-zones': PortTimeZonesSelect<false> | PortTimeZonesSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -154,102 +154,29 @@ export interface UserAuthOperations {
   };
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  firstName?: string | null;
-  lastName?: string | null;
-  /**
-   * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools.
-   */
-  role: 'admin' | 'editor' | 'trainer';
-  name?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Filled in from the file name when you choose a file. Edit it to describe what the image or video shows.
-   */
-  alt: string;
-  /**
-   * Optional. Shown under the thumbnail in a product gallery, e.g. "Emerald".
-   */
-  imageName?: string | null;
-  contentBox?: {
-    left?: number | null;
-    top?: number | null;
-    width?: number | null;
-    height?: number | null;
-  };
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * Product categories. Set a parent to make a subcategory (two levels max). Click a category's arrow to show or hide its subcategories.
+ * Website inquiries. Read-only record of what was submitted.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
+ * via the `definition` "inquiries".
  */
-export interface Category {
+export interface Inquiry {
   id: number;
-  title: string;
+  type: 'product' | 'general';
+  name: string;
+  email: string;
+  company?: string | null;
+  phone?: string | null;
+  message: string;
+  product?: (number | null) | Product;
   /**
-   * Used in the page URL. Leave empty to generate from the name. Changing it later breaks existing links.
+   * Captured at submission time.
    */
-  slug: string;
+  productName?: string | null;
+  productUrl?: string | null;
   /**
-   * Leave empty for a top-level category.
+   * Whether the notification email to MONIP was accepted.
    */
-  parent?: (number | null) | Category;
-  /**
-   * Lower numbers appear first.
-   */
-  sortOrder?: number | null;
-  description?: string | null;
-  image?: (number | null) | Media;
-  seo?: {
-    /**
-     * Defaults to the category title.
-     */
-    title?: string | null;
-    description?: string | null;
-  };
+  emailStatus?: ('pending' | 'sent' | 'failed') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -348,6 +275,124 @@ export interface Product {
     /**
      * Defaults to the summary.
      */
+    description?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Filled in from the file name when you choose a file. Edit it to describe what the image or video shows.
+   */
+  alt: string;
+  /**
+   * Optional. Shown under the thumbnail in a product gallery, e.g. "Emerald".
+   */
+  imageName?: string | null;
+  contentBox?: {
+    left?: number | null;
+    top?: number | null;
+    width?: number | null;
+    height?: number | null;
+  };
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Product categories. Set a parent to make a subcategory (two levels max). Click a category's arrow to show or hide its subcategories.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  title: string;
+  /**
+   * Used in the page URL. Leave empty to generate from the name. Changing it later breaks existing links.
+   */
+  slug: string;
+  /**
+   * Leave empty for a top-level category.
+   */
+  parent?: (number | null) | Category;
+  /**
+   * Lower numbers appear first.
+   */
+  sortOrder?: number | null;
+  description?: string | null;
+  image?: (number | null) | Media;
+  seo?: {
+    /**
+     * Defaults to the category title.
+     */
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * About, Products, Services, Our clients, Success Stories, and Privacy pages. A page and its link appear on the site only once published (Products and Services work without an entry; when present, it sets their title, headline, and intro).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  title: string;
+  /**
+   * Optional large heading, e.g. Turning Ideas Into Results. When set, the title becomes the small label above it.
+   */
+  headline?: string | null;
+  /**
+   * Which site page this content is for.
+   */
+  key: 'about' | 'products' | 'services' | 'clients' | 'success-stories' | 'privacy';
+  /**
+   * Short introduction shown under the page title.
+   */
+  intro?: string | null;
+  /**
+   * Optional photo shown below the introduction. Also used when the page is shared.
+   */
+  image?: (number | null) | Media;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  seo?: {
+    /**
+     * Defaults to the page title.
+     */
+    title?: string | null;
     description?: string | null;
   };
   updatedAt: string;
@@ -524,120 +569,6 @@ export interface Office {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * About, Products, Services, Our clients, Success Stories, and Privacy pages. A page and its link appear on the site only once published (Products and Services work without an entry; when present, it sets their title, headline, and intro).
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages".
- */
-export interface Page {
-  id: number;
-  title: string;
-  /**
-   * Optional large heading, e.g. Turning Ideas Into Results. When set, the title becomes the small label above it.
-   */
-  headline?: string | null;
-  /**
-   * Which site page this content is for.
-   */
-  key: 'about' | 'products' | 'services' | 'clients' | 'success-stories' | 'privacy';
-  /**
-   * Short introduction shown under the page title.
-   */
-  intro?: string | null;
-  /**
-   * Optional photo shown below the introduction. Also used when the page is shared.
-   */
-  image?: (number | null) | Media;
-  body?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  seo?: {
-    /**
-     * Defaults to the page title.
-     */
-    title?: string | null;
-    description?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Website inquiries. Read-only record of what was submitted.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "inquiries".
- */
-export interface Inquiry {
-  id: number;
-  type: 'product' | 'general';
-  name: string;
-  email: string;
-  company?: string | null;
-  phone?: string | null;
-  message: string;
-  product?: (number | null) | Product;
-  /**
-   * Captured at submission time.
-   */
-  productName?: string | null;
-  productUrl?: string | null;
-  /**
-   * Whether the notification email to MONIP was accepted.
-   */
-  emailStatus?: ('pending' | 'sent' | 'failed') | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Cruise sailings imported from the fleet calendar workbook. Admins and trainers only; only admins import or edit, and trainers may change Arrival and Departure.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cruise-sailings".
- */
-export interface CruiseSailing {
-  id: number;
-  cruiseLine: string;
-  ship: string;
-  operator?: string | null;
-  startDate: string;
-  endDate?: string | null;
-  nights?: number | null;
-  startPort?: string | null;
-  endPort?: string | null;
-  /**
-   * Itinerary as in the workbook, for example "Miami, Florida → At sea → …".
-   */
-  portsInOrder?: string | null;
-  confidence?: string | null;
-  /**
-   * Usually a URL.
-   */
-  source?: string | null;
-  /**
-   * Ship's arrival time at the start port on embarkation day (HH:MM).
-   */
-  arrival?: string | null;
-  /**
-   * Ship's departure time from the start port on embarkation day (HH:MM).
-   */
-  departure?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
  * Product training scheduled on cruises. Admins and trainers only.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -743,6 +674,42 @@ export interface TrainingSession {
   createdAt: string;
 }
 /**
+ * Cruise sailings imported from the fleet calendar workbook. Admins and trainers only; only admins import or edit, and trainers may change Arrival and Departure.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cruise-sailings".
+ */
+export interface CruiseSailing {
+  id: number;
+  cruiseLine: string;
+  ship: string;
+  operator?: string | null;
+  startDate: string;
+  endDate?: string | null;
+  nights?: number | null;
+  startPort?: string | null;
+  endPort?: string | null;
+  /**
+   * Itinerary as in the workbook, for example "Miami, Florida → At sea → …".
+   */
+  portsInOrder?: string | null;
+  confidence?: string | null;
+  /**
+   * Usually a URL.
+   */
+  source?: string | null;
+  /**
+   * Ship's arrival time at the start port on embarkation day (HH:MM).
+   */
+  arrival?: string | null;
+  /**
+   * Ship's departure time from the start port on embarkation day (HH:MM).
+   */
+  departure?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Trainers available in the Training Schedule. Admins manage them; trainers can view them.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -801,6 +768,39 @@ export interface PortTimeZone {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  /**
+   * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools.
+   */
+  role: 'admin' | 'editor' | 'trainer';
+  name?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -824,20 +824,20 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'inquiries';
+        value: number | Inquiry;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'categories';
-        value: number | Category;
+        relationTo: 'pages';
+        value: number | Page;
       } | null)
     | ({
         relationTo: 'products';
         value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'categories';
+        value: number | Category;
       } | null)
     | ({
         relationTo: 'services';
@@ -856,20 +856,16 @@ export interface PayloadLockedDocument {
         value: number | Office;
       } | null)
     | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
-        relationTo: 'inquiries';
-        value: number | Inquiry;
-      } | null)
-    | ({
-        relationTo: 'cruise-sailings';
-        value: number | CruiseSailing;
+        relationTo: 'media';
+        value: number | Media;
       } | null)
     | ({
         relationTo: 'training-sessions';
         value: number | TrainingSession;
+      } | null)
+    | ({
+        relationTo: 'cruise-sailings';
+        value: number | CruiseSailing;
       } | null)
     | ({
         relationTo: 'trainers';
@@ -878,6 +874,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'port-time-zones';
         value: number | PortTimeZone;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -923,71 +923,33 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
+ * via the `definition` "inquiries_select".
  */
-export interface UsersSelect<T extends boolean = true> {
-  firstName?: T;
-  lastName?: T;
-  role?: T;
+export interface InquiriesSelect<T extends boolean = true> {
+  type?: T;
   name?: T;
-  updatedAt?: T;
-  createdAt?: T;
   email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  imageName?: T;
-  contentBox?:
-    | T
-    | {
-        left?: T;
-        top?: T;
-        width?: T;
-        height?: T;
-      };
-  prefix?: T;
-  _objectKey?: T;
+  company?: T;
+  phone?: T;
+  message?: T;
+  product?: T;
+  productName?: T;
+  productUrl?: T;
+  emailStatus?: T;
   updatedAt?: T;
   createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
+ * via the `definition` "pages_select".
  */
-export interface CategoriesSelect<T extends boolean = true> {
+export interface PagesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  parent?: T;
-  sortOrder?: T;
-  description?: T;
+  headline?: T;
+  key?: T;
+  intro?: T;
   image?: T;
+  body?: T;
   seo?:
     | T
     | {
@@ -996,6 +958,7 @@ export interface CategoriesSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1034,6 +997,26 @@ export interface ProductsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  parent?: T;
+  sortOrder?: T;
+  description?: T;
+  image?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1105,63 +1088,32 @@ export interface OfficesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pages_select".
+ * via the `definition` "media_select".
  */
-export interface PagesSelect<T extends boolean = true> {
-  title?: T;
-  headline?: T;
-  key?: T;
-  intro?: T;
-  image?: T;
-  body?: T;
-  seo?:
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  imageName?: T;
+  contentBox?:
     | T
     | {
-        title?: T;
-        description?: T;
+        left?: T;
+        top?: T;
+        width?: T;
+        height?: T;
       };
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
-  _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "inquiries_select".
- */
-export interface InquiriesSelect<T extends boolean = true> {
-  type?: T;
-  name?: T;
-  email?: T;
-  company?: T;
-  phone?: T;
-  message?: T;
-  product?: T;
-  productName?: T;
-  productUrl?: T;
-  emailStatus?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cruise-sailings_select".
- */
-export interface CruiseSailingsSelect<T extends boolean = true> {
-  cruiseLine?: T;
-  ship?: T;
-  operator?: T;
-  startDate?: T;
-  endDate?: T;
-  nights?: T;
-  startPort?: T;
-  endPort?: T;
-  portsInOrder?: T;
-  confidence?: T;
-  source?: T;
-  arrival?: T;
-  departure?: T;
-  updatedAt?: T;
-  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1237,6 +1189,27 @@ export interface TrainingSessionsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cruise-sailings_select".
+ */
+export interface CruiseSailingsSelect<T extends boolean = true> {
+  cruiseLine?: T;
+  ship?: T;
+  operator?: T;
+  startDate?: T;
+  endDate?: T;
+  nights?: T;
+  startPort?: T;
+  endPort?: T;
+  portsInOrder?: T;
+  confidence?: T;
+  source?: T;
+  arrival?: T;
+  departure?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "trainers_select".
  */
 export interface TrainersSelect<T extends boolean = true> {
@@ -1261,6 +1234,33 @@ export interface PortTimeZonesSelect<T extends boolean = true> {
   rideshareFare?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  firstName?: T;
+  lastName?: T;
+  role?: T;
+  name?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

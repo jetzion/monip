@@ -33,6 +33,7 @@ export const ChatInvitation: GlobalConfig = {
   slug: "chat-invitation",
   label: "Chat invitation",
   admin: {
+    group: "Website",
     hidden: hiddenFromTrainers,
     description:
       "A short question shown beside the \"Chat with us\" button for 10 seconds. Never shown on Contact, Privacy, or the 404 page.",

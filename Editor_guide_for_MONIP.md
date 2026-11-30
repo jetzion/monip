@@ -96,7 +96,7 @@ Services and pages use the same draft, preview, and publish steps as products. C
 
 **Services.** Each service is a section on the Services page, ordered by **Sort order**, with a required **Summary** plus optional body text and image. The Services page and its menu link appear once at least one service is published.
 
-**Home page.** Open **Home page** (under Globals) to change the homepage text: the headline, intro, the two hero button labels (Products and Contact), and the About link label, the background (below), **How we work** (below), and the **Success story spotlight** (below). Where the links go is fixed. Edits save as a draft with Live Preview; click **Publish changes** to update the site. Featured products are chosen with the **Featured** checkbox on each product.
+**Home page.** Open **Home page** (under Website) to change the homepage text: the headline, intro, the two hero button labels (Products and Contact), and the About link label, the background (below), **How we work** (below), and the **Success story spotlight** (below). Where the links go is fixed. Edits save as a draft with Live Preview; click **Publish changes** to update the site. Featured products are chosen with the **Featured** checkbox on each product.
 
 **Section intros.** Each homepage section has an **Intro**: a sentence or two shown under its heading (up to 200 characters). Find it in **Home page** under **Client logos**, **How we work**, **Featured products carousel**, and **Success story spotlight**. Each starts with example text written by the developer: replace it with MONIP's own wording, and check that it is accurate (for example, that every client shown is a cruise line or retailer). Leave an Intro empty to show none.
 
@@ -179,7 +179,7 @@ Until the email service is set up, notification emails are not delivered: check 
 
 **Canceling a session:** click the session in the calendar, then **Cancel session** (it asks first). A canceled session stays in the calendar, greyed out with a "Canceled" label, and in the training report marked "(canceled)", but it is not counted in the totals and no longer blocks the trainer, so another session can take its time. **Restore session** undoes it, as long as the trainer is still free (otherwise the clash is shown). Trainers can cancel or restore any session, including one that has started; you can also tick **Canceled** on the session's own page.
 
-**Planning costs:** **Training planning costs** (under Globals) holds estimated costs in US dollars per online session, departure-day session, onboarding day, trip, and hotel night. The training planner uses them to compare plans; leave a value empty while it is unknown.
+**Planning costs:** **Training planning costs** (under Training) holds estimated costs in US dollars per online session, departure-day session, onboarding day, trip, and hotel night. The training planner uses them to compare plans; leave a value empty while it is unknown.
 
 **Travel rates:** travel estimates use rates in US dollars. The defaults are in **Training planning costs**: **Travel, per trip** (the flight fare), **Hotel, per night**, **Car rental, per day**, and **Rideshare, per trip** (one way between the airport and the port). A port can have its own **Flight fare**, **Hotel per night**, and **Rideshare fare** in **Port time zones**; an empty port rate uses the default. A rate of 0 counts as not set. Admins and trainers can change all rates; only admins can change a port's name or time zone.
 
@@ -230,7 +230,7 @@ The chat invitation is a short question that appears above the "Chat with us" bu
 
 **When visitors see it.** After 5 seconds on a page, for 10 seconds, then it fades away. It stays while the visitor points at it. It is amber so it stands out from the blue chat button. Each visitor sees it on as many pages per visit (a browser tab) as **Times shown per visit** allows, at most once per page, and never after they have opened the chat. It appears on Home, Products, product pages, Services, Success Stories, story pages, About, and Clients; never on Contact or Privacy.
 
-**Writing the questions.** Open **Chat invitation** under Globals. Each page has its own list of questions; add a few short questions (80 characters at most) and click **Save**.
+**Writing the questions.** Open **Chat invitation** under Website. Each page has its own list of questions; add a few short questions (80 characters at most) and click **Save**.
 
 - Keep them short, friendly, and about the visitor's business, for example "Have a sourcing or merchandising question?".
 - Product detail and Success Story detail questions apply to every product or story page, so keep them general enough for all of them.

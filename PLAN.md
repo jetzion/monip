@@ -1118,3 +1118,17 @@ decisions: `monip-chat-invitation-requirements.md` (approved 2026-10-28).
 - [x] 5. Tests: 11 unit tests (`lib/invitation/pick.test.ts`, `question.test.ts`) and 11 e2e tests (`tests/e2e/chat-invitation.spec.ts`, its own `e2e-invite-*` accounts): 5 s delay and 6 s display on a paused clock (advanced in 250 ms steps so React renders between timers), once per visit, restart after early navigation, hover pause, click opens the chat, chat-first cancels, hidden tab, Contact and pages without questions, product question, Web Analytics events (read from `window.vaq`, since the analytics script is not served locally), phone layout, axe with the bubble showing, admin-only switch. The spec switches the invitation on for its run and restores the previous settings afterwards. Full run 2026-10-28: 93 passed, 5 failed (the 4 known catalog-filters failures, and the Training Schedule calendar test, which now also finds a real onboarding session on 29 Oct 2026)
 - [x] 6. Editor guide section "Chat invitation" (questions, how the AI chooses, admin-only switch, results in Vercel Analytics), roles table, two troubleshooting rows; README note; privacy policy item now includes Web Analytics
 - [x] 7. Changes after review (2026-10-28): 10 s display; amber bubble (`--highlight` #f5a524, navy text 8.3:1) instead of indigo; admin-only **Times shown per visit** (1 to 10, default 1; migration `20261028_164728_chat_invitation_times_per_visit`, verified against a fresh database). The tab session now counts shows (`monip-chat-invitation-shown`) and records chat opened separately. from 640 px wide the bubble sits beside the chat button (bottom-aligned, `sm:right-[11.5rem]`) so it stays clear of the hero video pause button; phones keep it above. e2e spec now 14 tests, including the bubble colour, the laptop layout, and times-per-visit validation. Deployed 2026-10-28 (the first attempt hung on a stray dev-push row in production `payload_migrations`, deleted in Neon; see CLAUDE.md). Live: switched on, 24 questions, 1 time per visit
+
+## 19. Admin UI polish
+
+Review 2026-11-30: the dashboard was a grid of identical cards under "Collections" and "Globals", lists showed raw values (`true`/`false`, plain status, long dates, `<No Product Name>`), and buttons mixed grey, black, and indigo. Three options: A quick wins, B a custom dashboard (counts, recent edits, quick actions), C editing comfort (Home page tabs, empty states).
+
+- [x] A. Quick wins (2026-11-30, not deployed; no schema change)
+  - Menu and dashboard groups: Inbox (Inquiries), Website (content, media, Home page, Chat invitation), Training, Settings (Users). Order follows the `collections` array in `payload.config.ts`
+  - List pills: Status (`fields/statusCell.ts` adds a Cell to Payload's own `_status` field; empty `options` merge into Payload's, verified with `migrate:create`), Featured as Yes/No, inquiry email status; "General inquiry" when an inquiry names no product
+  - Product thumbnails beside the name; image columns show only the thumbnail, no filename
+  - `admin.dateFormat` "d MMM yyyy, h:mm a"
+  - Secondary buttons outlined in indigo; Create New and Bulk Upload as indigo-tinted pills
+  - Editors who saved their own list columns keep them (Payload stores them per user); the thumbnail column appears for them under **Columns**
+- [ ] B. Custom dashboard
+- [ ] C. Editing comfort
