@@ -18,6 +18,7 @@ export const Media: CollectionConfig = {
   slug: 'media',
   admin: {
     group: "Website",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     hidden: hiddenFromTrainers,
     defaultColumns: ['filename', 'alt', 'updatedAt', 'download'],
   },

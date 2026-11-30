@@ -11,6 +11,7 @@ export const Services: CollectionConfig = {
   slug: "services",
   admin: {
     group: "Website",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     hidden: hiddenFromTrainers,
     useAsTitle: "title",
     defaultColumns: ["title", "sortOrder", "_status", "updatedAt"],

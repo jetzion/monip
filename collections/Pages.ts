@@ -22,6 +22,7 @@ export const Pages: CollectionConfig = {
   slug: "pages",
   admin: {
     group: "Website",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     hidden: hiddenFromTrainers,
     useAsTitle: "title",
     defaultColumns: ["title", "key", "_status", "updatedAt"],

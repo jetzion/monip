@@ -30,6 +30,7 @@ export const Products: CollectionConfig = {
   slug: "products",
   admin: {
     group: "Website",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     hidden: hiddenFromTrainers,
     useAsTitle: "name",
     defaultColumns: ["name", "primaryImage", "category", "featured", "_status", "updatedAt"],

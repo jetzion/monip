@@ -14,6 +14,7 @@ export const SuccessStories: CollectionConfig = {
   labels: { singular: "Success story", plural: "Success stories" },
   admin: {
     group: "Website",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     hidden: hiddenFromTrainers,
     useAsTitle: "title",
     defaultColumns: ["featuredImage", "title", "industry", "_status"],

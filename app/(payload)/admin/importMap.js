@@ -1,5 +1,6 @@
 import { InquiryProductCell as InquiryProductCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad } from '../../../components/admin/InquiryCells'
 import { EmailStatusCell as EmailStatusCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad } from '../../../components/admin/InquiryCells'
+import { EmptyListHint as EmptyListHint_5c7d0e22afb5a956e70e372245f9dd52 } from '../../../components/admin/EmptyListHint'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -58,6 +59,7 @@ import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e
 export const importMap = {
   "/components/admin/InquiryCells#InquiryProductCell": InquiryProductCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad,
   "/components/admin/InquiryCells#EmailStatusCell": EmailStatusCell_444b8e9ebfcc1b492a6e7e8c7b5c83ad,
+  "/components/admin/EmptyListHint#EmptyListHint": EmptyListHint_5c7d0e22afb5a956e70e372245f9dd52,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,

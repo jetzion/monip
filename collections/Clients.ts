@@ -10,6 +10,7 @@ export const Clients: CollectionConfig = {
   slug: "clients",
   admin: {
     group: "Website",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     hidden: hiddenFromTrainers,
     useAsTitle: "name",
     defaultColumns: ["logo", "name", "_status", "updatedAt"],

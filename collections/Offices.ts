@@ -10,6 +10,7 @@ export const Offices: CollectionConfig = {
   slug: "offices",
   admin: {
     group: "Website",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     hidden: hiddenFromTrainers,
     useAsTitle: "name",
     defaultColumns: ["name", "sortOrder", "_status", "updatedAt"],

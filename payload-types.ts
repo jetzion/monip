@@ -1352,18 +1352,12 @@ export interface Home {
      */
     overlayOpacity: number;
   };
-  /**
-   * The scrolling strip of client logos under the hero. Logos and their order are set in Clients.
-   */
   clients?: {
     /**
      * A sentence or two under the heading. Leave empty to show none.
      */
     intro?: string | null;
   };
-  /**
-   * MONIP's process as a cycle under the client logos: one numbered card per step, each with its service's photo and a link to it, the last leading back to the first. The section appears only when it has its 4 steps.
-   */
   process: {
     heading: string;
     /**
@@ -1405,9 +1399,6 @@ export interface Home {
       highlights?: string | null;
     };
   };
-  /**
-   * Featured products (ticked on each product, newest first) roll through a carousel. With fewer than 6 they show as a grid instead. Visitors can pause it, drag it, or use the arrows.
-   */
   featuredCarousel: {
     /**
      * A sentence or two under the heading. Leave empty to show none.
@@ -1439,9 +1430,6 @@ export interface Home {
       highlights?: string | null;
     };
   };
-  /**
-   * One success story shown large under How we work: its featured image, title, and summary, with a link to the full story. Visitors see it only when the chosen story is published.
-   */
   spotlight: {
     heading: string;
     /**

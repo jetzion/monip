@@ -10,6 +10,7 @@ export const Inquiries: CollectionConfig = {
   slug: "inquiries",
   admin: {
     group: "Inbox",
+    components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
     useAsTitle: "name",
     defaultColumns: ["name", "email", "productName", "emailStatus", "createdAt"],
     description: "Website inquiries. Read-only record of what was submitted.",
