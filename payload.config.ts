@@ -55,6 +55,8 @@ export default buildConfig({
     components: {
       // The avatar with a menu (Account, Log out); Payload's avatar link is hidden in custom.scss.
       actions: ["/components/admin/AccountMenu#AccountMenu"],
+      // Welcome, counts, and shortcuts above the dashboard cards.
+      beforeDashboard: ["/components/admin/DashboardOverview#DashboardOverview"],
       // An eye button in the login page's Password field to show the password.
       afterLogin: ["/components/admin/PasswordReveal#PasswordReveal"],
       graphics: {

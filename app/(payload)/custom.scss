@@ -187,6 +187,22 @@ body::before {
   color: var(--monip-accent-text);
 }
 
+// Dashboard cards: one compact row each (Payload makes them 80px tall), and
+// smaller group headings so the overview above stays the focus.
+.collections__card-list .card {
+  min-height: 0;
+  align-items: center;
+}
+
+.collections .collections__group {
+  gap: 10px;
+}
+
+.collections .collections__label {
+  margin: 0;
+  font-size: 18px;
+}
+
 // Breadcrumb home link shows the "M" mark at its natural width.
 .step-nav__home {
   width: auto;
@@ -422,7 +438,7 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
 // Cruise Fleet Schedule: filter bar above the sailings table.
 .sailing-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px 16px;
   align-items: end;
   margin-bottom: 20px;
@@ -2050,4 +2066,126 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
   background: none;
   cursor: pointer;
   transform: translateY(-50%);
+}
+
+// Dashboard overview: welcome, counts that link to their lists, and shortcuts.
+.dashboard-overview {
+  margin: 8px 0 40px;
+
+  h1 {
+    margin: 0 0 20px;
+  }
+}
+
+.dashboard-overview__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 230px));
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--theme-elevation-150);
+    border-top: 3px solid var(--monip-accent-text);
+    border-radius: 6px;
+    background: var(--theme-elevation-0);
+    color: var(--theme-text);
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+
+  a:hover,
+  a:focus-visible {
+    background: var(--monip-tint);
+  }
+}
+
+.dashboard-overview__value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-overview__label {
+  color: var(--theme-elevation-650);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dashboard-overview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dashboard-overview__recent {
+  max-width: 760px;
+  margin-top: 32px;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 6px;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 16px;
+    align-items: center;
+    padding: 10px 16px;
+  }
+
+  li + li {
+    border-top: 1px solid var(--theme-elevation-100);
+  }
+
+  a {
+    overflow: hidden;
+    color: var(--theme-text);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.dashboard-overview__type,
+.dashboard-overview__when {
+  color: var(--theme-elevation-650);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.dashboard-overview__when {
+  min-width: 96px;
+  text-align: right;
+}
+
+// Phones: two counts per row; titles get the room and the item type is hidden.
+@media (max-width: 600px) {
+  .dashboard-overview__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-overview__recent li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dashboard-overview__type {
+    display: none;
+  }
 }

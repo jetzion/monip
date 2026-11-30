@@ -18,6 +18,8 @@ The admin is at https://monip-group.vercel.app/admin, a temporary address until 
 
 To open your account page or log out, click your avatar at the top right (your initials in a circle of your own colour, from your First and Last name, or your email when neither is set): its menu shows who is signed in, **Account**, and **Log out**. You can change your own first name, last name, and password from your account page. Only an admin can change someone's role.
 
+**The dashboard.** The admin opens on a dashboard. At the top are counts you can click: inquiries in the last 30 days (admins), published products and product drafts (admins and editors), and training sessions in the next 30 days (admins and trainers). Below them are shortcuts (**Add product**, **Upload images**, **Edit home page**, **View website**; trainers see **Schedule training** and **Training planner**) and, for admins and editors, the six most recently edited items. Everything else is listed underneath, grouped as in the menu on the left: **Inbox**, **Website**, **Training**, and **Settings**.
+
 ## Adding and editing a product
 
 A product needs a name, a summary, a main image, and a category before it can be published. Everything else is optional.

@@ -1,0 +1,114 @@
+import type { CollectionSlug, Where } from "payload";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A count shown at the top of the dashboard, linking to the list it counts. */
+export type DashboardTile = {
+  label: string;
+  /** Admin path the tile links to, after the admin route. */
+  path: string;
+  collection: CollectionSlug;
+  where: Where;
+};
+
+/** A button under the counts. */
+export type DashboardAction = {
+  label: string;
+  /** Admin path after the admin route, or a site path when `site` is true. */
+  path: string;
+  primary?: boolean;
+  site?: boolean;
+};
+
+/** The counts each role sees: content for admins and editors, inquiries for admins, training for admins and trainers. */
+export function dashboardTiles(role: string | undefined, now: Date): DashboardTile[] {
+  const tiles: DashboardTile[] = [];
+  if (role === "admin") {
+    tiles.push({
+      label: "Inquiries, last 30 days",
+      path: "/collections/inquiries",
+      collection: "inquiries",
+      where: { createdAt: { greater_than_equal: new Date(now.getTime() - 30 * DAY_MS).toISOString() } },
+    });
+  }
+  if (role === "admin" || role === "editor") {
+    tiles.push(
+      {
+        label: "Published products",
+        path: "/collections/products?where[_status][equals]=published",
+        collection: "products",
+        where: { _status: { equals: "published" } },
+      },
+      {
+        label: "Product drafts",
+        path: "/collections/products?where[_status][equals]=draft",
+        collection: "products",
+        where: { _status: { equals: "draft" } },
+      },
+    );
+  }
+  if (role === "admin" || role === "trainer") {
+    tiles.push({
+      label: "Training, next 30 days",
+      path: "/collections/training-sessions",
+      collection: "training-sessions",
+      where: {
+        and: [
+          { startsAt: { greater_than_equal: now.toISOString() } },
+          { startsAt: { less_than: new Date(now.getTime() + 30 * DAY_MS).toISOString() } },
+          { canceled: { not_equals: true } },
+        ],
+      },
+    });
+  }
+  return tiles;
+}
+
+/** Shortcuts to the most common tasks; one primary action per role. */
+export function dashboardActions(role: string | undefined): DashboardAction[] {
+  if (role === "trainer") {
+    return [
+      { label: "Schedule training", path: "/collections/training-sessions", primary: true },
+      { label: "Training planner", path: "/training-planner" },
+    ];
+  }
+  return [
+    { label: "Add product", path: "/collections/products/create", primary: true },
+    { label: "Upload images", path: "/collections/media" },
+    { label: "Edit home page", path: "/globals/home" },
+    { label: "View website", path: "/", site: true },
+  ];
+}
+
+/** Content collections in "Recently edited", with the field that names each item. */
+export const RECENT_SOURCES = [
+  { collection: "products", label: "Product", titleField: "name" },
+  { collection: "pages", label: "Page", titleField: "title" },
+  { collection: "success-stories", label: "Success story", titleField: "title" },
+  { collection: "services", label: "Service", titleField: "title" },
+  { collection: "clients", label: "Client", titleField: "name" },
+  { collection: "offices", label: "Office", titleField: "name" },
+] as const satisfies ReadonlyArray<{ collection: CollectionSlug; label: string; titleField: string }>;
+
+export type RecentItem = { id: number | string; collection: CollectionSlug; label: string; title: string; updatedAt: string };
+
+/** The most recently edited items across sources, newest first. */
+export function newestFirst(items: RecentItem[], limit: number): RecentItem[] {
+  return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, limit);
+}
+
+const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
+  ["day", 24 * 60 * 60],
+  ["hour", 60 * 60],
+  ["minute", 60],
+];
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+/** "5 minutes ago", "yesterday", "3 days ago": independent of the server's time zone. */
+export function timeAgo(date: string, now: Date): string {
+  const seconds = (new Date(date).getTime() - now.getTime()) / 1000;
+  for (const [unit, size] of UNITS) {
+    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
+  }
+  return "just now";
+}

@@ -1130,5 +1130,5 @@ Review 2026-11-30: the dashboard was a grid of identical cards under "Collection
   - `admin.dateFormat` "d MMM yyyy, h:mm a"
   - Secondary buttons outlined in indigo; Create New and Bulk Upload as indigo-tinted pills
   - Editors who saved their own list columns keep them (Payload stores them per user); the thumbnail column appears for them under **Columns**
-- [ ] B. Custom dashboard
+- [x] B. Dashboard overview (2026-11-30, not deployed; no schema change): `components/admin/DashboardOverview.tsx` in Payload's `beforeDashboard` slot (the widget dashboard is experimental), above Payload's own cards, now one compact row each. Welcome; counts by role (`lib/admin/dashboard.ts`: inquiries in the last 30 days for admins, published products and product drafts for admins and editors, uncanceled training in the next 30 days for admins and trainers), each linking to its list; one primary shortcut per role; "Recently edited" (latest six across products, pages, success stories, services, clients, offices, drafts included) for admins and editors, with relative times so the server time zone does not matter. Queries use `overrideAccess: false`. Tests: `lib/admin/dashboard.test.ts`, `tests/e2e/admin-dashboard.spec.ts` (`dashboard` accounts)
 - [ ] C. Editing comfort
