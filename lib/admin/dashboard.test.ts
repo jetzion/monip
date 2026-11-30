@@ -70,3 +70,9 @@ describe("timeAgo", () => {
     expect(timeAgo(date, now)).toBe(expected);
   });
 });
+
+describe("tile sections", () => {
+  it("colour each count by its menu group", () => {
+    expect(dashboardTiles("admin", now).map((tile) => tile.section)).toEqual(["inbox", "website", "website", "training"]);
+  });
+});

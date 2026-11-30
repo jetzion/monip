@@ -438,7 +438,7 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
 // Cruise Fleet Schedule: filter bar above the sailings table.
 .sailing-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 12px 16px;
   align-items: end;
   margin-bottom: 20px;
@@ -2239,5 +2239,162 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
   > h3,
   > p {
     display: none;
+  }
+}
+
+// Section colours: each admin menu group has its own colour, used for its menu
+// heading, its dashboard cards and counts, and the stripe at the top of its pages.
+// Inbox gold, Website indigo, Training teal, Settings slate. --section is the
+// accent (edges, stripes, dots); --section-text is the shade for text (4.5:1).
+:root {
+  --section-inbox: #f5a524;
+  --section-inbox-text: #a15c07;
+  --section-website: var(--monip-indigo);
+  --section-website-text: var(--monip-indigo);
+  --section-training: var(--training-accent);
+  --section-training-text: var(--training-accent);
+  --section-settings: #64748b;
+  --section-settings-text: #475569;
+}
+
+html[data-theme="dark"] {
+  --section-inbox-text: #f5c26b;
+  --section-website: #7f91e0;
+  --section-website-text: #9fb0ec;
+  --section-settings: #94a3b8;
+  --section-settings-text: #b6c2d3;
+}
+
+@mixin section($name) {
+  --section: var(--section-#{$name});
+  --section-text: var(--section-#{$name}-text);
+}
+
+// Collection and global slugs in each section, and the menu group label.
+$sections: (
+  inbox: (label: Inbox, slugs: (inquiries)),
+  website: (label: Website, slugs: (pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation)),
+  training: (label: Training, slugs: (training-sessions, cruise-sailings, trainers, port-time-zones, training-costs)),
+  settings: (label: Settings, slugs: (users)),
+);
+
+@each $name, $section in $sections {
+  $slugs: map-get($section, slugs);
+  $pages: ();
+  $cards: ();
+  @each $slug in $slugs {
+    $pages: append($pages, ".collection-list--#{$slug}, .collection-edit--#{$slug}, .global-edit--#{$slug}", comma);
+    $cards: append($cards, ".card-#{$slug}", comma);
+  }
+
+  // Its pages (lists, edit pages, and for Training the custom training views).
+  body:has(#{$pages}) {
+    @include section($name);
+  }
+
+  #nav-group-#{map-get($section, label)},
+  .collections__group:has(#{$cards}),
+  .dashboard-overview__stats [data-section="#{$name}"] {
+    @include section($name);
+  }
+}
+
+body:has(.training-nav) {
+  @include section(training);
+}
+
+// The stripe across the top takes the page's section colour; elsewhere it stays indigo to azure.
+body:has(.collection-list, .collection-edit, .training-nav)::before {
+  background: var(--section, linear-gradient(90deg, var(--monip-indigo), var(--monip-azure)));
+}
+
+// Menu: each group heading in its colour, with a dot, and its links' active marker.
+.nav .nav-group .nav-group__toggle {
+  color: var(--section-text);
+}
+
+.nav .nav-group__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--section);
+  }
+}
+
+.nav .nav-group .nav__link.active,
+.nav .nav-group .nav__link:has(.nav__link-indicator) {
+  color: var(--section-text);
+}
+
+.nav .nav-group .nav__link-indicator {
+  background: var(--section);
+}
+
+// Dashboard: each group's heading, card edges, and hover tint in its colour.
+.collections__group {
+  .collections__label {
+    color: var(--section-text);
+  }
+
+  .card {
+    box-shadow: inset 4px 0 0 var(--section);
+  }
+
+  .card:hover {
+    border-color: var(--section);
+    background: color-mix(in srgb, var(--section) 8%, var(--theme-elevation-0));
+  }
+}
+
+// Counts: top edge and number in their section's colour.
+.dashboard-overview__stats [data-section] a {
+  border-top-color: var(--section);
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--section) 8%, var(--theme-elevation-0));
+  }
+}
+
+.dashboard-overview__stats [data-section] .dashboard-overview__value {
+  color: var(--section-text);
+}
+
+// Dashboard welcome banner: the public site's soft blue sky, with a touch of gold.
+.dashboard-overview__banner {
+  margin: 0 0 8px;
+  padding: 28px 28px 24px;
+  border: 1px solid color-mix(in srgb, var(--monip-azure) 18%, transparent);
+  border-radius: 12px;
+  background:
+    radial-gradient(60% 120% at 0% 0%, rgb(120 182 242 / 0.35), transparent 70%),
+    radial-gradient(45% 110% at 100% 0%, rgb(245 165 36 / 0.16), transparent 70%),
+    linear-gradient(120deg, #e8f0fb, #f6f9fd 70%);
+
+  h1 {
+    color: var(--monip-navy, #141b3a);
+  }
+
+  .dashboard-overview__stats a {
+    background: var(--theme-elevation-0);
+    box-shadow: 0 1px 2px rgb(20 27 58 / 0.06);
+  }
+}
+
+html[data-theme="dark"] .dashboard-overview__banner {
+  border-color: color-mix(in srgb, #9fb0ec 22%, transparent);
+  background:
+    radial-gradient(60% 120% at 0% 0%, rgb(23 103 173 / 0.45), transparent 70%),
+    radial-gradient(45% 110% at 100% 0%, rgb(245 165 36 / 0.12), transparent 70%),
+    linear-gradient(120deg, #141b3a, #1b2550 70%);
+
+  h1 {
+    color: #fff;
   }
 }

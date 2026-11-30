@@ -2,9 +2,13 @@ import type { CollectionSlug, Where } from "payload";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The admin menu group a tile belongs to; it takes that group's colour. */
+export type DashboardSection = "inbox" | "website" | "training";
+
 /** A count shown at the top of the dashboard, linking to the list it counts. */
 export type DashboardTile = {
   label: string;
+  section: DashboardSection;
   /** Admin path the tile links to, after the admin route. */
   path: string;
   collection: CollectionSlug;
@@ -26,6 +30,7 @@ export function dashboardTiles(role: string | undefined, now: Date): DashboardTi
   if (role === "admin") {
     tiles.push({
       label: "Inquiries, last 30 days",
+      section: "inbox",
       path: "/collections/inquiries",
       collection: "inquiries",
       where: { createdAt: { greater_than_equal: new Date(now.getTime() - 30 * DAY_MS).toISOString() } },
@@ -35,12 +40,14 @@ export function dashboardTiles(role: string | undefined, now: Date): DashboardTi
     tiles.push(
       {
         label: "Published products",
+        section: "website",
         path: "/collections/products?where[_status][equals]=published",
         collection: "products",
         where: { _status: { equals: "published" } },
       },
       {
         label: "Product drafts",
+        section: "website",
         path: "/collections/products?where[_status][equals]=draft",
         collection: "products",
         where: { _status: { equals: "draft" } },
@@ -50,6 +57,7 @@ export function dashboardTiles(role: string | undefined, now: Date): DashboardTi
   if (role === "admin" || role === "trainer") {
     tiles.push({
       label: "Training, next 30 days",
+      section: "training",
       path: "/collections/training-sessions",
       collection: "training-sessions",
       where: {

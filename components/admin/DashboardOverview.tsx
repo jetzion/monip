@@ -27,33 +27,35 @@ export async function DashboardOverview({ payload, user }: ServerProps) {
 
   return (
     <section className="dashboard-overview" aria-labelledby="dashboard-welcome">
-      <h1 id="dashboard-welcome">Welcome back{user.firstName ? `, ${user.firstName}` : ""}</h1>
-      {tiles.length > 0 && (
-        <ul className="dashboard-overview__stats">
-          {tiles.map((tile, index) => (
-            <li key={tile.label}>
-              <Link href={admin + tile.path}>
-                <span className="dashboard-overview__value">{counts[index]}</span>
-                <span className="dashboard-overview__label">{tile.label}</span>
-              </Link>
-            </li>
+      <div className="dashboard-overview__banner">
+        <h1 id="dashboard-welcome">Welcome back{user.firstName ? `, ${user.firstName}` : ""}</h1>
+        {tiles.length > 0 && (
+          <ul className="dashboard-overview__stats">
+            {tiles.map((tile, index) => (
+              <li key={tile.label} data-section={tile.section}>
+                <Link href={admin + tile.path}>
+                  <span className="dashboard-overview__value">{counts[index]}</span>
+                  <span className="dashboard-overview__label">{tile.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="dashboard-overview__actions">
+          {dashboardActions(user.role).map((action) => (
+            <Button
+              key={action.label}
+              el="link"
+              url={action.site ? action.path : admin + action.path}
+              newTab={action.site}
+              buttonStyle={action.primary ? "primary" : "secondary"}
+              size="medium"
+              margin={false}
+            >
+              {action.label}
+            </Button>
           ))}
-        </ul>
-      )}
-      <div className="dashboard-overview__actions">
-        {dashboardActions(user.role).map((action) => (
-          <Button
-            key={action.label}
-            el="link"
-            url={action.site ? action.path : admin + action.path}
-            newTab={action.site}
-            buttonStyle={action.primary ? "primary" : "secondary"}
-            size="medium"
-            margin={false}
-          >
-            {action.label}
-          </Button>
-        ))}
+        </div>
       </div>
       {recent.length > 0 && (
         <div className="dashboard-overview__recent">
