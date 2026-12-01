@@ -50,7 +50,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
         headline={page?.headline}
         intro={page?.intro}
         action={<ButtonLink href="/contact">Product inquiry</ButtonLink>}
-        aside={
+        below={
           <CatalogFilters
             params={params}
             categories={categories}

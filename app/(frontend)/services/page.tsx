@@ -35,7 +35,7 @@ export default async function ServicesPage() {
         headline={page?.headline}
         intro={page?.intro}
         action={<DiscussProjectButton />}
-        aside={
+        below={
           <nav aria-label="Services on this page">
             <TagScroller count={services.length} label="services">
               {services.map((service) => (

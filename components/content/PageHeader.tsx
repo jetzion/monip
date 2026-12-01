@@ -9,8 +9,8 @@ type Props = {
   eyebrow?: React.ReactNode;
   /** Extra content inside the band, e.g. hero actions. */
   children?: React.ReactNode;
-  /** Top-right column on large screens (below the intro on smaller ones), e.g. catalog filters. */
-  aside?: React.ReactNode;
+  /** Full-width row at the bottom of the band, below the action, e.g. the catalog category tags. */
+  below?: React.ReactNode;
   /** The band's call to action, below the intro. */
   action?: React.ReactNode;
   size?: "page" | "hero";
@@ -19,7 +19,7 @@ type Props = {
 };
 
 /** Navy page header band shared by every page, including the homepage hero. */
-export function PageHeader({ title, headline, intro, eyebrow, children, aside, action, size = "page", background }: Props) {
+export function PageHeader({ title, headline, intro, eyebrow, children, below, action, size = "page", background }: Props) {
   const hero = size === "hero";
   const label = headline ? (
     <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-on-dark-muted">{title}</p>
@@ -33,7 +33,6 @@ export function PageHeader({ title, headline, intro, eyebrow, children, aside, a
           hero ? "py-6 sm:py-15" : "min-h-[19.4rem] sm:min-h-[17.8rem]",
           // The action sits under the intro, so the band trades padding for it to keep its height.
           !hero && (action ? "py-5 sm:py-8" : "py-12 sm:py-16"),
-          aside && "lg:flex lg:items-start lg:justify-between lg:gap-12",
         )}
       >
         <div className="min-w-0">
@@ -60,7 +59,7 @@ export function PageHeader({ title, headline, intro, eyebrow, children, aside, a
           {children}
           {action && <div className="mt-5">{action}</div>}
         </div>
-        {aside && <div className={cn("lg:mt-0 lg:w-[28rem] lg:shrink-0", action ? "mt-6" : "mt-8")}>{aside}</div>}
+        {below && <div className={action ? "mt-6" : "mt-8"}>{below}</div>}
       </div>
     </section>
   );
