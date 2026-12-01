@@ -1,12 +1,15 @@
 "use client";
 
 import { cn } from "cn";
+import { ZoomIn } from "lucide-react";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { ImageMorph } from "@/components/media/ImageMorph";
+import { iconButtonClassName } from "@/components/ui/icon-button";
 
 import { FramedImage, type FramedImageData } from "./FramedImage";
+import { ImageLightbox } from "./ImageLightbox";
 
 export type GalleryImage = FramedImageData & { name: string | null };
 
@@ -20,9 +23,11 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * Large preview with a row of thumbnails below. Clicking a thumbnail morphs
  * it into the preview; the selected thumbnail is outlined and its name underlined.
+ * Clicking the preview opens it full screen to zoom in.
  */
 export function ProductGallery({ images, morphName }: Props) {
   const [selected, setSelected] = useState(0);
+  const [enlarged, setEnlarged] = useState<number | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const current = images[selected];
   if (!current) return null;
@@ -52,9 +57,28 @@ export function ProductGallery({ images, morphName }: Props) {
     <div className="flex flex-col gap-4">
       <ImageMorph name={morphName}>
         <div ref={previewRef} className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-          <FramedImage image={current} sizes="(min-width: 1024px) 55vw, 100vw" eager />
+          <button
+            type="button"
+            onClick={() => setEnlarged(selected)}
+            aria-label={`Enlarge image: ${current.name || current.alt}`}
+            className="group relative block w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-azure"
+          >
+            <FramedImage image={current} sizes="(min-width: 1024px) 55vw, 100vw" eager />
+            <span aria-hidden="true" className={cn(iconButtonClassName({ overlay: true }), "absolute bottom-3 right-3")}>
+              <ZoomIn className="size-5" />
+            </span>
+          </button>
         </div>
       </ImageMorph>
+      <ImageLightbox
+        images={images}
+        index={enlarged}
+        onIndexChange={(index) => {
+          setEnlarged(index);
+          setSelected(index);
+        }}
+        onClose={() => setEnlarged(null)}
+      />
       {images.length > 1 && (
         <ul className="grid grid-cols-3 gap-4 sm:grid-cols-4">
           {images.map((image, index) => {

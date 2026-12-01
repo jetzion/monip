@@ -15,7 +15,8 @@ const RAW_BUTTONS: Record<string, string> = {
   "components/home/FeaturedCarousel.tsx": "carousel icon buttons and slide dots",
   "components/home/HeroControls.tsx": "hero pause icon button",
   "components/layout/MobileNav.tsx": "menu icon button",
-  "components/products/ProductGallery.tsx": "gallery image thumbnails",
+  "components/products/ImageLightbox.tsx": "lightbox icon buttons (iconButtonClassName)",
+  "components/products/ProductGallery.tsx": "gallery thumbnails and the enlarge-image preview",
   "components/ui/tag-scroller.tsx": "compact arrows beside tag rows",
 };
 
