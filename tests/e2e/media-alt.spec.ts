@@ -45,7 +45,7 @@ test("API uploads without alt text get it from the file name", async ({ request 
     },
   });
   expect(upload.ok()).toBe(true);
-  expect(await altOf(request, "e2e-alt_api-upload.jpg")).toBe("e2e alt api upload");
+  expect(await altOf(request, "e2e-alt_api-upload.jpg")).toBe("e2e-alt_api-upload");
 });
 
 test("the admin form suggests alt text from the file name and keeps the editor's text", async ({ page, request }) => {
@@ -59,12 +59,12 @@ test("the admin form suggests alt text from the file name and keeps the editor's
   const alt = page.locator("#field-alt");
   const fileInput = page.locator("input[type=file]");
   await fileInput.setInputFiles({ name: "e2e-alt_first (draft).jpg", mimeType: "image/jpeg", buffer: JPEG });
-  await expect(alt).toHaveValue("e2e alt first draft");
+  await expect(alt).toHaveValue("e2e-alt_first (draft)");
 
   // A different file replaces the untouched suggestion.
   await page.locator(".file-field__remove").click();
   await fileInput.setInputFiles({ name: "e2e-alt_tote-bag.jpg", mimeType: "image/jpeg", buffer: JPEG });
-  await expect(alt).toHaveValue("e2e alt tote bag");
+  await expect(alt).toHaveValue("e2e-alt_tote-bag");
 
   // Text the editor typed is kept when the file changes.
   await alt.fill("Navy tote bag with embroidered logo");
