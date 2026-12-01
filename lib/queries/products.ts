@@ -1,5 +1,6 @@
 import type { Where } from "payload";
 
+import { sortBySubcategory } from "@/lib/catalog-sort";
 import { getPayloadClient } from "@/lib/payload";
 import type { contentAccess } from "@/lib/queries/access";
 
@@ -15,7 +16,7 @@ export type ContentAccess = typeof publicAccess | Awaited<ReturnType<typeof cont
 const populate = {
   // `url` is computed from `filename` on read, so both must be selected.
   media: { url: true, filename: true, alt: true, width: true, height: true, imageName: true, contentBox: true },
-  categories: { title: true, slug: true },
+  categories: { title: true, slug: true, sortOrder: true },
 } as const;
 
 export type ProductFilters = {
@@ -49,13 +50,14 @@ export async function getPublishedProducts(filters: ProductFilters = {}) {
     ...publicAccess,
     depth: 1,
     limit: 100,
-    // Grouped by category in the editors' category order, then by name.
+    // Grouped by category in the editors' category order, then by name. Sorting on
+    // subcategory here too makes Payload 3.91 build invalid SQL, so that is done below.
     sort: ["category.sortOrder", "category.title", "name"],
     where: filterWhere(filters),
-    select: { name: true, slug: true, summary: true, primaryImage: true, category: true },
+    select: { name: true, slug: true, summary: true, primaryImage: true, category: true, subcategory: true },
     populate,
   });
-  return docs;
+  return sortBySubcategory(docs);
 }
 
 export async function getFeaturedProducts(limit = 3) {
