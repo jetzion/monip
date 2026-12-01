@@ -26,6 +26,7 @@ export function CatalogFilters({ params, categories, activeParentId }: Props) {
   const subcategories = categories.filter(
     (category) => activeParentId !== undefined && parentId(category) === activeParentId,
   );
+  const activeParent = categories.find((category) => category.id === activeParentId);
 
   return (
     <nav aria-label="Product categories" className="flex flex-col gap-2">
@@ -35,9 +36,10 @@ export function CatalogFilters({ params, categories, activeParentId }: Props) {
         isActive={(item) => (item.id === undefined ? !params.category : item.id === activeParentId)}
         label="categories"
       />
-      {subcategories.length > 0 && (
+      {activeParent && subcategories.length > 0 && (
         <CategoryLinks
-          items={subcategories}
+          // "All subcategories" selects the parent category, which lists all its products.
+          items={[{ title: "All subcategories", slug: activeParent.slug }, ...subcategories]}
           params={params}
           isActive={(item) => item.slug === params.category}
           label="subcategories"

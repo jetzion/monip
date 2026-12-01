@@ -26,6 +26,13 @@ test("filters by category and subcategory", async ({ page }) => {
   await expect(
     page.getByRole("status").filter({ hasText: "2 products in Placeholder Subcategory A1" }),
   ).toBeVisible();
+
+  const allSubcategories = categories.getByRole("link", { name: "All subcategories" });
+  await expect(allSubcategories).not.toHaveAttribute("aria-current");
+  await allSubcategories.click();
+  await expect(page).toHaveURL(/category=placeholder-category-a$/);
+  await expect(cards(page)).toHaveCount(3);
+  await expect(allSubcategories).toHaveAttribute("aria-current", "page");
 });
 
 test("searches by keyword and keeps the search when changing category", async ({ page }) => {
