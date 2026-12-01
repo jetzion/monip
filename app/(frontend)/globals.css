@@ -541,3 +541,13 @@
     animation: process-tick 2s linear forwards;
   }
 }
+
+/* The tag bar sticks below the site header: 5rem tall, slimming to 4rem where scroll-driven animations run. */
+.tag-bar {
+  top: 5rem;
+}
+@supports (animation-timeline: scroll()) {
+  .tag-bar {
+    top: 4rem;
+  }
+}

@@ -18,9 +18,5 @@ export function pillClassName({ active = false, dark = false, small = false, com
   );
 }
 
-/**
- * List item for a tag in a TagScroller row: 4 across on phones, 6 on tablets,
- * 8 on desktops (see `TAGS_PER_ROW`), minus the 0.5rem gaps.
- */
-export const tagItemClassName =
-  "w-[calc((100%-1.5rem)/4)] sm:w-[calc((100%-2.5rem)/6)] lg:w-[calc((100%-3.5rem)/8)] shrink-0 snap-start";
+/** List item for a tag in a TagScroller row: natural width, snapping into place when scrolled. */
+export const tagItemClassName = "shrink-0 snap-start";

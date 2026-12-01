@@ -28,7 +28,7 @@ export function CatalogFilters({ params, categories, activeParentId }: Props) {
   );
 
   return (
-    <nav aria-label="Product categories" className="flex flex-col gap-3">
+    <nav aria-label="Product categories" className="flex flex-col gap-2">
       <CategoryLinks
         items={[{ title: "All categories", slug: "" }, ...topLevel]}
         params={params}
@@ -82,7 +82,7 @@ function CategoryLinks({
   label: string;
 }) {
   return (
-    <TagScroller count={items.length} label={label}>
+    <TagScroller label={label}>
       {items.map((item) => {
         const active = isActive(item);
         return (
@@ -90,10 +90,9 @@ function CategoryLinks({
             <Link
               href={catalogHref({ q: params.q, category: item.slug })}
               aria-current={active ? "page" : undefined}
-              title={item.title}
-              className={cn(pillClassName({ active, dark: true, compact: true }), "w-full justify-center")}
+              className={cn(pillClassName({ active, small: true }), "whitespace-nowrap")}
             >
-              <span className="truncate">{item.title}</span>
+              {item.title}
             </Link>
           </li>
         );

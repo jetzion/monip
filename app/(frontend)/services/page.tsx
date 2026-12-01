@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/content/PageHeader";
 import { CmsImage } from "@/components/media/CmsImage";
 import { ButtonLink } from "@/components/ui/button-link";
 import { pillClassName, tagItemClassName } from "@/components/ui/pill";
+import { TagBar } from "@/components/ui/tag-bar";
 import { TagScroller } from "@/components/ui/tag-scroller";
 import { contentAccess } from "@/lib/queries/access";
 import { getPage, getPublishedServices } from "@/lib/queries/content";
@@ -35,24 +36,20 @@ export default async function ServicesPage() {
         headline={page?.headline}
         intro={page?.intro}
         action={<DiscussProjectButton />}
-        below={
-          <nav aria-label="Services on this page">
-            <TagScroller count={services.length} label="services">
-              {services.map((service) => (
-                <li key={service.slug} className={tagItemClassName}>
-                  <a
-                    href={`#${service.slug}`}
-                    title={service.title}
-                    className={cn(pillClassName({ dark: true, compact: true }), "w-full justify-center")}
-                  >
-                    <span className="truncate">{service.title}</span>
-                  </a>
-                </li>
-              ))}
-            </TagScroller>
-          </nav>
-        }
       />
+      <TagBar>
+        <nav aria-label="Services on this page">
+          <TagScroller label="services">
+            {services.map((service) => (
+              <li key={service.slug} className={tagItemClassName}>
+                <a href={`#${service.slug}`} className={cn(pillClassName({ small: true }), "whitespace-nowrap")}>
+                  {service.title}
+                </a>
+              </li>
+            ))}
+          </TagScroller>
+        </nav>
+      </TagBar>
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="flex flex-col gap-6">
@@ -61,7 +58,7 @@ export default async function ServicesPage() {
               key={service.slug}
               id={service.slug}
               aria-labelledby={`${service.slug}-heading`}
-              className="grid scroll-mt-28 gap-6 rounded-xl border border-border bg-card p-6 shadow-card sm:p-8 lg:grid-cols-[1fr_1.4fr] lg:gap-12"
+              className="grid scroll-mt-36 gap-6 rounded-xl border border-border bg-card p-6 shadow-card sm:p-8 lg:grid-cols-[1fr_1.4fr] lg:gap-12"
             >
               <div className="border-l-4 border-gold pl-5">
                 <h2 id={`${service.slug}-heading`} className="font-display text-2xl font-semibold text-navy">

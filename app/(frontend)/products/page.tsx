@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/content/SectionHeading";
 import { CatalogFilters, CatalogSearch } from "@/components/products/CatalogFilters";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ButtonLink } from "@/components/ui/button-link";
+import { TagBar } from "@/components/ui/tag-bar";
 import { catalogHref, parseCatalogParams } from "@/lib/catalog-params";
 import { contentAccess } from "@/lib/queries/access";
 import { getCategories } from "@/lib/queries/categories";
@@ -50,14 +51,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
         headline={page?.headline}
         intro={page?.intro}
         action={<ButtonLink href="/contact">Product inquiry</ButtonLink>}
-        below={
-          <CatalogFilters
-            params={params}
-            categories={categories}
-            activeParentId={categoryParent ?? category?.id}
-          />
-        }
       />
+      <TagBar>
+        <CatalogFilters params={params} categories={categories} activeParentId={categoryParent ?? category?.id} />
+      </TagBar>
 
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24">
         <div className="flex flex-wrap items-center justify-between gap-4">

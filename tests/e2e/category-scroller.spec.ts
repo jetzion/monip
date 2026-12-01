@@ -41,36 +41,46 @@ test.afterAll(async ({ request }) => {
 
 const list = (page: Page) => page.getByRole("list", { name: "Categories" });
 
-test("category tags fill the band below the inquiry button, 8 across, and scroll with the arrows", async ({ page }) => {
-  await page.goto("/products");
-  const tags = list(page).getByRole("listitem");
-  expect(await tags.count()).toBeGreaterThan(8);
+const band = (page: Page) => page.locator("section.header-band");
 
+test("category tags sit in a bar under the banner, uncut, and scroll with the arrows", async ({ page }) => {
+  await page.goto("/products");
+  const bandBox = (await band(page).boundingBox())!;
   const listBox = (await list(page).boundingBox())!;
-  const button = (await page.getByRole("main").getByRole("link", { name: "Product inquiry" }).first().boundingBox())!;
-  expect(listBox.y).toBeGreaterThan(button.y + button.height);
-  // The band's content is 1104 px wide at this viewport; the arrows take the rest.
-  expect(listBox.width).toBeGreaterThan(1000);
-  const visible = async () => {
-    let count = 0;
-    for (const box of await Promise.all((await tags.all()).map((tag) => tag.boundingBox()))) {
-      if (box && box.x >= listBox.x - 1 && box.x + box.width <= listBox.x + listBox.width + 1) count++;
-    }
-    return count;
-  };
-  expect(await visible()).toBe(8);
+  expect(listBox.y).toBeGreaterThanOrEqual(bandBox.y + bandBox.height);
+
+  // Tags take their natural width, so no name is cut off.
+  for (const link of await list(page).getByRole("link").all()) {
+    expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
 
   const previous = page.getByRole("button", { name: "Previous categories" });
   const next = page.getByRole("button", { name: "Next categories" });
-  await expect(previous).toBeDisabled();
+  // An arrow shows only at an end with more tags to see.
+  await expect(next).toBeVisible();
+  await expect(previous).toBeHidden();
+  const first = (await list(page).getByRole("listitem").first().boundingBox())!;
+  expect(Math.abs(first.x - (await page.getByRole("heading", { level: 1 }).boundingBox())!.x)).toBeLessThan(2);
   const last = list(page).getByRole("link", { name: TITLES.at(-1) });
   await expect(last).not.toBeInViewport({ ratio: 1 });
 
-  // Each click scrolls by one row of 8 tags; with up to 16 tags, one click reaches the end.
+  // Each click scrolls by most of the row; the test tags need at most one more row.
   await next.click();
-  await expect(previous).toBeEnabled();
+  await expect(previous).toBeVisible();
   await expect(last).toBeInViewport({ ratio: 1 });
-  await expect(next).toBeDisabled();
+  await expect(next).toBeHidden();
+});
+
+test("the tag bar stays below the site header while the catalog scrolls", async ({ page }) => {
+  await page.goto("/products");
+  await page.mouse.wheel(0, 1500);
+  await expect(async () => {
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+    const header = (await page.locator("header.site-header").boundingBox())!;
+    const listBox = (await list(page).boundingBox())!;
+    expect(listBox.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(listBox.y).toBeLessThan(header.y + header.height + 40);
+  }).toPass();
 });
 
 test("the selected category is scrolled into view on load", async ({ page }) => {
@@ -78,26 +88,21 @@ test("the selected category is scrolled into view on load", async ({ page }) => 
   const link = list(page).getByRole("link", { name: TITLES.at(-1) });
   await expect(link).toHaveAttribute("aria-current", "page");
   await expect(link).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole("button", { name: "Next categories" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Next categories" })).toBeHidden();
 });
 
-test.describe("on a phone", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-
-  test("category tags show 4 across", async ({ page }) => {
-    await page.goto("/products");
-    const listBox = (await list(page).boundingBox())!;
-    const boxes = await Promise.all((await list(page).getByRole("listitem").all()).map((tag) => tag.boundingBox()));
-    const visible = boxes.filter((box) => box && box.x >= listBox.x - 1 && box.x + box.width <= listBox.x + listBox.width + 1);
-    expect(visible).toHaveLength(4);
-  });
-});
-
-test("service tags sit below the Discuss a project button and span the band", async ({ page }) => {
+test("service tags sit in a bar under the banner; arrows hidden when they fit", async ({ page }) => {
   await page.goto("/services");
   const services = page.getByRole("list", { name: "Services" });
-  const listBox = (await services.boundingBox())!;
-  const button = (await page.getByRole("main").getByRole("link", { name: "Discuss a project" }).first().boundingBox())!;
-  expect(listBox.y).toBeGreaterThan(button.y + button.height);
-  expect(listBox.width).toBeGreaterThan(1000);
+  const bandBox = (await band(page).boundingBox())!;
+  expect((await services.boundingBox())!.y).toBeGreaterThanOrEqual(bandBox.y + bandBox.height);
+  const fits = await services.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  await expect(page.getByRole("button", { name: "Next services" })).toBeVisible({ visible: !fits });
+  // Jump links land below the header and the bar.
+  await services.getByRole("link").nth(2).click();
+  const heading = page.getByRole("heading", { level: 2 }).nth(2);
+  await expect(async () => {
+    const barBottom = (await page.locator(".tag-bar").boundingBox())!;
+    expect((await heading.boundingBox())!.y).toBeGreaterThan(barBottom.y + barBottom.height);
+  }).toPass();
 });
