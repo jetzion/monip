@@ -48,7 +48,7 @@ requirements.
 -   **Vercel Observability and runtime logs** for basic monitoring.
 -   **OpenRouter** (OpenAI-compatible Chat Completions) for the website
     chat, called only from the server route `POST /api/chat`, and for the
-    admin "Write description with AI" button (`POST /api/products/describe`,
+    admin "Write description with AI" and "Write summary with AI" buttons (`POST /api/products/describe`,
     logged-in editors only).
 -   **@react-pdf/renderer** for server-built PDFs (the admin training
     report).
@@ -1136,3 +1136,4 @@ Review 2026-11-30: the dashboard was a grid of identical cards under "Collection
 - [x] Section colours and welcome banner (2026-11-30, not deployed): each menu group has a colour (Inbox gold `#f5a524`, text `#a15c07`; Website indigo; Training teal; Settings slate), set as `--section` in `custom.scss` from a slug map and used for its menu heading and dot, active link marker, dashboard group heading and card edges, count tiles, and the stripe at the top of its pages (the dashboard keeps the indigo-to-azure stripe). The dashboard welcome, counts, and shortcuts sit on a soft blue banner like the public site's sky (navy in dark mode). Also restored the Cruise Fleet Schedule filter columns to 190px, narrowed by mistake in B
 - [x] Trainer avatar colours (2026-11-30, not deployed): each trainer's initials circle (Trainers list, Training report) takes a colour from their id with `avatarColor` (the account menu's 12-colour palette, white initials at 4.5:1 or more); report groups now carry `trainerId`. The 3 current trainers have different colours; with more trainers two could share one, since the colour comes from the id
 - [x] Dashboard link (2026-11-30, not deployed): "Dashboard" with an icon at the top of the left menu (`components/admin/DashboardNavLink.tsx`, Payload's `beforeNavLinks`), marked as the current page on the dashboard (from `viewType`). e2e: `admin-dashboard.spec.ts`
+- [x] AI product copy (2026-11-30, not deployed; no schema change): "Write summary with AI" above Summary (the same `DescribeProductButton` with `clientProps: { target: "summary" }`, one or two sentences of at most 180 characters, the current summary not sent); both prompts describe the product itself, never the images, and give colour variants as options. `max_tokens` raised from 400 to 1500: with images the model reasons for 300 to 600 tokens, and at 400, 4 of 5 test requests returned no text or a cut-off sentence. Tests: `lib/describe/product-description.test.ts`, `tests/e2e/describe.spec.ts` (`describe` accounts; the AI reply is mocked in the browser)

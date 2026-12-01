@@ -8,15 +8,18 @@ import { siteUrl } from "../site";
 
 import { freeVisionModels } from "./free-models";
 import {
-  DESCRIBE_SYSTEM_PROMPT,
   describePrompt,
   hasDescribeInput,
+  SYSTEM_PROMPTS,
   textToLexical,
   type DescribeInput,
   type DescribeRequest,
+  type DescribeTarget,
 } from "./product-description";
 
 const MAX_IMAGES = 4;
+/** Covers the model's reasoning (600 or more tokens with images) plus the copy. */
+const MAX_TOKENS = 1500;
 const IMAGE_SIZE_PX = 1024;
 const allow = createRateLimiter({ limit: 10, windowMs: 60_000 });
 
@@ -36,10 +39,10 @@ async function modelGroups(): Promise<string[][]> {
 }
 
 /** Asks each model group in turn and returns the first reply. */
-async function writeDescription(messages: ModelMessage[]): Promise<ChatCompletion> {
+async function writeCopy(system: string, messages: ModelMessage[]): Promise<ChatCompletion> {
   let last: ChatCompletion = { ok: false, failure: "not_configured" };
   for (const models of await modelGroups()) {
-    last = await completeChat({ system: DESCRIBE_SYSTEM_PROMPT, messages, siteUrl: siteUrl(), maxTokens: 400, models });
+    last = await completeChat({ system, messages, siteUrl: siteUrl(), maxTokens: MAX_TOKENS, models });
     if (last.ok) {
       console.info(`Describe: written by ${last.model ?? models.join(", ")}`);
       return last;
@@ -78,7 +81,10 @@ async function imageDataUrls(req: PayloadRequest, ids: number[]): Promise<string
   );
 }
 
-/** POST /api/products/describe: writes a draft description; logged-in editors only. */
+/**
+ * POST /api/products/describe: writes a draft description (Lexical) or summary
+ * (plain text), as `value`; logged-in editors only.
+ */
 export const describeEndpoint: Endpoint = {
   path: "/describe",
   method: "post",
@@ -88,21 +94,24 @@ export const describeEndpoint: Endpoint = {
     if (!allow(String(req.user.id))) return fail(429, "Too many requests. Please wait a minute.");
 
     const body = (await req.json?.()) as DescribeRequest;
+    const target: DescribeTarget = body.target === "summary" ? "summary" : "description";
     const imageIds = (Array.isArray(body.imageIds) ? body.imageIds : []).filter(Number.isInteger).slice(0, MAX_IMAGES);
     const input: DescribeInput = {
       ...body,
+      // A new summary should not repeat the old one.
+      summary: target === "summary" ? undefined : body.summary,
       category: await categoryTitle(req, body.categoryId),
       subcategory: await categoryTitle(req, body.subcategoryId),
     };
     if (!hasDescribeInput(input, imageIds.length)) return fail(400, "Add an image or product details first.");
 
     const images = await imageDataUrls(req, imageIds);
-    const completion = await writeDescription([
+    const completion = await writeCopy(SYSTEM_PROMPTS[target], [
       {
         role: "user",
         content: [
           ...images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
-          { type: "text" as const, text: describePrompt(input, images.length) },
+          { type: "text" as const, text: describePrompt(input, images.length, target) },
         ],
       },
     ]);
@@ -110,6 +119,7 @@ export const describeEndpoint: Endpoint = {
       return fail(503, "The AI models are busy. Please try again in a minute.");
     }
     if (!completion.ok) return fail(503, "The AI service is not available right now. Please try again later.");
-    return Response.json({ description: textToLexical(completion.reply) });
+    const reply = completion.reply.trim();
+    return Response.json({ value: target === "summary" ? reply : textToLexical(reply) });
   },
 };

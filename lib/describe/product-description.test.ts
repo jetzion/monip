@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describePrompt, hasDescribeInput, productFacts, textToLexical } from "./product-description";
+import { describePrompt, hasDescribeInput, productFacts, SYSTEM_PROMPTS, textToLexical } from "./product-description";
 
 describe("hasDescribeInput", () => {
   it("is false with no images and no data", () => {
@@ -29,8 +29,23 @@ describe("productFacts", () => {
 describe("describePrompt", () => {
   it("states the image count and the data", () => {
     const prompt = describePrompt({ name: "Mug" }, 2);
-    expect(prompt).toContain("The attached 2 image(s)");
+    expect(prompt).toContain("The attached 2 reference image(s)");
     expect(prompt).toContain("Name: Mug");
+    expect(prompt).toContain("Write the product description.");
+  });
+
+  it("asks for a summary when that is the target", () => {
+    expect(describePrompt({ name: "Mug" }, 0, "summary")).toContain("Write the product summary.");
+  });
+});
+
+describe("SYSTEM_PROMPTS", () => {
+  it("tells the AI to describe the product, not the images", () => {
+    for (const prompt of Object.values(SYSTEM_PROMPTS)) expect(prompt).toContain("Describe the product itself, not the images");
+  });
+
+  it("keeps the summary within the field's 200 characters", () => {
+    expect(SYSTEM_PROMPTS.summary).toContain("at most 180 characters");
   });
 });
 

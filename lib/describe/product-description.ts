@@ -11,12 +11,30 @@ export type DescribeInput = {
   specifications?: { label: string; value: string }[];
 };
 
-export const DESCRIBE_SYSTEM_PROMPT = [
-  "You write product descriptions for MONIP Group, a supplier of custom promotional and branded products.",
-  "Write a short, professional description of 2 or 3 short paragraphs, about 60 to 120 words in total.",
-  "Describe only what the images and the supplied data show. Do not invent specifications, dimensions,",
+/** Which product field the AI writes. */
+export type DescribeTarget = "description" | "summary";
+
+const RULES = [
+  "Describe the product itself, not the images: never mention images, photos, pictures, views, angles, or backgrounds,",
+  "and never say the product is shown, pictured, displayed, or presented. Write colour or style variants as options the buyer can choose.",
+  "Use only what the images and the supplied data show. Do not invent specifications, dimensions,",
   "certifications, sustainability claims, prices, or clients. Plain text only: no headings, lists, or markdown.",
-].join(" ");
+];
+
+const INTRO = "You write product copy for MONIP Group, a supplier of custom promotional and branded products.";
+
+export const SYSTEM_PROMPTS: Record<DescribeTarget, string> = {
+  description: [
+    INTRO,
+    "Write a short, professional description of 2 or 3 short paragraphs, about 60 to 120 words in total.",
+    ...RULES,
+  ].join(" "),
+  summary: [
+    INTRO,
+    "Write a short, professional summary for a product card: one or two sentences, at most 180 characters.",
+    ...RULES,
+  ].join(" "),
+};
 
 const line = (label: string, value?: string | string[]) => {
   const text = Array.isArray(value) ? value.join(", ") : value?.trim();
@@ -45,12 +63,12 @@ export function productFacts(input: DescribeInput): string[] {
 }
 
 /** The user message text sent alongside the product images. */
-export function describePrompt(input: DescribeInput, imageCount: number): string {
+export function describePrompt(input: DescribeInput, imageCount: number, target: DescribeTarget = "description"): string {
   const facts = productFacts(input);
   return [
-    imageCount > 0 ? `The attached ${imageCount} image(s) show the product.` : "No product images are available.",
+    imageCount > 0 ? `The attached ${imageCount} reference image(s) are for you only: use them to learn what the product looks like.` : "No product images are available.",
     facts.length > 0 ? `Product data:\n${facts.join("\n")}` : "No product data has been entered yet.",
-    "Write the product description.",
+    `Write the product ${target}.`,
   ].join("\n\n");
 }
 
@@ -83,6 +101,7 @@ export function textToLexical(text: string) {
 
 /** Body sent by the admin button: entered fields plus related-document ids. */
 export type DescribeRequest = Omit<DescribeInput, "category" | "subcategory"> & {
+  target: DescribeTarget;
   categoryId?: number | null;
   subcategoryId?: number | null;
   imageIds: number[];

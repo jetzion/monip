@@ -101,6 +101,18 @@ export const Products: CollectionConfig = {
           label: "Content",
           fields: [
             {
+              name: "summarizeWithAi",
+              type: "ui",
+              admin: {
+                components: {
+                  Field: {
+                    path: "/components/admin/DescribeProductButton#DescribeProductButton",
+                    clientProps: { target: "summary" },
+                  },
+                },
+              },
+            },
+            {
               name: "summary",
               type: "textarea",
               required: true,
