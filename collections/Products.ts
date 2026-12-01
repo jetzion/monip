@@ -7,6 +7,7 @@ import { invitationQuestionField } from "../fields/invitationQuestion";
 import { slugField } from "../fields/slug";
 import { pickProductQuestion } from "../lib/invitation/hooks";
 import { describeEndpoint } from "../lib/describe/endpoint";
+import { SUMMARY_MAX_LENGTH } from "../lib/describe/product-description";
 import { autosaveDrafts, livePreview } from "../lib/live-preview";
 import { revalidateDeletedProduct, revalidateProduct } from "../hooks/revalidate";
 
@@ -116,7 +117,7 @@ export const Products: CollectionConfig = {
               name: "summary",
               type: "textarea",
               required: true,
-              maxLength: 200,
+              maxLength: SUMMARY_MAX_LENGTH,
               admin: { description: "One or two sentences shown on product cards." },
             },
             {

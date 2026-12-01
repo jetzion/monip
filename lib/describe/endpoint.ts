@@ -9,7 +9,9 @@ import { siteUrl } from "../site";
 import { freeVisionModels } from "./free-models";
 import {
   describePrompt,
+  fitSummary,
   hasDescribeInput,
+  SUMMARY_MAX_LENGTH,
   SYSTEM_PROMPTS,
   textToLexical,
   type DescribeInput,
@@ -120,6 +122,9 @@ export const describeEndpoint: Endpoint = {
     }
     if (!completion.ok) return fail(503, "The AI service is not available right now. Please try again later.");
     const reply = completion.reply.trim();
-    return Response.json({ value: target === "summary" ? reply : textToLexical(reply) });
+    if (target === "description") return Response.json({ value: textToLexical(reply) });
+    const summary = fitSummary(reply);
+    if (!summary) return fail(502, `The AI summary was over ${SUMMARY_MAX_LENGTH} characters. Please try again.`);
+    return Response.json({ value: summary });
   },
 };
