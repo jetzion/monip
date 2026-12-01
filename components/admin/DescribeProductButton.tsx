@@ -14,6 +14,7 @@ function describeRequest(data: Partial<Product>, target: DescribeTarget): Descri
   return {
     target,
     name: data.name,
+    aiInstructions: data.aiInstructions ?? undefined,
     // A new summary should not repeat the old one.
     summary: target === "summary" ? undefined : data.summary,
     categoryId: id(data.category),

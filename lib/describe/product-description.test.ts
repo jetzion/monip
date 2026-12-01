@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AI_INSTRUCTIONS_MAX_LENGTH,
   describePrompt,
   fitSummary,
   hasDescribeInput,
@@ -89,5 +90,23 @@ describe("textToLexical", () => {
   it("makes one paragraph per blank-line-separated block", () => {
     const state = textToLexical("First line\ncontinues.\n\n\nSecond.");
     expect(state.root.children.map((p) => p.children[0].text)).toEqual(["First line continues.", "Second."]);
+  });
+});
+
+describe("editor's additional instructions", () => {
+  it("are added to the prompt, trimmed to the field's limit", () => {
+    const prompt = describePrompt({ name: "Mug", aiInstructions: `  Stress the gold rim. ${"x".repeat(600)}` }, 0);
+    const section = prompt.split("Editor's additional instructions:\n")[1].split("\n\n")[0];
+    expect(section.startsWith("Stress the gold rim.")).toBe(true);
+    expect(section.length).toBe(AI_INSTRUCTIONS_MAX_LENGTH);
+  });
+
+  it("are left out when empty", () => {
+    expect(describePrompt({ name: "Mug", aiInstructions: "  " }, 0)).not.toContain("Editor's additional instructions");
+  });
+
+  it("are enough to work from, and the rules say they never override the rules", () => {
+    expect(hasDescribeInput({ aiInstructions: "A ceramic mug with a gold rim." }, 0)).toBe(true);
+    for (const prompt of Object.values(SYSTEM_PROMPTS)) expect(prompt).toContain("these rules and the length limit always take precedence");
   });
 });

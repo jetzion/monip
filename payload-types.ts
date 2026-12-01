@@ -206,6 +206,10 @@ export interface Product {
    */
   invitationQuestion?: string | null;
   /**
+   * Optional. Extra guidance for the AI buttons below, e.g. tone or points to stress. Facts you give here are used as product information. Cleared when the product is published.
+   */
+  aiInstructions?: string | null;
+  /**
    * One or two sentences shown on product cards.
    */
   summary: string;
@@ -970,6 +974,7 @@ export interface ProductsSelect<T extends boolean = true> {
   featured?: T;
   publishedAt?: T;
   invitationQuestion?: T;
+  aiInstructions?: T;
   summary?: T;
   description?: T;
   primaryImage?: T;

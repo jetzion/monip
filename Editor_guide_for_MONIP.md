@@ -37,6 +37,7 @@ A product needs a name, a summary, a main image, and a category before it can be
 - **Description**: the full text. Use headings and lists from the toolbar or by typing "/".
 - **Write description with AI**: drafts the Description from the photos and details entered so far. It replaces the current Description but saves nothing; read it, correct anything inaccurate, then save. The button is greyed out until you add a photo or some details. It describes the product itself, not the photos.
 - **Write summary with AI**: works the same way for the Summary (one or two sentences, under 200 characters).
+- **AI additional instructions** (optional, up to 500 characters): extra guidance for both AI buttons, such as the tone or points to stress ("Mention the gift box"). Facts you write here are used as product information, so check them. The AI's built-in rules and the length limits still apply. The text is kept while you work on drafts and cleared when you publish; it never appears on the website.
 
 - **Primary image** (required): the main photo on cards and the product page.
 - **Gallery**: extra photos, shown in the order you drag them into. On the product page the primary image and the gallery appear as thumbnails under the large photo; visitors click a thumbnail to show it large.

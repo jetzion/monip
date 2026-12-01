@@ -2,12 +2,12 @@ import { statusCell } from "../fields/statusCell";
 import type { CollectionBeforeChangeHook, CollectionConfig, TextField, Where } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
-import { hiddenFromTrainers } from "../access/roles";
+import { hiddenFromTrainers, isContentUser } from "../access/roles";
 import { invitationQuestionField } from "../fields/invitationQuestion";
 import { slugField } from "../fields/slug";
 import { pickProductQuestion } from "../lib/invitation/hooks";
 import { describeEndpoint } from "../lib/describe/endpoint";
-import { SUMMARY_MAX_LENGTH } from "../lib/describe/product-description";
+import { AI_INSTRUCTIONS_MAX_LENGTH, SUMMARY_MAX_LENGTH } from "../lib/describe/product-description";
 import { autosaveDrafts, livePreview } from "../lib/live-preview";
 import { revalidateDeletedProduct, revalidateProduct } from "../hooks/revalidate";
 
@@ -18,6 +18,10 @@ const setPublishedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   }
   return data;
 };
+
+/** Publishing clears the editor's AI instructions; drafts keep them. */
+export const clearAiInstructionsOnPublish: CollectionBeforeChangeHook = ({ data }) =>
+  data._status === "published" ? { ...data, aiInstructions: null } : data;
 
 const listField = (name: string, label: string, description: string) => ({
   name,
@@ -61,7 +65,7 @@ export const Products: CollectionConfig = {
     delete: isContentEditor,
   },
   hooks: {
-    beforeChange: [setPublishedAt, pickProductQuestion],
+    beforeChange: [setPublishedAt, clearAiInstructionsOnPublish, pickProductQuestion],
     afterChange: [revalidateProduct],
     afterDelete: [revalidateDeletedProduct],
   },
@@ -101,6 +105,19 @@ export const Products: CollectionConfig = {
         {
           label: "Content",
           fields: [
+            {
+              name: "aiInstructions",
+              label: "AI additional instructions",
+              type: "textarea",
+              maxLength: AI_INSTRUCTIONS_MAX_LENGTH,
+              // Admin-only working notes: never on the public site, API, or chat.
+              access: { read: ({ req }) => isContentUser(req) },
+              hooks: { beforeDuplicate: [() => null] },
+              admin: {
+                description:
+                  "Optional. Extra guidance for the AI buttons below, e.g. tone or points to stress. Facts you give here are used as product information. Cleared when the product is published.",
+              },
+            },
             {
               name: "summarizeWithAi",
               type: "ui",

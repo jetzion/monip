@@ -29,9 +29,9 @@ test("AI description endpoint requires an admin login", async ({ request }) => {
 
 test("Write summary with AI fills the Summary from the AI reply", async ({ page }) => {
   // The AI is mocked here: the test checks the form, not the model.
-  let sent: { target?: string } = {};
+  let sent: { target?: string; aiInstructions?: string } = {};
   await page.route("**/api/products/describe", async (route) => {
-    sent = route.request().postDataJSON() as { target?: string };
+    sent = route.request().postDataJSON() as typeof sent;
     await route.fulfill({ json: { value: "A sturdy branded tote for everyday use." } });
   });
 
@@ -47,8 +47,38 @@ test("Write summary with AI fills the Summary from the AI reply", async ({ page 
   await expect(page.getByRole("button", { name: "Write description with AI" })).toBeVisible();
 
   await page.locator("#field-name").fill("E2E tote");
+  await page.getByLabel("AI additional instructions").fill("Stress the reinforced handles.");
   await summaryButton.click();
   await expect(page.locator("#field-summary")).toHaveValue("A sturdy branded tote for everyday use.");
   await expect(page.getByText("Summary written. Review it, then save.")).toBeVisible();
   expect(sent.target).toBe("summary");
+  expect(sent.aiInstructions).toBe("Stress the reinforced handles.");
+
+  // Autosave created a draft on the create page; remove it.
+  const id = page.url().match(/\/products\/(\d+)/)?.[1];
+  if (id) expect((await page.request.delete(`/api/products/${id}`)).ok()).toBe(true);
+});
+
+test("publishing a product clears its AI additional instructions", async ({ request }) => {
+  const login = await request.post("/api/users/login", { data: { email: ADMIN, password: PASSWORD } });
+  expect(login.ok()).toBe(true);
+  const [{ docs: media }, { docs: categories }] = await Promise.all([
+    (await request.get("/api/media?limit=1&depth=0")).json(),
+    (await request.get("/api/categories?limit=1&depth=0&where[parent][exists]=false")).json(),
+  ]);
+
+  const created = await request.post("/api/products?draft=true", {
+    data: { name: `E2E instructions ${Date.now()}`, aiInstructions: "Stress the handles.", _status: "draft" },
+  });
+  const { doc } = await created.json();
+  try {
+    expect(doc.aiInstructions).toBe("Stress the handles.");
+    const published = await request.patch(`/api/products/${doc.id}`, {
+      data: { summary: "E2E summary.", primaryImage: media[0].id, category: categories[0].id, _status: "published" },
+    });
+    expect(published.ok()).toBe(true);
+    expect((await published.json()).doc.aiInstructions).toBeNull();
+  } finally {
+    await request.delete(`/api/products/${doc.id}`);
+  }
 });

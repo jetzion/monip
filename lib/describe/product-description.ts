@@ -9,10 +9,15 @@ export type DescribeInput = {
   customizationOptions?: string[];
   applications?: string[];
   specifications?: { label: string; value: string }[];
+  /** The editor's "AI additional instructions": guidance and facts for this draft. */
+  aiInstructions?: string;
 };
 
 /** The Summary field's maximum length, in characters. */
 export const SUMMARY_MAX_LENGTH = 200;
+
+/** Maximum length of the editor's "AI additional instructions". */
+export const AI_INSTRUCTIONS_MAX_LENGTH = 500;
 
 /** Which product field the AI writes. */
 export type DescribeTarget = "description" | "summary";
@@ -20,9 +25,10 @@ export type DescribeTarget = "description" | "summary";
 const RULES = [
   "Describe the product itself, not the images: never mention images, photos, pictures, views, angles, or backgrounds,",
   "and never say the product is shown, pictured, displayed, or presented. Write color or style variants as options the buyer can choose.",
-  "Use only what the images and the supplied data show. Do not invent specifications, dimensions,",
+  "Use only what the images, the supplied data, and the editor's instructions show. Do not invent specifications, dimensions,",
   "certifications, sustainability claims, prices, or clients. Plain text only: no headings, lists, or markdown.",
   "Write in US English with US spelling (for example color, customize, center), and check that spelling, grammar, and punctuation are correct.",
+  "Follow the editor's additional instructions, if any, and treat facts in them as product data, but these rules and the length limit always take precedence.",
 ];
 
 const INTRO = "You write product copy for MONIP Group, a supplier of custom promotional and branded products.";
@@ -45,9 +51,9 @@ const line = (label: string, value?: string | string[]) => {
   return text ? `${label}: ${text}` : null;
 };
 
-/** True when there is at least one image or one piece of product data to describe. */
+/** True when there is at least one image, piece of product data, or editor instruction to work from. */
 export function hasDescribeInput(input: DescribeInput, imageCount: number): boolean {
-  return imageCount > 0 || productFacts(input).length > 0;
+  return imageCount > 0 || productFacts(input).length > 0 || Boolean(input.aiInstructions?.trim());
 }
 
 /** Lists the entered product data as "Label: value" lines, skipping empty fields. */
@@ -66,12 +72,19 @@ export function productFacts(input: DescribeInput): string[] {
   return facts.filter((fact): fact is string => fact !== null);
 }
 
+/** The editor's instructions as a prompt section, trimmed to the field's limit; none when empty. */
+function editorInstructions(text?: string): string[] {
+  const instructions = text?.trim().slice(0, AI_INSTRUCTIONS_MAX_LENGTH);
+  return instructions ? [`Editor's additional instructions:\n${instructions}`] : [];
+}
+
 /** The user message text sent alongside the product images. */
 export function describePrompt(input: DescribeInput, imageCount: number, target: DescribeTarget = "description"): string {
   const facts = productFacts(input);
   return [
     imageCount > 0 ? `The attached ${imageCount} reference image(s) are for you only: use them to learn what the product looks like.` : "No product images are available.",
     facts.length > 0 ? `Product data:\n${facts.join("\n")}` : "No product data has been entered yet.",
+    ...editorInstructions(input.aiInstructions),
     `Write the product ${target}.`,
   ].join("\n\n");
 }
