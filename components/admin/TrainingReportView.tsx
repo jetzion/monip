@@ -2,7 +2,7 @@ import { DefaultTemplate } from "@payloadcms/next/templates";
 import { Gutter } from "@payloadcms/ui";
 import type { AdminViewServerProps } from "payload";
 
-import { initialsOf } from "@/lib/admin/initials";
+import { avatarColor, initialsOf } from "@/lib/admin/initials";
 import { monthOptions, readReportParams, reportQuery, totalsLabel, totalsStats, type ReportGroup, type ReportTotals } from "@/lib/training/report";
 import { loadReport, reportTrainers } from "@/lib/training/report-data";
 
@@ -160,7 +160,11 @@ export async function TrainingReportView({ initPageResult, params, searchParams 
                   <div className="training-report__group" key={group.heading ?? "all"}>
                     {group.heading && (
                       <div className="training-report__group-header">
-                        <span className="training-report__initials" aria-hidden="true">
+                        <span
+                          className="training-report__initials"
+                          aria-hidden="true"
+                          style={group.trainerId === null ? undefined : { background: avatarColor(group.trainerId) }}
+                        >
                           {nameInitials(group.heading)}
                         </span>
                         <h3>{group.heading}</h3>

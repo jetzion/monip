@@ -55,7 +55,8 @@ export type ReportRow = {
 /** Totals of the sessions that are not canceled, plus how many are canceled. */
 export type ReportTotals = { sessions: number; hours: number; days: number; canceled: number; cost: number };
 
-export type ReportGroup = { heading: string | null; rows: ReportRow[]; totals: ReportTotals };
+/** One trainer's sessions (heading and trainerId set), or every session by date (both null). */
+export type ReportGroup = { heading: string | null; trainerId: number | null; rows: ReportRow[]; totals: ReportTotals };
 
 export type Report = { title: string; range: string; groups: ReportGroup[]; totals: ReportTotals };
 
@@ -203,16 +204,21 @@ export const rangeLabel = (params: ReportParams) =>
 export function buildReport(sessions: ReportSession[], params: ReportParams, trainerOrder: number[], trainerName?: string): Report {
   const kept = sessions.filter((session) => overlaps(session, params)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const title = trainerName ? `Training report: ${trainerName}` : "Training report: all trainers";
-  const group = (heading: string | null, list: ReportSession[]): ReportGroup => ({ heading, rows: list.map(reportRow), totals: totalsOf(list) });
+  const group = (heading: string | null, trainerId: number | null, list: ReportSession[]): ReportGroup => ({
+    heading,
+    trainerId,
+    rows: list.map(reportRow),
+    totals: totalsOf(list),
+  });
 
-  if (params.group === "date") return { title, range: rangeLabel(params), groups: [group(null, kept)], totals: totalsOf(kept) };
+  if (params.group === "date") return { title, range: rangeLabel(params), groups: [group(null, null, kept)], totals: totalsOf(kept) };
 
   const rank = new Map(trainerOrder.map((id, index) => [id, index]));
   const byTrainer = new Map<number, ReportSession[]>();
   for (const session of kept) byTrainer.set(session.trainerId, [...(byTrainer.get(session.trainerId) ?? []), session]);
   const groups = [...byTrainer]
     .sort(([a], [b]) => (rank.get(a) ?? Infinity) - (rank.get(b) ?? Infinity))
-    .map(([, list]) => group(list[0].trainer, list));
+    .map(([trainerId, list]) => group(list[0].trainer, trainerId, list));
   return { title, range: rangeLabel(params), groups, totals: totalsOf(kept) };
 }
 

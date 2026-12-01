@@ -192,9 +192,9 @@ describe("buildReport", () => {
     const report = buildReport(sessions, october, [1, 2]);
     expect(report.title).toBe("Training report: all trainers");
     expect(report.range).toBe("October 2026");
-    expect(report.groups.map((group) => [group.heading, group.rows.map((row) => row.id)])).toEqual([
-      ["Ann Lee", [2]],
-      ["Bo Diaz", [3, 1]],
+    expect(report.groups.map((group) => [group.heading, group.trainerId, group.rows.map((row) => row.id)])).toEqual([
+      ["Ann Lee", 1, [2]],
+      ["Bo Diaz", 2, [3, 1]],
     ]);
     expect(report.groups[1].totals).toEqual({ sessions: 2, hours: 4, days: 0, canceled: 0, cost: 0 });
     expect(report.totals).toEqual({ sessions: 3, hours: 6, days: 0, canceled: 0, cost: 0 });
@@ -204,6 +204,7 @@ describe("buildReport", () => {
     const report = buildReport(sessions, { ...october, group: "date" }, [1, 2]);
     expect(report.groups).toHaveLength(1);
     expect(report.groups[0].heading).toBeNull();
+    expect(report.groups[0].trainerId).toBeNull();
     expect(report.groups[0].rows.map((row) => row.id)).toEqual([3, 1, 2]);
   });
 
