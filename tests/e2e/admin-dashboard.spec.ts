@@ -67,3 +67,17 @@ test("trainers see training only", async ({ page }) => {
   await expect(overview(page).getByRole("link", { name: "Add product" })).toHaveCount(0);
   await expect(overview(page).getByRole("heading", { name: "Recently edited" })).toHaveCount(0);
 });
+
+test("the left menu's Dashboard link returns to the dashboard and marks it", async ({ page }) => {
+  await login(page, EDITOR);
+  await page.goto("/admin/collections/products");
+  // A new account starts with the menu closed.
+  const openMenu = page.getByRole("button", { name: "Open Menu" }).first();
+  if (await openMenu.isVisible()) await openMenu.click();
+  const link = page.locator("nav").getByRole("link", { name: "Dashboard" });
+  await expect(link).not.toHaveAttribute("aria-current", "page");
+  await link.click();
+  await page.waitForURL(/\/admin$/);
+  await expect(overview(page).getByRole("heading", { name: "Welcome back, E2E" })).toBeVisible();
+  await expect(page.locator("nav").getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+});

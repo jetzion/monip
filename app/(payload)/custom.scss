@@ -646,7 +646,7 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
   height: 30px;
   border-radius: 50%;
   background: var(--training-accent);
-  color: var(--theme-elevation-0);
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1294,7 +1294,7 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
   height: 36px;
   border-radius: 50%;
   background: var(--training-accent);
-  color: var(--theme-elevation-0);
+  color: #fff;
   font-size: 13px;
   font-weight: 700;
 }
@@ -2397,4 +2397,21 @@ html[data-theme="dark"] .dashboard-overview__banner {
   h1 {
     color: #fff;
   }
+}
+
+// Left menu: "Dashboard" above the groups, at group-heading level (not indented),
+// with an icon; indigo, with the active marker on the dashboard.
+.nav .nav__link.dashboard-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-inline-start: 0;
+  color: var(--monip-accent-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dashboard-nav-link__icon {
+  flex: none;
 }

@@ -50,6 +50,7 @@ import { AdminLogo as AdminLogo_27eed1898e8caadb2fd2266b54bb4509 } from '../../.
 import { AccountMenu as AccountMenu_b93c325b2a001186130a7950fae795ee } from '../../../components/admin/AccountMenu'
 import { PasswordReveal as PasswordReveal_655eb28e21bff48b103452f82d4670db } from '../../../components/admin/PasswordReveal'
 import { DashboardOverview as DashboardOverview_6eebd759fa9848ad75ed4bee6bb4023d } from '../../../components/admin/DashboardOverview'
+import { DashboardNavLink as DashboardNavLink_fc56cb2194b7502b86cb11a3f2f00e19 } from '../../../components/admin/DashboardNavLink'
 import { TrainingReportView as TrainingReportView_c84ac1425e1050e6d1cd95b85d17f76f } from '../../../components/admin/TrainingReportView'
 import { TrainingPlannerView as TrainingPlannerView_c55a4c273d0c368e42caa260ab9acef1 } from '../../../components/admin/TrainingPlannerView'
 import { TrainingPreferencesView as TrainingPreferencesView_a9939abbe485a54febefe75dacbc1cab } from '../../../components/admin/TrainingPreferencesView'
@@ -110,6 +111,7 @@ export const importMap = {
   "/components/admin/AccountMenu#AccountMenu": AccountMenu_b93c325b2a001186130a7950fae795ee,
   "/components/admin/PasswordReveal#PasswordReveal": PasswordReveal_655eb28e21bff48b103452f82d4670db,
   "/components/admin/DashboardOverview#DashboardOverview": DashboardOverview_6eebd759fa9848ad75ed4bee6bb4023d,
+  "/components/admin/DashboardNavLink#DashboardNavLink": DashboardNavLink_fc56cb2194b7502b86cb11a3f2f00e19,
   "/components/admin/TrainingReportView#TrainingReportView": TrainingReportView_c84ac1425e1050e6d1cd95b85d17f76f,
   "/components/admin/TrainingPlannerView#TrainingPlannerView": TrainingPlannerView_c55a4c273d0c368e42caa260ab9acef1,
   "/components/admin/TrainingPreferencesView#TrainingPreferencesView": TrainingPreferencesView_a9939abbe485a54febefe75dacbc1cab,
