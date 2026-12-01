@@ -23,7 +23,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /**
  * Large preview with a row of thumbnails below. Clicking a thumbnail morphs
  * it into the preview; the selected thumbnail is outlined and its name underlined.
- * Clicking the preview opens it full screen to zoom in.
+ * Clicking the preview opens it enlarged (ImageLightbox) to zoom in.
  */
 export function ProductGallery({ images, morphName }: Props) {
   const [selected, setSelected] = useState(0);

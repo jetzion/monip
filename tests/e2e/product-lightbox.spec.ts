@@ -13,12 +13,17 @@ async function openProductWithGallery(page: Page) {
   throw new Error("No product with more than one image");
 }
 
-test("the main product image opens full screen, zooms, steps through the gallery, and closes", async ({ page }, testInfo) => {
+test("the main product image opens enlarged, zooms, steps through the gallery, and closes", async ({ page }, testInfo) => {
   await openProductWithGallery(page);
   await page.getByRole("button", { name: /^Enlarge image:/ }).click();
 
   const dialog = page.getByRole("dialog", { name: /^Product image:/ });
   await expect(dialog).toBeVisible();
+  const box = (await dialog.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(Math.round((box.width / viewport.width) * 100)).toBe(70);
+  expect(Math.round((box.height / viewport.height) * 100)).toBe(70);
+  await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
   const counter = dialog.getByText(/^1 \/ \d+/);
   await expect(counter).toBeVisible();
   const photo = dialog.getByRole("img");
@@ -41,4 +46,19 @@ test("the main product image opens full screen, zooms, steps through the gallery
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await expect(page.locator("html")).not.toHaveCSS("overflow", "hidden");
+
+  // A click on the dimmed page outside the panel closes it too.
+  await page.getByRole("button", { name: /^Enlarge image:/ }).click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(10, 10);
+  await expect(dialog).toBeHidden();
+});
+
+test("on a phone the enlarged image fills the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openProductWithGallery(page);
+  await page.getByRole("button", { name: /^Enlarge image:/ }).click();
+  const box = (await page.getByRole("dialog", { name: /^Product image:/ }).boundingBox())!;
+  expect(box).toMatchObject({ x: 0, y: 0, width: 390, height: 844 });
 });

@@ -21,7 +21,8 @@ type Props = {
 type Focus = { x: number; y: number };
 
 /**
- * Full-screen view of the whole, uncropped product photos. Arrows (and the arrow
+ * Enlarged view of the whole, uncropped product photos: a panel 70% of the window over
+ * the dimmed page (full screen on phones); a click outside closes it. Arrows (and the arrow
  * keys) step through the gallery; clicking the photo, or the zoom button, shows
  * it at its original size, never larger, centred where it was clicked. Phones
  * can also pinch to zoom. Esc or the close button closes it.
@@ -40,6 +41,17 @@ export function ImageLightbox({ images, index, onIndexChange, onClose }: Props) 
     if (image && !dialog.open) dialog.showModal();
     if (!image && dialog.open) dialog.close();
   }, [image]);
+
+  // Freeze the page behind while open, so the wheel over the backdrop does not scroll it.
+  const open = image !== undefined;
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = "";
+    };
+  }, [open]);
 
   // Scroll the zoomed photo so the clicked point is in the middle of the view.
   useLayoutEffect(() => {
@@ -71,31 +83,33 @@ export function ImageLightbox({ images, index, onIndexChange, onClose }: Props) 
       ref={dialogRef}
       aria-label={image ? `Product image: ${image.name || image.alt}` : "Product image"}
       onClose={close}
+      // A click on the backdrop targets the dialog itself; its content covers the rest.
+      onClick={(event) => event.target === event.currentTarget && dialogRef.current?.close()}
       onKeyDown={(event) => {
         // While zoomed, the arrow keys pan the photo instead.
         if (!many || zoomed || index === null) return;
         if (event.key === "ArrowLeft") show(index - 1);
         if (event.key === "ArrowRight") show(index + 1);
       }}
-      className="m-0 hidden h-dvh max-h-none w-screen max-w-none flex-col bg-navy text-white backdrop:bg-navy open:flex"
+      className="m-0 hidden h-dvh max-h-none w-screen max-w-none flex-col overflow-hidden bg-white text-navy backdrop:bg-navy/60 open:flex sm:m-auto sm:h-[70vh] sm:w-[70vw] sm:rounded-xl sm:shadow-card"
     >
       {image && index !== null && (
         <>
-          <div className="flex items-center gap-2 px-3 py-2 sm:px-4">
-            <p className="min-w-0 flex-1 truncate text-sm text-white/80" aria-live="polite">
+          <div className="flex items-center gap-2 border-b border-border px-3 py-2 sm:px-4">
+            <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground" aria-live="polite">
               {many && `${index + 1} / ${images.length}`}
-              {image.name && <span className="ml-3 font-medium text-white">{image.name}</span>}
+              {image.name && <span className="ml-3 font-medium text-navy">{image.name}</span>}
             </p>
             <button
               type="button"
               onClick={() => toggleZoom()}
               aria-pressed={zoomed}
-              className={iconButtonClassName({ dark: true })}
+              className={iconButtonClassName()}
             >
               {zoomed ? <ZoomOut aria-hidden="true" className="size-5" /> : <ZoomIn aria-hidden="true" className="size-5" />}
               <span className="sr-only">Zoom</span>
             </button>
-            <button type="button" onClick={() => dialogRef.current?.close()} className={iconButtonClassName({ dark: true })}>
+            <button type="button" onClick={() => dialogRef.current?.close()} className={iconButtonClassName()}>
               <X aria-hidden="true" className="size-5" />
               <span className="sr-only">Close</span>
             </button>
