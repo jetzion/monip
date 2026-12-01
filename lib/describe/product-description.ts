@@ -11,14 +11,18 @@ export type DescribeInput = {
   specifications?: { label: string; value: string }[];
 };
 
+/** The Summary field's maximum length, in characters. */
+export const SUMMARY_MAX_LENGTH = 200;
+
 /** Which product field the AI writes. */
 export type DescribeTarget = "description" | "summary";
 
 const RULES = [
   "Describe the product itself, not the images: never mention images, photos, pictures, views, angles, or backgrounds,",
-  "and never say the product is shown, pictured, displayed, or presented. Write colour or style variants as options the buyer can choose.",
+  "and never say the product is shown, pictured, displayed, or presented. Write color or style variants as options the buyer can choose.",
   "Use only what the images and the supplied data show. Do not invent specifications, dimensions,",
   "certifications, sustainability claims, prices, or clients. Plain text only: no headings, lists, or markdown.",
+  "Write in US English with US spelling (for example color, customize, center), and check that spelling, grammar, and punctuation are correct.",
 ];
 
 const INTRO = "You write product copy for MONIP Group, a supplier of custom promotional and branded products.";
@@ -70,6 +74,20 @@ export function describePrompt(input: DescribeInput, imageCount: number, target:
     facts.length > 0 ? `Product data:\n${facts.join("\n")}` : "No product data has been entered yet.",
     `Write the product ${target}.`,
   ].join("\n\n");
+}
+
+/**
+ * Returns the summary as one line within SUMMARY_MAX_LENGTH, dropping whole
+ * trailing sentences if needed; null when even the first sentence is too long.
+ */
+export function fitSummary(text: string): string | null {
+  let summary = text.replace(/\s+/g, " ").trim();
+  while (summary.length > SUMMARY_MAX_LENGTH) {
+    const lastBreak = summary.slice(0, -1).search(/[.!?]\s[^.!?]*$/);
+    if (lastBreak < 0) return null;
+    summary = summary.slice(0, lastBreak + 1);
+  }
+  return summary;
 }
 
 /** Converts plain text paragraphs into a Lexical editor state for a richText field. */

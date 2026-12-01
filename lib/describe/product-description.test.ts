@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { describePrompt, hasDescribeInput, productFacts, SYSTEM_PROMPTS, textToLexical } from "./product-description";
+import {
+  describePrompt,
+  fitSummary,
+  hasDescribeInput,
+  productFacts,
+  SUMMARY_MAX_LENGTH,
+  SYSTEM_PROMPTS,
+  textToLexical,
+} from "./product-description";
 
 describe("hasDescribeInput", () => {
   it("is false with no images and no data", () => {
@@ -46,6 +54,34 @@ describe("SYSTEM_PROMPTS", () => {
 
   it("keeps the summary within the field's 200 characters", () => {
     expect(SYSTEM_PROMPTS.summary).toContain("at most 180 characters");
+  });
+});
+
+describe("US English", () => {
+  it("asks both prompts for correct US English", () => {
+    for (const prompt of Object.values(SYSTEM_PROMPTS)) {
+      expect(prompt).toContain("Write in US English");
+      expect(prompt).not.toContain("colour");
+    }
+  });
+});
+
+describe("fitSummary", () => {
+  const sentence = (n: number) => `${"x".repeat(n - 1)}.`;
+
+  it("keeps a short summary on one line", () => {
+    expect(fitSummary("  A sturdy tote.\nBuilt to last. ")).toBe("A sturdy tote. Built to last.");
+  });
+
+  it("drops whole trailing sentences to stay within 200 characters", () => {
+    const first = sentence(120);
+    const fitted = fitSummary(`${first} ${sentence(60)} ${sentence(60)}`);
+    expect(fitted).toBe(`${first} ${sentence(60)}`);
+    expect(fitted!.length).toBeLessThanOrEqual(SUMMARY_MAX_LENGTH);
+  });
+
+  it("is null when the first sentence alone is too long", () => {
+    expect(fitSummary(`${sentence(201)} Short.`)).toBeNull();
   });
 });
 
