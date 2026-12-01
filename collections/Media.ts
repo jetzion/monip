@@ -6,6 +6,9 @@ import { altFromFilename } from '../lib/media-alt'
 import { measureContentBoxHook } from '../lib/media/measure-hook'
 import { logUploadDone, logUploadSaved, logUploadStart } from '../lib/media/upload-log'
 
+/** File types editors can upload: images, and MP4 for the homepage hero video. */
+export const MEDIA_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'video/mp4']
+
 /** Uploads without alt text (e.g. through the API) get it from the file name. */
 const defaultAlt: CollectionBeforeValidateHook = ({ data }) => {
   if (data && !data.alt?.trim() && typeof data.filename === 'string') {
@@ -82,5 +85,10 @@ export const Media: CollectionConfig = {
       ],
     },
   ],
-  upload: true,
+  upload: {
+    // An allow-list makes Payload read a browser upload in full, once. Without it Payload
+    // reads only the first 1 MB from Blob to size the image, and that step hung about 1 upload
+    // in 7 until the 300 s timeout (2026-12-01).
+    mimeTypes: MEDIA_MIME_TYPES,
+  },
 }
