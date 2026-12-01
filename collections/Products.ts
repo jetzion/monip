@@ -76,6 +76,7 @@ export const Products: CollectionConfig = {
       type: "text",
       required: true,
       hooks: { beforeDuplicate: [({ value }) => (typeof value === "string" ? `${value} (copy)` : value)] },
+      admin: { components: { Field: "/components/admin/NameField#NameField" } },
     },
     productSlugField,
     {

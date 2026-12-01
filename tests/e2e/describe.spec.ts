@@ -82,3 +82,26 @@ test("publishing a product clears its AI additional instructions", async ({ requ
     await request.delete(`/api/products/${doc.id}`);
   }
 });
+
+test("To lower lower-cases the product name but keeps client names, and the editor can change it after", async ({ page }) => {
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill(ADMIN);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Login" }).click();
+  await page.waitForURL("**/admin");
+  const { docs } = await (await page.request.get("/api/clients?limit=1&depth=0&draft=true")).json();
+  const client: string = docs[0].name;
+
+  await page.goto("/admin/collections/products/create");
+  const name = page.locator("#field-name");
+  await name.fill(`CANVAS Tote Bag For ${client.toUpperCase()} With USB`);
+  await page.getByRole("button", { name: "To lower" }).click();
+  await expect(name).toHaveValue(`Canvas tote bag for ${client} with USB`);
+  await expect(page.locator("#field-slug")).toHaveValue(/^canvas-tote-bag-for-/);
+
+  await name.fill("Canvas Tote");
+  await expect(name).toHaveValue("Canvas Tote");
+
+  const id = page.url().match(/\/products\/(\d+)/)?.[1];
+  if (id) expect((await page.request.delete(`/api/products/${id}`)).ok()).toBe(true);
+});
