@@ -1,10 +1,11 @@
 import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 
 import { isContentEditor } from '../access/content'
+import { revalidateReplacedMedia } from '../hooks/revalidate'
 import { hiddenFromTrainers } from '../access/roles'
 import { altFromFilename } from '../lib/media-alt'
 import { measureContentBoxHook } from '../lib/media/measure-hook'
-import { logUploadDone, logUploadSaved, logUploadStart } from '../lib/media/upload-log'
+import { versionMediaUrl } from '../lib/media/versioned-url'
 
 /** File types editors can upload: images, and MP4 for the homepage hero video. */
 export const MEDIA_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'video/mp4']
@@ -32,11 +33,10 @@ export const Media: CollectionConfig = {
     delete: isContentEditor,
   },
   hooks: {
-    beforeOperation: [logUploadStart],
     beforeValidate: [defaultAlt],
     beforeChange: [measureContentBoxHook],
-    afterChange: [logUploadSaved],
-    afterOperation: [logUploadDone],
+    afterRead: [versionMediaUrl],
+    afterChange: [revalidateReplacedMedia],
   },
   fields: [
     {
