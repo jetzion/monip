@@ -9,14 +9,14 @@ import type { Category, Media, Product } from "@/payload-types";
 import { FramedImage } from "./FramedImage";
 
 type Props = {
-  product: Pick<Product, "name" | "slug" | "summary" | "primaryImage" | "category">;
+  product: Pick<Product, "name" | "slug" | "summary" | "primaryImage" | "subcategory">;
   eager?: boolean;
-  /** Narrower card for four-across rows on the homepage: no category tag, shorter summary. */
+  /** Narrower card for four-across rows on the homepage: no subcategory tag, shorter summary. */
   compact?: boolean;
 };
 
 export function ProductCard({ product, eager, compact }: Props) {
-  const category = populated<Category>(product.category);
+  const subcategory = populated<Category>(product.subcategory);
   const image = populated<Media>(product.primaryImage);
   return (
     <article className="group relative flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card transition duration-200 hover:border-gold hover:shadow-card-hover motion-safe:hover:-translate-y-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-2">
@@ -34,9 +34,9 @@ export function ProductCard({ product, eager, compact }: Props) {
         )}
       </ImageMorph>
       <div className={cn("flex flex-1 flex-col gap-2", compact ? "p-4" : "p-5")}>
-        {category && !compact && (
+        {subcategory && !compact && (
           <p className="self-start rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-primary">
-            {category.title}
+            {subcategory.title}
           </p>
         )}
         <h3 className={cn("font-semibold leading-snug text-navy", compact ? compactCardTitle : "text-lg")}>
