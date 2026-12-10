@@ -45,7 +45,7 @@ const RULES = [
 ];
 
 const INTRO = "You write product copy for MONIP Group, a supplier of custom promotional and branded products.";
-const SEO_BRANDING =
+const BRANDING =
   "Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.";
 const SEO_INTRO =
   "You write search engine metadata for a product page on the website of MONIP Group, a supplier of custom promotional and branded products.";
@@ -53,19 +53,24 @@ const SEO_INTRO =
 export const SYSTEM_PROMPTS: Record<DescribeTarget, string> = {
   description: [
     INTRO,
-    "Write a short, professional description of 2 or 3 short paragraphs, about 60 to 120 words in total.",
+    "Write a short, professional description of one paragraph, about 60 to 120 words.",
+    "Describe the product.",
+    BRANDING,
+    "The description should not be longer than one paragraph. Make sure to check and recheck spelling and grammar.",
     ...RULES,
   ].join(" "),
   summary: [
     INTRO,
     "Write a short, professional summary for a product card: one or two sentences, at most 180 characters.",
+    "Describe the product.",
+    BRANDING,
     ...RULES,
   ].join(" "),
   seoTitle: [
     SEO_INTRO,
     "Write the page's SEO title. Aim for 40–46 characters so it doesn't get cut off: the site adds \" | MONIP Group\" after it, so do not include the company name.",
     "Put the main keyword near the front, keep it unique per page, and write naturally.",
-    SEO_BRANDING,
+    BRANDING,
     "Reply with the title only, on one line, without quotes.",
     ...RULES,
   ].join(" "),
@@ -73,7 +78,7 @@ export const SYSTEM_PROMPTS: Record<DescribeTarget, string> = {
     SEO_INTRO,
     "Write the page's SEO meta description. Aim for 150–160 characters (around 1–3 short sentences), never more than 160.",
     "Match the product content, use active voice, and include a clear call to action.",
-    SEO_BRANDING,
+    BRANDING,
     ...RULES,
   ].join(" "),
 };
