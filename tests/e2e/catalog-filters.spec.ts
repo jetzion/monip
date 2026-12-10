@@ -62,3 +62,18 @@ test("unknown category shows a message instead of an error", async ({ page }) =>
   expect(response?.status()).toBe(200);
   await expect(page.getByText("That category does not exist.")).toBeVisible();
 });
+
+test("each category collapses and expands its products", async ({ page }) => {
+  await page.goto("/products");
+  const toggle = page.getByRole("button", { name: /^Show .+ products$/ }).first();
+  const products = page.locator(`#${await toggle.getAttribute("aria-controls")}`);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(products.getByRole("article").first()).toBeVisible();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(products).toBeHidden();
+
+  await toggle.click();
+  await expect(products.getByRole("article").first()).toBeVisible();
+});

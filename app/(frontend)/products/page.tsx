@@ -3,8 +3,8 @@ import Link from "next/link";
 
 import { ChatInvitation } from "@/components/chat/ChatInvitation";
 import { PageHeader } from "@/components/content/PageHeader";
-import { SectionHeading } from "@/components/content/SectionHeading";
 import { CatalogFilters, CatalogSearch } from "@/components/products/CatalogFilters";
+import { CategorySection } from "@/components/products/CategorySection";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ButtonLink } from "@/components/ui/button-link";
 import { TagBar } from "@/components/ui/tag-bar";
@@ -99,15 +99,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
         ) : (
           <div className="mt-8 flex flex-col gap-14">
             {groupByCategory(products).map((group) => (
-              <section key={group.id} aria-labelledby={`category-${group.id}`}>
-                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-border pb-4">
-                  <SectionHeading id={`category-${group.id}`} className="text-2xl sm:text-3xl">
-                    {group.title}
-                  </SectionHeading>
-                  <p className="text-sm text-muted-foreground">
-                    {group.products.length} {group.products.length === 1 ? "product" : "products"}
-                  </p>
-                </div>
+              <CategorySection key={group.id} id={group.id} title={group.title} count={group.products.length}>
                 <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {group.products.map((product, index) => (
                     <li key={product.slug} className="flex">
@@ -115,7 +107,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                     </li>
                   ))}
                 </ul>
-              </section>
+              </CategorySection>
             ))}
           </div>
         )}
