@@ -291,7 +291,11 @@
   background-color: var(--gold);
   view-transition-name: nav-indicator;
 }
-::view-transition-group(nav-indicator) {
+.footer-indicator {
+  view-transition-name: footer-nav-indicator;
+}
+::view-transition-group(nav-indicator),
+::view-transition-group(footer-nav-indicator) {
   animation-duration: 450ms;
   animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }

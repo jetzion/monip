@@ -10,14 +10,19 @@ type Props = {
   items: { href: string; label: string }[];
   /** Called after a link is clicked (the mobile menu uses it to close). */
   onNavigate?: () => void;
-  variant: "desktop" | "mobile";
+  variant: "desktop" | "footer" | "mobile";
 };
 
 /** Main navigation links; the current page is marked with aria-current. */
 export function NavLinks({ items, onNavigate, variant }: Props) {
   const pathname = usePathname();
   return (
-    <ul className={variant === "desktop" ? "flex items-center gap-6 text-sm font-medium" : "flex flex-col"}>
+    <ul
+      className={cn(
+        variant === "mobile" ? "flex flex-col" : "flex items-center gap-6 text-sm font-medium",
+        variant === "footer" && "flex-wrap",
+      )}
+    >
       {items.map((item, index) => {
         const active = isActivePath(item.href, pathname);
         return (
@@ -26,7 +31,7 @@ export function NavLinks({ items, onNavigate, variant }: Props) {
             className={variant === "mobile" ? "border-b border-border last:border-0" : undefined}
             style={variant === "mobile" ? ({ "--i": index } as React.CSSProperties) : undefined}
           >
-            {variant === "desktop" ? (
+            {variant !== "mobile" ? (
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
@@ -36,7 +41,7 @@ export function NavLinks({ items, onNavigate, variant }: Props) {
                 )}
               >
                 {item.label}
-                {active && <span aria-hidden="true" className="nav-indicator" />}
+                {active && <span aria-hidden="true" className={cn("nav-indicator", variant === "footer" && "footer-indicator")} />}
               </Link>
             ) : (
               <Link

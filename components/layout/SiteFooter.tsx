@@ -1,7 +1,6 @@
-import Link from "next/link";
-
 import { getNavigation } from "@/lib/navigation";
 
+import { NavLinks } from "./NavLinks";
 import { SiteLogo } from "./SiteLogo";
 
 export async function SiteFooter() {
@@ -11,15 +10,7 @@ export async function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <SiteLogo className="h-14" />
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-6 text-sm">
-            {footer.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="text-muted-foreground transition-colors hover:text-foreground">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <NavLinks items={footer} variant="footer" />
         </nav>
         <p className="text-sm text-muted-foreground">
           &copy; {new Date().getFullYear()} MONIP Group

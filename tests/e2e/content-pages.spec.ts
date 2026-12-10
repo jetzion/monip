@@ -85,3 +85,18 @@ test("main navigation marks the current section", async ({ page }) => {
   await expect(nav.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current", "page");
 });
+
+test("footer navigation marks the current page and underlines on hover like the header", async ({ page }) => {
+  const footer = page.getByRole("navigation", { name: "Footer" });
+  await page.goto("/products");
+  const current = footer.getByRole("link", { name: "Products" });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(current.locator(".nav-indicator")).toBeVisible();
+
+  const contact = footer.getByRole("link", { name: "Contact" });
+  await expect(contact).not.toHaveAttribute("aria-current", "page");
+  await contact.hover();
+  await expect
+    .poll(() => contact.evaluate((link) => getComputedStyle(link, "::after").scale))
+    .toBe("1");
+});
