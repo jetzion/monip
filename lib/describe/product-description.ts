@@ -56,6 +56,7 @@ export const SYSTEM_PROMPTS: Record<DescribeTarget, string> = {
     "Write a short, professional description of one paragraph, about 60 to 120 words.",
     "Describe the product.",
     BRANDING,
+    "Do not name the slogan, logo, or company currently on the product.",
     "The description should not be longer than one paragraph. Make sure to check and recheck spelling and grammar.",
     ...RULES,
   ].join(" "),

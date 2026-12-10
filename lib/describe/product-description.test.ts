@@ -115,7 +115,11 @@ describe("editor's additional instructions", () => {
 describe("description prompt", () => {
   it("asks for one paragraph that stresses the buyer's branding, with spelling and grammar rechecked", () => {
     expect(SYSTEM_PROMPTS.description).toContain(
-      "Describe the product. Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging. The description should not be longer than one paragraph. Make sure to check and recheck spelling and grammar.",
+      "Describe the product. Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
+    );
+    expect(SYSTEM_PROMPTS.description).toContain("Do not name the slogan, logo, or company currently on the product.");
+    expect(SYSTEM_PROMPTS.description).toContain(
+      "The description should not be longer than one paragraph. Make sure to check and recheck spelling and grammar.",
     );
     expect(SYSTEM_PROMPTS.description).not.toContain("2 or 3");
   });
