@@ -8,9 +8,12 @@ import { siteUrl } from "../site";
 
 import { freeVisionModels } from "./free-models";
 import {
+  cleanTitle,
+  DESCRIBE_TARGETS,
   describePrompt,
   fitSummary,
   hasDescribeInput,
+  SEO_DESCRIPTION_MAX_LENGTH,
   SUMMARY_MAX_LENGTH,
   SYSTEM_PROMPTS,
   textToLexical,
@@ -83,9 +86,18 @@ async function imageDataUrls(req: PayloadRequest, ids: number[]): Promise<string
   );
 }
 
+/** Turns the model's reply into the target field's value; an error message when it does not fit. */
+function fieldValue(target: DescribeTarget, reply: string): { value: unknown } | { error: string } {
+  if (target === "description") return { value: textToLexical(reply) };
+  if (target === "seoTitle") return { value: cleanTitle(reply) };
+  const max = target === "summary" ? SUMMARY_MAX_LENGTH : SEO_DESCRIPTION_MAX_LENGTH;
+  const text = fitSummary(reply, max);
+  return text ? { value: text } : { error: `The AI text was over ${max} characters. Please try again.` };
+}
+
 /**
- * POST /api/products/describe: writes a draft description (Lexical) or summary
- * (plain text), as `value`; logged-in editors only.
+ * POST /api/products/describe: writes a draft description (Lexical), summary,
+ * SEO title, or SEO description (plain text), as `value`; logged-in editors only.
  */
 export const describeEndpoint: Endpoint = {
   path: "/describe",
@@ -96,7 +108,7 @@ export const describeEndpoint: Endpoint = {
     if (!allow(String(req.user.id))) return fail(429, "Too many requests. Please wait a minute.");
 
     const body = (await req.json?.()) as DescribeRequest;
-    const target: DescribeTarget = body.target === "summary" ? "summary" : "description";
+    const target: DescribeTarget = DESCRIBE_TARGETS.includes(body.target) ? body.target : "description";
     const imageIds = (Array.isArray(body.imageIds) ? body.imageIds : []).filter(Number.isInteger).slice(0, MAX_IMAGES);
     const input: DescribeInput = {
       ...body,
@@ -121,10 +133,7 @@ export const describeEndpoint: Endpoint = {
       return fail(503, "The AI models are busy. Please try again in a minute.");
     }
     if (!completion.ok) return fail(503, "The AI service is not available right now. Please try again later.");
-    const reply = completion.reply.trim();
-    if (target === "description") return Response.json({ value: textToLexical(reply) });
-    const summary = fitSummary(reply);
-    if (!summary) return fail(502, `The AI summary was over ${SUMMARY_MAX_LENGTH} characters. Please try again.`);
-    return Response.json({ value: summary });
+    const result = fieldValue(target, completion.reply.trim());
+    return "error" in result ? fail(502, result.error) : Response.json(result);
   },
 };

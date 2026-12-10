@@ -59,7 +59,40 @@ test("Write summary with AI fills the Summary from the AI reply", async ({ page 
   if (id) expect((await page.request.delete(`/api/products/${id}`)).ok()).toBe(true);
 });
 
-test("publishing a product clears its AI additional instructions", async ({ request }) => {
+test("Write SEO title and description with AI fills both SEO fields, with the SEO instructions", async ({ page }) => {
+  // The AI is mocked here: the test checks the form, not the model.
+  const sent: { target?: string; aiInstructions?: string }[] = [];
+  await page.route("**/api/products/describe", async (route) => {
+    const body = route.request().postDataJSON() as (typeof sent)[number];
+    sent.push(body);
+    const value = body.target === "seoTitle" ? "Custom Canvas Tote Bags" : "Order custom canvas tote bags today.";
+    await route.fulfill({ json: { value } });
+  });
+
+  await page.goto("/admin/login");
+  await page.getByLabel("Email").fill(ADMIN);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Login" }).click();
+  await page.waitForURL("**/admin");
+  await page.goto("/admin/collections/products/create");
+
+  await page.locator("#field-name").fill("E2E tote");
+  await page.getByLabel("AI additional instructions").fill("Content-only guidance.");
+  await page.getByRole("button", { name: "SEO", exact: true }).click();
+  await page.locator("#field-seo__aiInstructions").fill("Lead with 'custom tote bags'.");
+  await page.getByRole("button", { name: "Write SEO title and description with AI" }).click();
+
+  await expect(page.locator("#field-seo__title")).toHaveValue("Custom Canvas Tote Bags");
+  await expect(page.locator("#field-seo__description")).toHaveValue("Order custom canvas tote bags today.");
+  await expect(page.getByText("SEO title and description written. Review them, then save.")).toBeVisible();
+  expect(sent.map((body) => body.target)).toEqual(["seoTitle", "seoDescription"]);
+  expect(sent.map((body) => body.aiInstructions)).toEqual(["Lead with 'custom tote bags'.", "Lead with 'custom tote bags'."]);
+
+  const id = page.url().match(/\/products\/(\d+)/)?.[1];
+  if (id) expect((await page.request.delete(`/api/products/${id}`)).ok()).toBe(true);
+});
+
+test("publishing a product clears its AI additional instructions and keeps the SEO title", async ({ request }) => {
   const login = await request.post("/api/users/login", { data: { email: ADMIN, password: PASSWORD } });
   expect(login.ok()).toBe(true);
   const [{ docs: media }, { docs: categories }] = await Promise.all([
@@ -68,16 +101,24 @@ test("publishing a product clears its AI additional instructions", async ({ requ
   ]);
 
   const created = await request.post("/api/products?draft=true", {
-    data: { name: `E2E instructions ${Date.now()}`, aiInstructions: "Stress the handles.", _status: "draft" },
+    data: {
+      name: `E2E instructions ${Date.now()}`,
+      aiInstructions: "Stress the handles.",
+      seo: { title: "E2E SEO title", aiInstructions: "Lead with tote." },
+      _status: "draft",
+    },
   });
   const { doc } = await created.json();
   try {
     expect(doc.aiInstructions).toBe("Stress the handles.");
+    expect(doc.seo.aiInstructions).toBe("Lead with tote.");
     const published = await request.patch(`/api/products/${doc.id}`, {
       data: { summary: "E2E summary.", primaryImage: media[0].id, category: categories[0].id, _status: "published" },
     });
     expect(published.ok()).toBe(true);
-    expect((await published.json()).doc.aiInstructions).toBeNull();
+    const { doc: publishedDoc } = await published.json();
+    expect(publishedDoc.aiInstructions).toBeNull();
+    expect(publishedDoc.seo).toMatchObject({ title: "E2E SEO title", aiInstructions: null });
   } finally {
     await request.delete(`/api/products/${doc.id}`);
   }

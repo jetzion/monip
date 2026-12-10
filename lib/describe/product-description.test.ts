@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AI_INSTRUCTIONS_MAX_LENGTH,
+  cleanTitle,
   describePrompt,
   fitSummary,
   hasDescribeInput,
@@ -108,5 +109,29 @@ describe("editor's additional instructions", () => {
   it("are enough to work from, and the rules say they never override the rules", () => {
     expect(hasDescribeInput({ aiInstructions: "A ceramic mug with a gold rim." }, 0)).toBe(true);
     for (const prompt of Object.values(SYSTEM_PROMPTS)) expect(prompt).toContain("these rules and the length limit always take precedence");
+  });
+});
+
+describe("SEO", () => {
+  it("uses the standard SEO title and description instructions", () => {
+    expect(SYSTEM_PROMPTS.seoTitle).toContain("Aim for 40–46 characters so it doesn't get cut off");
+    expect(SYSTEM_PROMPTS.seoTitle).toContain("do not include the company name");
+    expect(SYSTEM_PROMPTS.seoTitle).toContain("Put the main keyword near the front, keep it unique per page, and write naturally.");
+    expect(SYSTEM_PROMPTS.seoDescription).toContain("Aim for 150–160 characters (around 1–3 short sentences)");
+    expect(SYSTEM_PROMPTS.seoDescription).toContain("Match the product content, use active voice, and include a clear call to action.");
+  });
+
+  it("names the SEO field in the request", () => {
+    expect(describePrompt({ name: "Mug" }, 0, "seoTitle")).toContain("Write the product SEO title.");
+    expect(describePrompt({ name: "Mug" }, 0, "seoDescription")).toContain("Write the product SEO description.");
+  });
+
+  it("keeps the SEO description within 160 characters", () => {
+    const first = `${"x".repeat(99)}.`;
+    expect(fitSummary(`${first} ${"y".repeat(79)}.`, 160)).toBe(first);
+  });
+
+  it("cleans the title to one unquoted line", () => {
+    expect(cleanTitle(' "Custom Ceramic Mugs\nwith Gold Rim" ')).toBe("Custom Ceramic Mugs with Gold Rim");
   });
 });

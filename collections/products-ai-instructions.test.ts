@@ -1,26 +1,38 @@
 import { describe, expect, it } from "vitest";
 
-import { clearAiInstructionsOnPublish, Products } from "./Products";
+import { clearOnPublish, Products } from "./Products";
 
 const run = (data: Record<string, unknown>) =>
-  clearAiInstructionsOnPublish({ data } as unknown as Parameters<typeof clearAiInstructionsOnPublish>[0]);
+  clearOnPublish({ data, value: "Stress the rim." } as unknown as Parameters<typeof clearOnPublish>[0]);
 
 describe("AI additional instructions", () => {
   it("are cleared when the product is published and kept in drafts", () => {
-    expect(run({ _status: "published", aiInstructions: "Stress the rim." })).toMatchObject({ aiInstructions: null });
-    expect(run({ _status: "draft", aiInstructions: "Stress the rim." })).toMatchObject({ aiInstructions: "Stress the rim." });
+    expect(run({ _status: "published" })).toBeNull();
+    expect(run({ _status: "draft" })).toBe("Stress the rim.");
   });
 
-  it("are readable by admins and editors only", () => {
-    const fields = JSON.stringify(Products.fields, (_key, value) => (typeof value === "function" ? "fn" : value));
-    expect(fields).toContain('"name":"aiInstructions"');
-    const read = findField(Products.fields, "aiInstructions")?.access?.read;
-    const reqFor = (role?: string) => ({ req: { user: role ? { collection: "users", role } : null } }) as never;
-    expect([read?.(reqFor("admin")), read?.(reqFor("editor")), read?.(reqFor("trainer")), read?.(reqFor())]).toEqual([true, true, false, false]);
-  });
+  it.each([
+    ["Content", Products.fields as AnyField[]],
+    ["SEO", findField(Products.fields as AnyField[], "seo")?.fields ?? []],
+  ])(
+    "on the %s tab are readable by admins and editors only, and cleared on publish",
+    (_tab, fields) => {
+      const field = findField(fields, "aiInstructions");
+      const read = field?.access?.read;
+      const reqFor = (role?: string) => ({ req: { user: role ? { collection: "users", role } : null } }) as never;
+      expect([read?.(reqFor("admin")), read?.(reqFor("editor")), read?.(reqFor("trainer")), read?.(reqFor())]).toEqual([true, true, false, false]);
+      expect(field?.hooks?.beforeChange).toContain(clearOnPublish);
+    },
+  );
 });
 
-type AnyField = { name?: string; fields?: AnyField[]; tabs?: AnyField[]; access?: { read?: (args: never) => unknown } };
+type AnyField = {
+  name?: string;
+  fields?: AnyField[];
+  tabs?: AnyField[];
+  access?: { read?: (args: never) => unknown };
+  hooks?: { beforeChange?: unknown[] };
+};
 
 function findField(fields: AnyField[], name: string): AnyField | undefined {
   for (const field of fields) {

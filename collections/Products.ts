@@ -1,5 +1,5 @@
 import { statusCell } from "../fields/statusCell";
-import type { CollectionBeforeChangeHook, CollectionConfig, TextField, Where } from "payload";
+import type { CollectionBeforeChangeHook, CollectionConfig, FieldHook, TextareaField, TextField, Where } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
 import { hiddenFromTrainers, isContentUser } from "../access/roles";
@@ -7,7 +7,7 @@ import { invitationQuestionField } from "../fields/invitationQuestion";
 import { slugField } from "../fields/slug";
 import { pickProductQuestion } from "../lib/invitation/hooks";
 import { describeEndpoint } from "../lib/describe/endpoint";
-import { AI_INSTRUCTIONS_MAX_LENGTH, SUMMARY_MAX_LENGTH } from "../lib/describe/product-description";
+import { AI_INSTRUCTIONS_MAX_LENGTH, SEO_DESCRIPTION_MAX_LENGTH, SUMMARY_MAX_LENGTH } from "../lib/describe/product-description";
 import { autosaveDrafts, livePreview } from "../lib/live-preview";
 import { revalidateDeletedProduct, revalidateProduct } from "../hooks/revalidate";
 
@@ -20,8 +20,18 @@ const setPublishedAt: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
 };
 
 /** Publishing clears the editor's AI instructions; drafts keep them. */
-export const clearAiInstructionsOnPublish: CollectionBeforeChangeHook = ({ data }) =>
-  data._status === "published" ? { ...data, aiInstructions: null } : data;
+export const clearOnPublish: FieldHook = ({ data, value }) => (data?._status === "published" ? null : value);
+
+/** Admin-only working notes: never on the public site, API, or chat. */
+const aiInstructionsField = (name: string, description: string): TextareaField => ({
+  name,
+  label: "AI additional instructions",
+  type: "textarea",
+  maxLength: AI_INSTRUCTIONS_MAX_LENGTH,
+  access: { read: ({ req }) => isContentUser(req) },
+  hooks: { beforeChange: [clearOnPublish], beforeDuplicate: [() => null] },
+  admin: { description: `Optional. ${description} Cleared when the product is published.` },
+});
 
 const listField = (name: string, label: string, description: string) => ({
   name,
@@ -65,7 +75,7 @@ export const Products: CollectionConfig = {
     delete: isContentEditor,
   },
   hooks: {
-    beforeChange: [setPublishedAt, clearAiInstructionsOnPublish, pickProductQuestion],
+    beforeChange: [setPublishedAt, pickProductQuestion],
     afterChange: [revalidateProduct],
     afterDelete: [revalidateDeletedProduct],
   },
@@ -106,19 +116,10 @@ export const Products: CollectionConfig = {
         {
           label: "Content",
           fields: [
-            {
-              name: "aiInstructions",
-              label: "AI additional instructions",
-              type: "textarea",
-              maxLength: AI_INSTRUCTIONS_MAX_LENGTH,
-              // Admin-only working notes: never on the public site, API, or chat.
-              access: { read: ({ req }) => isContentUser(req) },
-              hooks: { beforeDuplicate: [() => null] },
-              admin: {
-                description:
-                  "Optional. Extra guidance for the AI buttons below, e.g. tone or points to stress. Facts you give here are used as product information. Cleared when the product is published.",
-              },
-            },
+            aiInstructionsField(
+              "aiInstructions",
+              "Extra guidance for the AI buttons below, e.g. tone or points to stress. Facts you give here are used as product information.",
+            ),
             {
               name: "summarizeWithAi",
               type: "ui",
@@ -126,7 +127,7 @@ export const Products: CollectionConfig = {
                 components: {
                   Field: {
                     path: "/components/admin/DescribeProductButton#DescribeProductButton",
-                    clientProps: { target: "summary" },
+                    clientProps: { targets: ["summary"] },
                   },
                 },
               },
@@ -223,6 +224,22 @@ export const Products: CollectionConfig = {
               type: "group",
               label: false,
               fields: [
+                aiInstructionsField(
+                  "aiInstructions",
+                  "Extra guidance for the AI button below, added to its standard SEO instructions for both the title and the description, e.g. a keyword to lead with.",
+                ),
+                {
+                  name: "writeSeoWithAi",
+                  type: "ui",
+                  admin: {
+                    components: {
+                      Field: {
+                        path: "/components/admin/DescribeProductButton#DescribeProductButton",
+                        clientProps: { targets: ["seoTitle", "seoDescription"], label: "SEO title and description" },
+                      },
+                    },
+                  },
+                },
                 {
                   name: "title",
                   type: "text",
@@ -231,7 +248,7 @@ export const Products: CollectionConfig = {
                 {
                   name: "description",
                   type: "textarea",
-                  maxLength: 160,
+                  maxLength: SEO_DESCRIPTION_MAX_LENGTH,
                   admin: { description: "Defaults to the summary." },
                 },
               ],

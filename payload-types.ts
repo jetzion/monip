@@ -273,6 +273,10 @@ export interface Product {
     | null;
   seo?: {
     /**
+     * Optional. Extra guidance for the AI button below, added to its standard SEO instructions for both the title and the description, e.g. a keyword to lead with. Cleared when the product is published.
+     */
+    aiInstructions?: string | null;
+    /**
      * Defaults to the product name.
      */
     title?: string | null;
@@ -996,6 +1000,7 @@ export interface ProductsSelect<T extends boolean = true> {
   seo?:
     | T
     | {
+        aiInstructions?: T;
         title?: T;
         description?: T;
       };

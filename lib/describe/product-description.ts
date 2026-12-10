@@ -19,8 +19,21 @@ export const SUMMARY_MAX_LENGTH = 200;
 /** Maximum length of the editor's "AI additional instructions". */
 export const AI_INSTRUCTIONS_MAX_LENGTH = 500;
 
+/** The SEO description field's maximum length, in characters. */
+export const SEO_DESCRIPTION_MAX_LENGTH = 160;
+
 /** Which product field the AI writes. */
-export type DescribeTarget = "description" | "summary";
+export type DescribeTarget = "description" | "summary" | "seoTitle" | "seoDescription";
+
+export const DESCRIBE_TARGETS: DescribeTarget[] = ["description", "summary", "seoTitle", "seoDescription"];
+
+/** How each target is named to the model and to the editor. */
+export const TARGET_LABELS: Record<DescribeTarget, string> = {
+  description: "description",
+  summary: "summary",
+  seoTitle: "SEO title",
+  seoDescription: "SEO description",
+};
 
 const RULES = [
   "Describe the product itself, not the images: never mention images, photos, pictures, views, angles, or backgrounds,",
@@ -32,6 +45,8 @@ const RULES = [
 ];
 
 const INTRO = "You write product copy for MONIP Group, a supplier of custom promotional and branded products.";
+const SEO_INTRO =
+  "You write search engine metadata for a product page on the website of MONIP Group, a supplier of custom promotional and branded products.";
 
 export const SYSTEM_PROMPTS: Record<DescribeTarget, string> = {
   description: [
@@ -42,6 +57,19 @@ export const SYSTEM_PROMPTS: Record<DescribeTarget, string> = {
   summary: [
     INTRO,
     "Write a short, professional summary for a product card: one or two sentences, at most 180 characters.",
+    ...RULES,
+  ].join(" "),
+  seoTitle: [
+    SEO_INTRO,
+    "Write the page's SEO title. Aim for 40–46 characters so it doesn't get cut off: the site adds \" | MONIP Group\" after it, so do not include the company name.",
+    "Put the main keyword near the front, keep it unique per page, and write naturally.",
+    "Reply with the title only, on one line, without quotes.",
+    ...RULES,
+  ].join(" "),
+  seoDescription: [
+    SEO_INTRO,
+    "Write the page's SEO meta description. Aim for 150–160 characters (around 1–3 short sentences), never more than 160.",
+    "Match the product content, use active voice, and include a clear call to action.",
     ...RULES,
   ].join(" "),
 };
@@ -85,22 +113,27 @@ export function describePrompt(input: DescribeInput, imageCount: number, target:
     imageCount > 0 ? `The attached ${imageCount} reference image(s) are for you only: use them to learn what the product looks like.` : "No product images are available.",
     facts.length > 0 ? `Product data:\n${facts.join("\n")}` : "No product data has been entered yet.",
     ...editorInstructions(input.aiInstructions),
-    `Write the product ${target}.`,
+    `Write the product ${TARGET_LABELS[target]}.`,
   ].join("\n\n");
 }
 
 /**
- * Returns the summary as one line within SUMMARY_MAX_LENGTH, dropping whole
- * trailing sentences if needed; null when even the first sentence is too long.
+ * Returns the text as one line within `maxLength`, dropping whole trailing
+ * sentences if needed; null when even the first sentence is too long.
  */
-export function fitSummary(text: string): string | null {
+export function fitSummary(text: string, maxLength = SUMMARY_MAX_LENGTH): string | null {
   let summary = text.replace(/\s+/g, " ").trim();
-  while (summary.length > SUMMARY_MAX_LENGTH) {
+  while (summary.length > maxLength) {
     const lastBreak = summary.slice(0, -1).search(/[.!?]\s[^.!?]*$/);
     if (lastBreak < 0) return null;
     summary = summary.slice(0, lastBreak + 1);
   }
   return summary;
+}
+
+/** The SEO title as one line, without surrounding quotes. */
+export function cleanTitle(text: string): string {
+  return text.replace(/\s+/g, " ").trim().replace(/^["'\u201c]+|["'\u201d]+$/g, "").trim();
 }
 
 /** Converts plain text paragraphs into a Lexical editor state for a richText field. */
