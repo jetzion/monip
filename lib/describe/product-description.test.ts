@@ -121,6 +121,12 @@ describe("SEO", () => {
     expect(SYSTEM_PROMPTS.seoDescription).toContain("Match the product content, use active voice, and include a clear call to action.");
   });
 
+  it("tells both SEO prompts to stress that the product can carry the buyer's branding", () => {
+    for (const prompt of [SYSTEM_PROMPTS.seoTitle, SYSTEM_PROMPTS.seoDescription]) {
+      expect(prompt).toContain("Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded");
+    }
+  });
+
   it("names the SEO field in the request", () => {
     expect(describePrompt({ name: "Mug" }, 0, "seoTitle")).toContain("Write the product SEO title.");
     expect(describePrompt({ name: "Mug" }, 0, "seoDescription")).toContain("Write the product SEO description.");
