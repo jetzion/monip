@@ -75,3 +75,14 @@ export const revalidateSiteGlobal: GlobalAfterChangeHook = ({ doc, req }) => {
   if (!skip(req)) revalidatePath("/", "layout");
   return doc;
 };
+
+/**
+ * A replaced file gets a new URL (`?v=<_objectKey>`, lib/media/versioned-url.ts), so pages
+ * that show it must be rebuilt; new media and text edits (alt, name) leave them alone.
+ */
+export const revalidateReplacedMedia: CollectionAfterChangeHook = ({ doc, previousDoc, operation, req }) => {
+  const replaced =
+    operation === "update" && (doc._objectKey !== previousDoc?._objectKey || doc.filename !== previousDoc?.filename);
+  if (!skip(req) && replaced) revalidatePath("/", "layout");
+  return doc;
+};

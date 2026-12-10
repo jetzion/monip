@@ -10,7 +10,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     localPatterns: [{ pathname: "/api/media/file/**" }],
-    // Matches the media files' 1-hour cache (payload.config.ts), so a replaced image shows within the hour.
+    // Matches the media files' 1-hour cache (payload.config.ts). Media URLs carry ?v=<_objectKey>
+    // (lib/media/versioned-url.ts), so a new file never reuses an old cached image.
     minimumCacheTTL: 60 * 60,
   },
   turbopack: {

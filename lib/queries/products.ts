@@ -14,8 +14,8 @@ export const publicAccess = { overrideAccess: false, draft: false } as const;
 export type ContentAccess = typeof publicAccess | Awaited<ReturnType<typeof contentAccess>>;
 
 const populate = {
-  // `url` is computed from `filename` on read, so both must be selected.
-  media: { url: true, filename: true, alt: true, width: true, height: true, imageName: true, contentBox: true },
+  // `url` is computed from `filename` on read and versioned by `_objectKey`, so all three must be selected.
+  media: { url: true, filename: true, _objectKey: true, alt: true, width: true, height: true, imageName: true, contentBox: true },
   categories: { title: true, slug: true, sortOrder: true },
 } as const;
 

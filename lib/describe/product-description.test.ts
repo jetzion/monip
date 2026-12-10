@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AI_INSTRUCTIONS_MAX_LENGTH,
+  cleanTitle,
   describePrompt,
   fitSummary,
   hasDescribeInput,
@@ -89,5 +91,74 @@ describe("textToLexical", () => {
   it("makes one paragraph per blank-line-separated block", () => {
     const state = textToLexical("First line\ncontinues.\n\n\nSecond.");
     expect(state.root.children.map((p) => p.children[0].text)).toEqual(["First line continues.", "Second."]);
+  });
+});
+
+describe("editor's additional instructions", () => {
+  it("are added to the prompt, trimmed to the field's limit", () => {
+    const prompt = describePrompt({ name: "Mug", aiInstructions: `  Stress the gold rim. ${"x".repeat(600)}` }, 0);
+    const section = prompt.split("Editor's additional instructions:\n")[1].split("\n\n")[0];
+    expect(section.startsWith("Stress the gold rim.")).toBe(true);
+    expect(section.length).toBe(AI_INSTRUCTIONS_MAX_LENGTH);
+  });
+
+  it("are left out when empty", () => {
+    expect(describePrompt({ name: "Mug", aiInstructions: "  " }, 0)).not.toContain("Editor's additional instructions");
+  });
+
+  it("are enough to work from, and the rules say they never override the rules", () => {
+    expect(hasDescribeInput({ aiInstructions: "A ceramic mug with a gold rim." }, 0)).toBe(true);
+    for (const prompt of Object.values(SYSTEM_PROMPTS)) expect(prompt).toContain("these rules and the length limit always take precedence");
+  });
+});
+
+describe("description prompt", () => {
+  it("asks for one paragraph that stresses the buyer's branding, with spelling and grammar rechecked", () => {
+    expect(SYSTEM_PROMPTS.description).toContain(
+      "Describe the product. Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
+    );
+    expect(SYSTEM_PROMPTS.description).toContain("Do not name the slogan, logo, or company currently on the product.");
+    expect(SYSTEM_PROMPTS.description).toContain(
+      "The description should not be longer than one paragraph. Make sure to check and recheck spelling and grammar.",
+    );
+    expect(SYSTEM_PROMPTS.description).not.toContain("2 or 3");
+  });
+});
+
+describe("summary prompt", () => {
+  it("stresses that the product can carry the buyer's branding", () => {
+    expect(SYSTEM_PROMPTS.summary).toContain(
+      "Describe the product. Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
+    );
+  });
+});
+
+describe("SEO", () => {
+  it("uses the standard SEO title and description instructions", () => {
+    expect(SYSTEM_PROMPTS.seoTitle).toContain("Aim for 40–46 characters so it doesn't get cut off");
+    expect(SYSTEM_PROMPTS.seoTitle).toContain("do not include the company name");
+    expect(SYSTEM_PROMPTS.seoTitle).toContain("Put the main keyword near the front, keep it unique per page, and write naturally.");
+    expect(SYSTEM_PROMPTS.seoDescription).toContain("Aim for 150–160 characters (around 1–3 short sentences)");
+    expect(SYSTEM_PROMPTS.seoDescription).toContain("Match the product content, use active voice, and include a clear call to action.");
+  });
+
+  it("tells both SEO prompts to stress that the product can carry the buyer's branding", () => {
+    for (const prompt of [SYSTEM_PROMPTS.seoTitle, SYSTEM_PROMPTS.seoDescription]) {
+      expect(prompt).toContain("Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded");
+    }
+  });
+
+  it("names the SEO field in the request", () => {
+    expect(describePrompt({ name: "Mug" }, 0, "seoTitle")).toContain("Write the product SEO title.");
+    expect(describePrompt({ name: "Mug" }, 0, "seoDescription")).toContain("Write the product SEO description.");
+  });
+
+  it("keeps the SEO description within 160 characters", () => {
+    const first = `${"x".repeat(99)}.`;
+    expect(fitSummary(`${first} ${"y".repeat(79)}.`, 160)).toBe(first);
+  });
+
+  it("cleans the title to one unquoted line", () => {
+    expect(cleanTitle(' "Custom Ceramic Mugs\nwith Gold Rim" ')).toBe("Custom Ceramic Mugs with Gold Rim");
   });
 });

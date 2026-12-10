@@ -16,7 +16,7 @@ export async function getServicesByIds(ids: number[], access: ContentAccess = pu
     where: { id: { in: ids } },
     select: { title: true, slug: true, image: true },
     // `url` is computed from `filename` on read, so both must be selected.
-    populate: { media: { url: true, filename: true, alt: true, width: true, height: true } },
+    populate: { media: { url: true, filename: true, _objectKey: true, alt: true, width: true, height: true } },
   });
   return docs;
 }
@@ -30,7 +30,7 @@ export async function getPublishedServices(access: ContentAccess = publicAccess)
     limit: 50,
     sort: ["sortOrder", "title"],
     select: { title: true, slug: true, summary: true, body: true, image: true },
-    populate: { media: { url: true, filename: true, alt: true, width: true, height: true } },
+    populate: { media: { url: true, filename: true, _objectKey: true, alt: true, width: true, height: true } },
   });
   return docs;
 }
@@ -44,7 +44,7 @@ export async function getPage(key: PageKey, access: ContentAccess = publicAccess
     limit: 1,
     where: { key: { equals: key } },
     select: { title: true, headline: true, intro: true, image: true, body: true, seo: true },
-    populate: { media: { url: true, filename: true, alt: true, width: true, height: true } },
+    populate: { media: { url: true, filename: true, _objectKey: true, alt: true, width: true, height: true } },
   });
   return docs[0] ?? null;
 }
@@ -77,7 +77,7 @@ export async function getPublishedClients(access: ContentAccess = publicAccess) 
     limit: 100,
     sort: "_order",
     select: { name: true, logo: true },
-    populate: { media: { url: true, filename: true, alt: true, width: true, height: true } },
+    populate: { media: { url: true, filename: true, _objectKey: true, alt: true, width: true, height: true } },
   });
   return docs;
 }

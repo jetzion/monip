@@ -1,7 +1,7 @@
 import { getPayloadClient } from "@/lib/payload";
 import { publicAccess, type ContentAccess } from "@/lib/queries/products";
 
-const populate = { media: { url: true, filename: true, alt: true, width: true, height: true } } as const;
+const populate = { media: { url: true, filename: true, _objectKey: true, alt: true, width: true, height: true } } as const;
 
 const cardFields = {
   title: true,

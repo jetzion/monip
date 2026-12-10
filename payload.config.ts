@@ -12,7 +12,6 @@ import { Clients } from "./collections/Clients";
 import { CruiseSailings } from "./collections/CruiseSailings";
 import { Inquiries } from "./collections/Inquiries";
 import { Media } from "./collections/Media";
-import { uploadStallPlugin } from "./lib/media/upload-log";
 import { Offices } from "./collections/Offices";
 import { Pages } from "./collections/Pages";
 import { PortTimeZones } from "./collections/PortTimeZones";
@@ -128,7 +127,5 @@ export default buildConfig({
       // images.minimumCacheTTL in next.config.ts matches it.
       cacheControlMaxAge: 60 * 60,
     }),
-    // Temporary: reports media uploads that stall (lib/media/upload-log.ts).
-    uploadStallPlugin,
   ],
 });
