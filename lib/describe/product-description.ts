@@ -45,8 +45,12 @@ const RULES = [
 ];
 
 const INTRO = "You write product copy for MONIP Group, a supplier of custom promotional and branded products.";
-const BRANDING =
-  "Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.";
+/** Branding language only for products that carry branding; some, like a ring, cannot be branded. */
+const BRANDING = [
+  "Only add language about branding if the product has branding on it, such as a logo, slogan, or printed or engraved message.",
+  "If it does: do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
+  "If it does not, do not mention branding at all: some products, for example a ring, cannot be branded.",
+].join(" ");
 const SEO_INTRO =
   "You write search engine metadata for a product page on the website of MONIP Group, a supplier of custom promotional and branded products.";
 

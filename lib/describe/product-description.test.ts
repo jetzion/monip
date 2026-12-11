@@ -115,7 +115,7 @@ describe("editor's additional instructions", () => {
 describe("description prompt", () => {
   it("asks for one paragraph that stresses the buyer's branding, with spelling and grammar rechecked", () => {
     expect(SYSTEM_PROMPTS.description).toContain(
-      "Describe the product. Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
+      "If it does: do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
     );
     expect(SYSTEM_PROMPTS.description).toContain("Do not name the slogan, logo, or company currently on the product.");
     expect(SYSTEM_PROMPTS.description).toContain(
@@ -128,8 +128,17 @@ describe("description prompt", () => {
 describe("summary prompt", () => {
   it("stresses that the product can carry the buyer's branding", () => {
     expect(SYSTEM_PROMPTS.summary).toContain(
-      "Describe the product. Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
+      "If it does: do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded to match your company’s branding and messaging.",
     );
+  });
+});
+
+describe("branding language", () => {
+  it("is used in every prompt only when the product has branding on it", () => {
+    for (const prompt of Object.values(SYSTEM_PROMPTS)) {
+      expect(prompt).toContain("Only add language about branding if the product has branding on it");
+      expect(prompt).toContain("If it does not, do not mention branding at all: some products, for example a ring, cannot be branded.");
+    }
   });
 });
 
@@ -144,7 +153,7 @@ describe("SEO", () => {
 
   it("tells both SEO prompts to stress that the product can carry the buyer's branding", () => {
     for (const prompt of [SYSTEM_PROMPTS.seoTitle, SYSTEM_PROMPTS.seoDescription]) {
-      expect(prompt).toContain("Do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded");
+      expect(prompt).toContain("do not focus on the current branding and messaging. Instead, focus on the fact that the product can be branded");
     }
   });
 
