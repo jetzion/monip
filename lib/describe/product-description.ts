@@ -83,6 +83,7 @@ export const SYSTEM_PROMPTS: Record<DescribeTarget, string> = {
     SEO_INTRO,
     "Write the page's SEO meta description. Aim for 150–160 characters (around 1–3 short sentences), never more than 160.",
     "Match the product content, use active voice, and include a clear call to action.",
+    "Focus on describing the product: what it is, what it is made of, and its main features.",
     BRANDING,
     ...RULES,
   ].join(" "),

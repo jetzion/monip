@@ -157,6 +157,10 @@ describe("SEO", () => {
     }
   });
 
+  it("asks the SEO description to focus on describing the product", () => {
+    expect(SYSTEM_PROMPTS.seoDescription).toContain("Focus on describing the product: what it is, what it is made of, and its main features.");
+  });
+
   it("names the SEO field in the request", () => {
     expect(describePrompt({ name: "Mug" }, 0, "seoTitle")).toContain("Write the product SEO title.");
     expect(describePrompt({ name: "Mug" }, 0, "seoDescription")).toContain("Write the product SEO description.");
