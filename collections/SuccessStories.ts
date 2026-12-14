@@ -66,10 +66,10 @@ export const SuccessStories: CollectionConfig = {
           fields: [
             inlineRichTextField({
               name: "summary",
-              maxLength: 1000,
+              maxLength: 1200,
               admin: {
                 description:
-                  "Shown under the title in full and as a short preview on the story card, at most 1,000 characters. Press Enter for a new paragraph; select text to make it bold, italic, or a link.",
+                  "Shown in full next to the featured image on the story page and as a short preview on the story card, at most 1,200 characters. Press Enter for a new paragraph; select text to make it bold, italic, or a link.",
               },
             }),
             {

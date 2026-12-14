@@ -84,7 +84,6 @@ export default async function StoryPage({ params }: PageProps<"/success-stories/
       />
       <PageHeader
         title={story.title}
-        intro={<RichText data={story.summary} className="space-y-3" />}
         action={<DiscussProjectButton />}
         eyebrow={
           <nav aria-label="Breadcrumb" className="mb-4 text-sm text-on-dark-muted">
@@ -113,11 +112,19 @@ export default async function StoryPage({ params }: PageProps<"/success-stories/
       </PageHeader>
 
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
-        <ImageMorph name={`story-image-${story.slug}`}>
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
-            <CmsImage image={story.featuredImage} sizes="(min-width: 896px) 860px, 100vw" className="h-auto w-full" eager />
-          </div>
-        </ImageMorph>
+        <div className="grid gap-8 md:grid-cols-2 md:items-center">
+          <RichText data={story.summary} className="space-y-3 text-lg leading-relaxed [&_a]:link-accent" />
+          <ImageMorph name={`story-image-${story.slug}`}>
+            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
+              <CmsImage
+                image={story.featuredImage}
+                sizes="(min-width: 896px) 420px, (min-width: 768px) 50vw, 100vw"
+                className="h-auto w-full"
+                eager
+              />
+            </div>
+          </ImageMorph>
+        </div>
 
         {story.body && (
           <div className="mt-10">
