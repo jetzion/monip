@@ -20,12 +20,12 @@ export function StoryCard({ story, eager }: Props) {
   return (
     <article className="group relative flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card transition duration-200 hover:border-gold hover:shadow-card-hover motion-safe:hover:-translate-y-1 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring has-[a:focus-visible]:ring-offset-2">
       <ImageMorph name={`story-image-${story.slug}`}>
-        <div className="aspect-[4/3] overflow-hidden border-b border-border bg-tint">
+        <div className="aspect-[4/3] overflow-hidden border-b border-border bg-white p-3">
           <CmsImage
             image={story.featuredImage}
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             eager={eager}
-            className="h-full w-full object-cover transition duration-300 motion-safe:group-hover:scale-[1.02]"
+            className="h-full w-full object-contain transition duration-300 motion-safe:group-hover:scale-[1.02]"
           />
         </div>
       </ImageMorph>
