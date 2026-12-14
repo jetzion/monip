@@ -19,6 +19,8 @@ type Props = {
 /** Navy page header band shared by every page, including the homepage hero. */
 export function PageHeader({ title, headline, intro, eyebrow, children, action, size = "page", background }: Props) {
   const hero = size === "hero";
+  // Rich text intros bring their own paragraphs.
+  const Intro = typeof intro === "string" ? "p" : "div";
   const label = headline ? (
     <p className="mb-4 text-sm font-semibold uppercase tracking-wider text-on-dark-muted">{title}</p>
   ) : null;
@@ -45,14 +47,14 @@ export function PageHeader({ title, headline, intro, eyebrow, children, action, 
             {headline || title}
           </h1>
           {intro && (
-            <p
+            <Intro
               className={cn(
                 "max-w-2xl leading-relaxed text-on-dark-muted [&_a]:text-white [&_a]:underline [&_a]:underline-offset-4",
                 hero ? "mt-6 text-xl" : "mt-4 text-lg",
               )}
             >
               {intro}
-            </p>
+            </Intro>
           )}
           {children}
           {action && <div className="mt-5">{action}</div>}

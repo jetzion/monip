@@ -1,7 +1,7 @@
 import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
 import { describe, expect, it } from "vitest";
 
-import { richTextToPlain, validateInlineRichText } from "./rich-text";
+import { richTextToPlain, validateRichTextLength } from "./rich-text";
 
 const text = (value: string, format = 0) => ({ type: "text", text: value, format, version: 1 });
 const paragraph = (...children: object[]) => ({ type: "paragraph", version: 1, children });
@@ -20,24 +20,22 @@ describe("richTextToPlain", () => {
   });
 });
 
-describe("validateInlineRichText", () => {
+describe("validateRichTextLength", () => {
   it("accepts one styled paragraph within the limit", () => {
-    expect(validateInlineRichText(doc(paragraph(text("Short "), text("bold", 1))), 20)).toBe(true);
+    expect(validateRichTextLength(doc(paragraph(text("Short "), text("bold", 1))), 20)).toBe(true);
   });
 
   it("requires visible text", () => {
-    expect(validateInlineRichText(doc(paragraph()), 20)).toBe("This field is required.");
-    expect(validateInlineRichText(undefined, 20)).toBe("This field is required.");
+    expect(validateRichTextLength(doc(paragraph()), 20)).toBe("This field is required.");
+    expect(validateRichTextLength(undefined, 20)).toBe("This field is required.");
   });
 
   it("limits the visible text, not the JSON", () => {
-    expect(validateInlineRichText(doc(paragraph(text("x".repeat(21)))), 20)).toMatch(/20 characters.*now 21/);
+    expect(validateRichTextLength(doc(paragraph(text("x".repeat(21)))), 20)).toMatch(/20 characters.*now 21/);
   });
 
-  it("allows empty trailing paragraphs but not a second paragraph of text", () => {
-    expect(validateInlineRichText(doc(paragraph(text("One.")), paragraph()), 20)).toBe(true);
-    expect(validateInlineRichText(doc(paragraph(text("One.")), paragraph(text("Two."))), 20)).toBe(
-      "Keep this to one paragraph.",
-    );
+  it("allows several paragraphs and counts each break as one character", () => {
+    expect(validateRichTextLength(doc(paragraph(text("One.")), paragraph(text("Two."))), 9)).toBe(true);
+    expect(validateRichTextLength(doc(paragraph(text("One.")), paragraph(text("Two."))), 8)).toMatch(/now 9/);
   });
 });
