@@ -12,12 +12,12 @@ import {
 import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
 import type { RichTextField } from "payload";
 
-import { validateInlineRichText } from "../lib/rich-text";
+import { validateRichTextLength } from "../lib/rich-text";
 
 type Options = Pick<RichTextField, "name" | "admin"> & { maxLength: number };
 
 /**
- * A required one-paragraph rich text field with inline styles only (bold,
+ * A required rich text field of paragraphs with inline styles only (bold,
  * italic, underline, strikethrough, links to web addresses), for short text
  * shown on cards and in headers. `maxLength` counts the visible text.
  */
@@ -37,5 +37,5 @@ export const inlineRichTextField = ({ maxLength, ...field }: Options): RichTextF
       InlineToolbarFeature(),
     ],
   }),
-  validate: (value) => validateInlineRichText(value as SerializedEditorState | null | undefined, maxLength),
+  validate: (value) => validateRichTextLength(value as SerializedEditorState | null | undefined, maxLength),
 });

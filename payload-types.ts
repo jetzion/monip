@@ -471,7 +471,7 @@ export interface SuccessStory {
    */
   invitationQuestion?: string | null;
   /**
-   * Two or three sentences shown on the story card and under the title, at most 1,000 characters. Select text to make it bold, italic, or a link.
+   * Shown under the title in full and as a short preview on the story card, at most 1,000 characters. Press Enter for a new paragraph; select text to make it bold, italic, or a link.
    */
   summary: {
     root: {

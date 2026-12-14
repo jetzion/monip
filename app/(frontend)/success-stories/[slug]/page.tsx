@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 
 import { ChatInvitation } from "@/components/chat/ChatInvitation";
 import { DiscussProjectButton } from "@/components/content/DiscussProjectButton";
-import { InlineRichText } from "@/components/content/InlineRichText";
 import { PageHeader } from "@/components/content/PageHeader";
 import { CmsImage } from "@/components/media/CmsImage";
 import { ImageMorph } from "@/components/media/ImageMorph";
@@ -85,7 +84,7 @@ export default async function StoryPage({ params }: PageProps<"/success-stories/
       />
       <PageHeader
         title={story.title}
-        intro={<InlineRichText data={story.summary} />}
+        intro={<RichText data={story.summary} className="space-y-3" />}
         action={<DiscussProjectButton />}
         eyebrow={
           <nav aria-label="Breadcrumb" className="mb-4 text-sm text-on-dark-muted">
