@@ -30,6 +30,7 @@ import { SlugField as SlugField_d66ddfc75b0270bf9636e30c2125444d } from '../../.
 import { YesNoCell as YesNoCell_c819861bcfbec7c19feb676c4d30e0cc } from '../../../components/admin/YesNoCell'
 import { DescribeProductButton as DescribeProductButton_d77fb2d212277d9eb398fa125ea2703c } from '../../../components/admin/DescribeProductButton'
 import { CategoryListView as CategoryListView_82b483ff09918e7862fccfb8f41ae622 } from '../../../components/admin/CategoryListView'
+import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { MediaDownloadField as MediaDownloadField_a502e1952b0dec6807f92727589f6d7f } from '../../../components/admin/MediaDownload'
 import { MediaDownloadCell as MediaDownloadCell_a502e1952b0dec6807f92727589f6d7f } from '../../../components/admin/MediaDownload'
 import { AltField as AltField_c8023bd6876f2f6eabbe8ee1669f7d06 } from '../../../components/admin/AltField'
@@ -92,6 +93,7 @@ export const importMap = {
   "/components/admin/YesNoCell#YesNoCell": YesNoCell_c819861bcfbec7c19feb676c4d30e0cc,
   "/components/admin/DescribeProductButton#DescribeProductButton": DescribeProductButton_d77fb2d212277d9eb398fa125ea2703c,
   "/components/admin/CategoryListView#CategoryListView": CategoryListView_82b483ff09918e7862fccfb8f41ae622,
+  "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/MediaDownload#MediaDownloadField": MediaDownloadField_a502e1952b0dec6807f92727589f6d7f,
   "/components/admin/MediaDownload#MediaDownloadCell": MediaDownloadCell_a502e1952b0dec6807f92727589f6d7f,
   "/components/admin/AltField#AltField": AltField_c8023bd6876f2f6eabbe8ee1669f7d06,

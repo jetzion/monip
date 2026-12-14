@@ -3,6 +3,7 @@ import type { CollectionConfig } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
 import { hiddenFromTrainers } from "../access/roles";
+import { inlineRichTextField } from "../fields/inlineRichText";
 import { invitationQuestionField } from "../fields/invitationQuestion";
 import { slugField } from "../fields/slug";
 import { revalidateSite, revalidateSiteOnDelete } from "../hooks/revalidate";
@@ -63,13 +64,14 @@ export const SuccessStories: CollectionConfig = {
         {
           label: "Content",
           fields: [
-            {
+            inlineRichTextField({
               name: "summary",
-              type: "textarea",
-              required: true,
-              maxLength: 240,
-              admin: { description: "Two or three sentences shown on the story card and under the title." },
-            },
+              maxLength: 1000,
+              admin: {
+                description:
+                  "Two or three sentences shown on the story card and under the title, at most 1,000 characters. Select text to make it bold, italic, or a link.",
+              },
+            }),
             {
               name: "featuredImage",
               type: "upload",

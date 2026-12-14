@@ -4,7 +4,7 @@ type Props = {
   title: string;
   /** Optional large heading; when set, the title becomes the small label above it. */
   headline?: string | null;
-  intro?: string | null;
+  intro?: React.ReactNode;
   /** Shown above the title, e.g. a breadcrumb. */
   eyebrow?: React.ReactNode;
   /** Extra content inside the band, e.g. hero actions. */
@@ -47,7 +47,7 @@ export function PageHeader({ title, headline, intro, eyebrow, children, action, 
           {intro && (
             <p
               className={cn(
-                "max-w-2xl leading-relaxed text-on-dark-muted",
+                "max-w-2xl leading-relaxed text-on-dark-muted [&_a]:text-white [&_a]:underline [&_a]:underline-offset-4",
                 hero ? "mt-6 text-xl" : "mt-4 text-lg",
               )}
             >

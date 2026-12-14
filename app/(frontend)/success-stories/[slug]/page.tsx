@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { ChatInvitation } from "@/components/chat/ChatInvitation";
 import { DiscussProjectButton } from "@/components/content/DiscussProjectButton";
+import { InlineRichText } from "@/components/content/InlineRichText";
 import { PageHeader } from "@/components/content/PageHeader";
 import { CmsImage } from "@/components/media/CmsImage";
 import { ImageMorph } from "@/components/media/ImageMorph";
@@ -13,7 +14,8 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { populated } from "@/lib/payload";
 import { contentAccess } from "@/lib/queries/access";
 import { getPublishedStoryRefs, getStoryBySlug } from "@/lib/queries/stories";
-import { baseOpenGraph } from "@/lib/seo";
+import { richTextToPlain } from "@/lib/rich-text";
+import { baseOpenGraph, fitDescription } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
 import { formatStoryDate, visibleCustomer } from "@/lib/stories";
 import type { Media } from "@/payload-types";
@@ -30,7 +32,7 @@ export async function generateMetadata({
   const story = await getStoryBySlug(slug, await contentAccess());
   if (!story) return {};
   const title = story.seo?.title || story.title;
-  const description = story.seo?.description || story.summary;
+  const description = story.seo?.description || fitDescription(richTextToPlain(story.summary));
   const image = populated<Media>(story.featuredImage);
   return {
     title,
@@ -83,7 +85,7 @@ export default async function StoryPage({ params }: PageProps<"/success-stories/
       />
       <PageHeader
         title={story.title}
-        intro={story.summary}
+        intro={<InlineRichText data={story.summary} />}
         action={<DiscussProjectButton />}
         eyebrow={
           <nav aria-label="Breadcrumb" className="mb-4 text-sm text-on-dark-muted">

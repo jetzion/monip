@@ -1,6 +1,7 @@
 import { ImageIcon } from "lucide-react";
 import Link from "next/link";
 
+import { InlineRichText } from "@/components/content/InlineRichText";
 import { SectionHeading } from "@/components/content/SectionHeading";
 import { CmsImage } from "@/components/media/CmsImage";
 import { visibleCustomer } from "@/lib/stories";
@@ -43,7 +44,9 @@ export function StorySpotlight({ heading, intro, story }: Props) {
                 </p>
               )}
               <h3 className="font-display text-2xl font-semibold leading-snug text-navy sm:text-3xl">{story.title}</h3>
-              <p className="leading-relaxed text-muted-foreground">{story.summary}</p>
+              <p className="line-clamp-6 leading-relaxed text-muted-foreground [&_a]:link-accent">
+                <InlineRichText data={story.summary} />
+              </p>
               {customer && <p className="text-sm text-muted-foreground">{customer}</p>}
               <Link href={`/success-stories/${story.slug}`} className="link-accent self-start text-sm">
                 Read the story
