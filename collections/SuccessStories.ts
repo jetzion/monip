@@ -69,7 +69,7 @@ export const SuccessStories: CollectionConfig = {
               maxLength: 1200,
               admin: {
                 description:
-                  "Shown in full next to the featured image on the story page and as a short preview on the story card, at most 1,200 characters. Press Enter for a new paragraph; select text to make it bold, italic, or a link.",
+                  "Shown in full on the story page, wrapping around the featured image, and as a short preview on the story card, at most 1,200 characters. Press Enter for a new paragraph; select text to make it bold, italic, or a link.",
               },
             }),
             {

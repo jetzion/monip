@@ -112,10 +112,10 @@ export default async function StoryPage({ params }: PageProps<"/success-stories/
       </PageHeader>
 
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="grid gap-8 md:grid-cols-2 md:items-center">
-          <RichText data={story.summary} className="space-y-3 text-lg leading-relaxed [&_a]:link-accent" />
+        {/* From tablet width the image floats right and the summary wraps around it; on phones the summary comes first. */}
+        <div className="flex flex-col gap-8 md:flow-root">
           <ImageMorph name={`story-image-${story.slug}`}>
-            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
+            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card md:float-right md:mb-4 md:ml-8 md:w-1/2">
               <CmsImage
                 image={story.featuredImage}
                 sizes="(min-width: 896px) 420px, (min-width: 768px) 50vw, 100vw"
@@ -124,6 +124,7 @@ export default async function StoryPage({ params }: PageProps<"/success-stories/
               />
             </div>
           </ImageMorph>
+          <RichText data={story.summary} className="order-first space-y-3 text-lg leading-relaxed md:order-none [&_a]:link-accent" />
         </div>
 
         {story.body && (
