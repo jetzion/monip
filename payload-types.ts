@@ -471,9 +471,23 @@ export interface SuccessStory {
    */
   invitationQuestion?: string | null;
   /**
-   * Two or three sentences shown on the story card and under the title.
+   * Two or three sentences shown on the story card and under the title, at most 1,000 characters. Select text to make it bold, italic, or a link.
    */
-  summary: string;
+  summary: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
   /**
    * Approved project photo used on the card and at the top of the page.
    */

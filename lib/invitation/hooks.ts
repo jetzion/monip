@@ -2,6 +2,7 @@ import type { CollectionBeforeChangeHook, GlobalBeforeChangeHook, PayloadRequest
 
 import type { ChatInvitation, Product, SuccessStory } from "../../payload-types";
 import { completeChat } from "../chat/openrouter";
+import { richTextToPlain } from "../rich-text";
 import { siteUrl } from "../site";
 
 import { PICK_SYSTEM_PROMPT, pickQuestion, type AskModel } from "./pick";
@@ -92,5 +93,5 @@ export const pickProductQuestion = pickOnPublish<Product>(
 export const pickStoryQuestion = pickOnPublish<SuccessStory>(
   "story",
   ["title", "summary", "industry"],
-  async (doc) => `Success story page.\nTitle: ${doc.title}\nIndustry: ${doc.industry ?? ""}\nSummary: ${doc.summary}`,
+  async (doc) => `Success story page.\nTitle: ${doc.title}\nIndustry: ${doc.industry ?? ""}\nSummary: ${richTextToPlain(doc.summary)}`,
 );

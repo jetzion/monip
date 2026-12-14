@@ -181,7 +181,17 @@ test.describe("Success story spotlight", () => {
     expect(story).toBeDefined();
     const created = await request.post("/api/success-stories?draft=true", {
       headers,
-      data: { title: "E2E draft story", summary: "Not published.", _status: "draft" },
+      data: {
+        title: "E2E draft story",
+        summary: {
+          root: {
+            type: "root",
+            version: 1,
+            children: [{ type: "paragraph", version: 1, children: [{ type: "text", text: "Not published.", version: 1 }] }],
+          },
+        },
+        _status: "draft",
+      },
     });
     expect(created.ok()).toBe(true);
     draftStory = ((await created.json()) as { doc: Story }).doc;

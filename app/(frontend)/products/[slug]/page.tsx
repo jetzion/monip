@@ -12,7 +12,7 @@ import { pillClassName } from "@/components/ui/pill";
 import { populated } from "@/lib/payload";
 import { contentAccess } from "@/lib/queries/access";
 import { getProductBySlug, getPublishedProductRefs } from "@/lib/queries/products";
-import { baseOpenGraph } from "@/lib/seo";
+import { baseOpenGraph, fitDescription } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
 import type { Category, Media } from "@/payload-types";
 
@@ -30,7 +30,7 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug, await contentAccess());
   if (!product) return {};
   const title = product.seo?.title || product.name;
-  const description = product.seo?.description || product.summary;
+  const description = product.seo?.description || fitDescription(product.summary);
   const image = populated<Media>(product.primaryImage);
   return {
     title,

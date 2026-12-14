@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { InlineRichText } from "@/components/content/InlineRichText";
 import { CmsImage } from "@/components/media/CmsImage";
 import { ImageMorph } from "@/components/media/ImageMorph";
 import { formatStoryDate, visibleCustomer } from "@/lib/stories";
@@ -42,7 +43,9 @@ export function StoryCard({ story, eager }: Props) {
             {story.title}
           </Link>
         </h2>
-        <p className="text-sm leading-relaxed text-muted-foreground">{story.summary}</p>
+        <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground [&_a]:link-accent [&_a]:relative [&_a]:z-10">
+          <InlineRichText data={story.summary} />
+        </p>
         {(customer || date) && (
           <p className="mt-auto pt-2 text-xs text-muted-foreground">
             {[customer, date].filter(Boolean).join(" · ")}

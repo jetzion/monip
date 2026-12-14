@@ -125,7 +125,7 @@ async function seedStories() {
       data: {
         title: `Placeholder Success Story ${n}`,
         slug: `placeholder-story-${n}`,
-        summary: PLACEHOLDER,
+        summary: richText(PLACEHOLDER),
         featuredImage: image.id,
         body: richText(PLACEHOLDER),
         industry: "Placeholder industry",
