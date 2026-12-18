@@ -7,13 +7,13 @@ export async function reportTrainers(payload: Payload, user: TypedUser) {
   const trainers = await payload.find({
     collection: "trainers",
     sort: ["lastName", "firstName"],
-    select: { name: true },
+    select: { name: true, color: true },
     pagination: false,
     depth: 0,
     user,
     overrideAccess: false,
   });
-  return trainers.docs.map((trainer) => ({ id: trainer.id, name: trainer.name ?? "" }));
+  return trainers.docs.map((trainer) => ({ id: trainer.id, name: trainer.name ?? "", color: trainer.color ?? null }));
 }
 
 /** The report for the parameters, read as the user so only admins get sessions. */

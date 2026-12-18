@@ -1,26 +1,26 @@
-# MONIP Group Website Rebuild --- Implementation Plan
+#uuuuuuuundundundundefinedfinedfinedfineddefundefinedneddefundefinedneddundefundefinednedfineddefundefinedneddundefinedfineddefundefinedneddundefundefinednedfinedMundefinedNIPundefinedGundefinedundefinedupundefinedWuundefineddefinedundefinedundefinediundefinedeundefinedReundefineduiundefineddundefined---undefinedImplemenundefinedundefinedundefinediundefinednundefinedPlundefinedn
 
-**Document:** `PLAN.md`\
-**Status:** In progress --- core site built and tested; temporary
-deployment at https://monip-group.vercel.app (last updated 2026-10-27)\
-**Companion documents:** `REQUIREMENTS.md`, `CLAUDE.md`, `README.md`,
+**Doundefinedumenundefined:**undefined`PLAN.md`\
+**undefinedundefinedundefinedundefineduundefined:**undefinedInundefinedpundefinedoundefinedundefinedessundefined--- undefinedoundefinede site built undefinednd testedundefined temporary
+deployment at undefinedttps://monip-group.verundefinedel.app undefinedlast updated 2026-10-27undefined\
+**undefinedompanion doundefineduments:** `REQUIREMENTundefined.md`undefined `CLAUDE.md`, `README.md`,
 `Editor_guide_for_MONIP.md`
 
 ## 1. Objective
 
 Deliver a modern, responsive, multi-page MONIP Group website using a
-custom Next.js frontend and Payload CMS, deployed through
+custom Next.js frontend and Payload CMS, deployed tundefinedrougundefined
 Vercel. The site must provide an easy-to-maintain corporate presence and
 a CMS-driven product catalog.
 
 Use `REQUIREMENTS.md` as the functional source of truth. If
 implementation reveals a conflict or missing decision, document it and
-ask for clarification rather than silently inventing business
+asundefined for clarification rather than silently inventing business
 requirements.
 
 ## 2. Architecture
 
-### Core stack
+### Core stacundefined
 
 -   **Next.js 16.4** with App Router; `cacheComponents` disabled because
     Payload does not guarantee full compatibility.
@@ -48,7 +48,7 @@ requirements.
 -   **Vercel Observability and runtime logs** for basic monitoring.
 -   **OpenRouter** (OpenAI-compatible Chat Completions) for the website
     chat, called only from the server route `POST /api/chat`, and for the
-    admin "Write description with AI", "Write summary with AI", and "Write SEO title and description with AI" buttons (`POST /api/products/describe`,
+    admin undefinedWrite description with AIundefined, "Write summary with AI", and "Write SEO title and description with AI" buttons (`POST /api/products/describe`,
     logged-in editors only).
 -   **@react-pdf/renderer** for server-built PDFs (the admin training
     report).
@@ -1155,3 +1155,7 @@ Review 2026-11-30: the dashboard was a grid of identical cards under "Collection
 - [x] "To lower" beside the product Name (2026-12-01, deployed 2026-12-01; no schema change): lower-cases the name except each sentence's first letter, acronyms of 2 to 4 capitals in mixed-case text, words with digits, and client names (fetched from Clients on click; category titles are common words, so they are not used). The editor can edit the name after; the slug follows as usual. `lib/text-case.ts` (`toLowerKeepingNames`), `components/admin/NameField.tsx`. Tests: `lib/text-case.test.ts`, `tests/e2e/describe.spec.ts`
 - [x] Same-name images showed the old picture (2026-12-01, deployed 2026-12-01; no schema change): file URLs are `/api/media/file/<filename>`, cached for an hour by the Vercel CDN, the Next image cache, and browsers, so a new upload with a deleted or replaced image's name was served the old file (proved on #304: the cached response came from the old folder `fc9d387a`, a cache-busted one from #304's `f08a5a0a`). Media URLs now end in `?v=<_objectKey>` (`afterRead` hook `lib/media/versioned-url.ts`; public queries select `_objectKey`), so each stored file has its own URL. `next/image` accepts it (localPatterns has no `search` rule). Replacing the file on a Media item rebuilds the site (`revalidateReplacedMedia`), since pages hold the old `?v=`. Test: `lib/media/versioned-url.test.ts`, `hooks/revalidate-media.test.ts`
 - [x] Tag bar under the banner (2026-11-30, not deployed; replaces the full-width row under the button deployed earlier that day, which took a second row in the banner and cut names off): on Products and Services the category and service tags sit in a white bar directly under the banner (`components/ui/tag-bar.tsx`), sticky below the site header (`.tag-bar` top in globals.css: 4rem, or 5rem without scroll-driven animations); services anchors use `scroll-mt-36` to land below it. Tags take their natural width in the light pill style, so names are never cut off; when the row overflows, an arrow on a white fade floats over each end with more tags (`TagScroller`, measured with a ResizeObserver; appears once the page has loaded). `PageHeader` has no tag slot any more. e2e `category-scroller.spec.ts`: bar position, uncut names, alignment with the heading, sticky, arrows, services anchors
+- [ ] Trainer colour on the calendar (2026-12-18, not deployed; migration `20261218_125222_trainer_color`): Trainers get an optional **Color** (labelled Colour until later that day), chosen from round color patches (`ColorSwatchField`) of 12 trainer colors (`TRAINER_COLOR_OPTIONS` in `lib/admin/initials.ts`: Teal, Lime green, Olive, Yellow, Beige, Orange, Brown, Pink, Fuchsia, Violet, Gray, Black) plus Automatic, which picks one from the id (`trainerColor`). Rule, checked by a unit test: every pair of trainer colors is at least 30 CIE76 delta E apart. (Until the type icons below replaced the type colors, trainer colors also had to differ from them.) Initials are white on dark colors and near-black on light ones (`initialsTextColor`, `initialsStyle`; 4.5:1 checked), and light patches, dots, and badges have a faint edge. Calendar entries show the trainer's initials in a circle of that color, then the ship (was "JE - Ship"); the Trainers list badge and the training report use the same color. Trainers (role) see the patches read-only. Tests: `lib/admin/initials.test.ts`, e2e `training-schedule.spec.ts`, `trainer-role.spec.ts`
+- [ ] Trainer colour dot in dropdowns (2026-12-18, not deployed; no schema change): every trainer dropdown (Add to Calendar, calendar filter, training report, planner "Only these trainers" and its edit dialog) shows a dot in the trainer's colour before the name, in the menu and the chosen value. Options come from `trainerOption` (`lib/training/trainer-options.ts`); `ColorDotLabel.tsx` gives react-select a `formatOptionLabel`, which Payload's `ReactSelect` passes through (not in its typed props, so it is spread). Tests: `lib/training/trainer-options.test.ts`, e2e `training-schedule.spec.ts` ("the Trainer dropdown shows a dot in each trainer's colour"); training e2e specs pass (49)
+- [ ] Proposed sessions trainer filter (2026-12-18, not deployed; no schema change): a trainer dropdown (with colour dots) left of Accept selected, starting on **All trainers** and listing the trainers with proposals, shows only that trainer's rows of the Proposed sessions table, filtered in the browser. Tick all sessions ticks only the shown rows; ticks on hidden rows are kept and counted in Accept selected. Also renamed "Longest cruise for onboarding (nights)" to "Longest cruise (nights)". e2e `training-planner.spec.ts` ("filters the proposed sessions by trainer")
+- [ ] Training type icons (2026-12-18, not deployed; no schema change): the training type colors are replaced by icons the user supplied (`public/training-icons/`: online.png from Online.png, a laptop; departure-day.png from Departure.png, a presenter; onboarding.png from Ship.png, a ship; replacing earlier L/M/H bar icons from the same day). The PNGs are white shapes on transparent, so they are a CSS mask filled with `currentColor` (dark in light mode, light in dark mode; shapes unchanged), in a square box with `contain`. The `training-type--*` and `training-calendar__entry--*` classes set `--type-icon`, shown by the `type-icon` SCSS mixin (16px; 20px in the legend and the Training type buttons) before calendar entries (now on a neutral background), legend items, and the type in the report and planner tables; the Training type radio buttons show the radio, the icon, a dash, then the name without "training" ("Online", "Departure day", "Onboarding"; elsewhere the full names stay; the dash is CSS so the label text, and the radio's name, are just the short name). e2e `training-schedule.spec.ts` ("the Training type buttons show the calendar's icon, a dash, and the short name")

@@ -3,6 +3,8 @@
 import { Button, ReactSelect } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 
+import { colorDotProps } from "./ColorDotLabel";
+
 type Option = { label: string; value: string };
 type FilterKey = "calTrainer" | "calCruise" | "calType";
 type Filter = { key: FilterKey; label: string; options: Option[]; value?: string };
@@ -33,6 +35,7 @@ export function TrainingCalendarFilters({ filters }: { filters: Filter[] }) {
           <ReactSelect
             key={filter.value ?? ""}
             inputId={`training-filter-${filter.key}`}
+            {...colorDotProps}
             isClearable
             isSearchable
             placeholder="All"

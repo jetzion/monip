@@ -2,9 +2,10 @@ import { DefaultTemplate } from "@payloadcms/next/templates";
 import { Gutter } from "@payloadcms/ui";
 import type { AdminViewServerProps } from "payload";
 
-import { avatarColor, initialsOf } from "@/lib/admin/initials";
+import { initialsOf, initialsStyle, trainerColor } from "@/lib/admin/initials";
 import { monthOptions, readReportParams, reportQuery, totalsLabel, totalsStats, type ReportGroup, type ReportTotals } from "@/lib/training/report";
 import { loadReport, reportTrainers } from "@/lib/training/report-data";
+import { trainerOption } from "@/lib/training/trainer-options";
 
 import { TrainingNav } from "./TrainingNav";
 import { TrainingReportFilters } from "./TrainingReportFilters";
@@ -102,6 +103,7 @@ export async function TrainingReportView({ initPageResult, params, searchParams 
   const raw = (key: string) => (typeof searchParams?.[key] === "string" ? (searchParams[key] as string) : "");
   const values = "error" in chosen ? { trainer: raw("trainer"), from: raw("from"), to: raw("to"), group: raw("group") || "trainer" } : chosen;
   const [trainers, report] = await Promise.all([reportTrainers(payload, user), "error" in chosen ? null : loadReport(payload, user, chosen)]);
+  const colorById = new Map(trainers.map((trainer) => [trainer.id, trainer.color]));
   const months = monthOptions(today, [values.from, values.to]);
   const grouped = values.group !== "date";
   const hasRows = report?.groups.some((group) => group.rows.length);
@@ -122,7 +124,7 @@ export async function TrainingReportView({ initPageResult, params, searchParams 
               {
                 key: "trainer",
                 label: "Trainer",
-                options: trainers.map((trainer) => ({ label: trainer.name, value: String(trainer.id) })),
+                options: trainers.map(trainerOption),
                 value: values.trainer ?? "",
                 clearable: true,
               },
@@ -163,7 +165,7 @@ export async function TrainingReportView({ initPageResult, params, searchParams 
                         <span
                           className="training-report__initials"
                           aria-hidden="true"
-                          style={group.trainerId === null ? undefined : { background: avatarColor(group.trainerId) }}
+                          style={group.trainerId === null ? undefined : initialsStyle(trainerColor(group.trainerId, colorById.get(group.trainerId)))}
                         >
                           {nameInitials(group.heading)}
                         </span>

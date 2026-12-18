@@ -112,6 +112,37 @@ test("explains invalid settings", async ({ request }) => {
   expect(await response.json()).toEqual({ error: "Choose at most 92 days (about three months)." });
 });
 
+test("filters the proposed sessions by trainer", async ({ page, request }) => {
+  expect((await request.post(`${PLAN}/recommend`, { headers: admin, data: SETTINGS })).ok()).toBe(true);
+  await login(page, ADMIN);
+  await page.goto("/admin/training-planner");
+  const sessions = page.getByRole("region", { name: "Proposed sessions" });
+  const rows = sessions.locator("tbody tr");
+  // Same day, same port: one ship for each trainer.
+  await expect(rows).toHaveCount(2);
+  // The filter sits left of Accept selected and starts on All trainers.
+  const filter = (await sessions.locator(".training-planner__filter").boundingBox())!;
+  const accept = (await sessions.getByRole("button", { name: /Accept selected/ }).boundingBox())!;
+  expect(filter.x + filter.width).toBeLessThanOrEqual(accept.x);
+  expect(Math.abs(filter.y + filter.height / 2 - (accept.y + accept.height / 2))).toBeLessThan(10);
+  await expect(sessions.locator(".training-planner__filter .rs__single-value")).toHaveText("All trainers");
+
+  await page.locator("#planner-filter-trainer").fill(`E2E Planner One ${RUN}`);
+  await page.keyboard.press("Enter");
+  await expect(sessions.locator(".rs__single-value .color-dot-label__dot")).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(`E2E Planner One ${RUN}`);
+
+  // Tick all ticks only the rows shown; the tick stays when All trainers is chosen again.
+  await sessions.getByRole("checkbox", { name: "Tick all sessions" }).check();
+  await expect(page.getByRole("button", { name: "Accept selected (1)" })).toBeVisible();
+  await page.locator("#planner-filter-trainer").fill("All trainers");
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Accept selected (1)" })).toBeVisible();
+  await expect(sessions.getByRole("checkbox", { name: "Tick all sessions" })).not.toBeChecked();
+});
+
 test("recommends a plan, accepts part of it, and replaces it on request", async ({ page, request }) => {
   expect((await request.post(`${PLAN}/recommend`, { headers: admin, data: SETTINGS })).ok()).toBe(true);
   await login(page, ADMIN);

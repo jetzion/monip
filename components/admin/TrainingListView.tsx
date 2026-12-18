@@ -3,12 +3,13 @@ import Link from "next/link";
 import type { ListViewServerProps, Where } from "payload";
 
 import type { TrainingSession } from "@/payload-types";
-import { initialsOf } from "@/lib/admin/initials";
+import { initialsOf, trainerColor } from "@/lib/admin/initials";
 
 import { calendarHref, gridRange, localDay, monthGrid, monthOf, readParams, type CalendarSession } from "@/lib/training/calendar";
 import { preferredCombos } from "@/lib/training/cruise-choice";
 import { upcomingCruiseCombos } from "@/lib/training/cruise-options";
 import { timesFilterOf } from "@/lib/training/times-filter";
+import { trainerOption } from "@/lib/training/trainer-options";
 import { cruiseChanges } from "@/lib/training/review";
 import { readEstimate, travelStatus, type TravelRates } from "@/lib/training/estimate";
 import { TRAINING_TYPES } from "@/lib/training/schedule";
@@ -53,7 +54,7 @@ export async function TrainingListView({ payload, user, searchParams, collection
     payload.find({
       collection: "trainers",
       sort: ["lastName", "firstName"],
-      select: { name: true, firstName: true, lastName: true, homeBase: true },
+      select: { name: true, firstName: true, lastName: true, color: true, homeBase: true },
       populate: { "port-time-zones": { port: true } },
       ...access,
       depth: 1,
@@ -108,7 +109,12 @@ export async function TrainingListView({ payload, user, searchParams, collection
   const initialsById = new Map(trainers.docs.map((trainer) => [trainer.id, initialsOf(trainer.firstName, trainer.lastName)]));
   const initialsOfTrainer = (trainer: unknown) =>
     initialsById.get(typeof trainer === "object" ? (trainer as { id: number }).id : (trainer as number)) ?? "?";
-  const trainerOptions = trainers.docs.map((trainer) => ({ label: trainer.name ?? "", value: String(trainer.id) }));
+  const colorById = new Map(trainers.docs.map((trainer) => [trainer.id, trainerColor(trainer.id, trainer.color)]));
+  const colorOfTrainer = (trainer: unknown) => {
+    const id = typeof trainer === "object" ? (trainer as { id: number }).id : (trainer as number);
+    return colorById.get(id) ?? trainerColor(id);
+  };
+  const trainerOptions = trainers.docs.map(trainerOption);
   const homeBases: Record<string, string | null> = Object.fromEntries(
     trainers.docs.map((trainer) => [String(trainer.id), typeof trainer.homeBase === "object" ? (trainer.homeBase?.port ?? null) : null]),
   );
@@ -147,6 +153,7 @@ export async function TrainingListView({ payload, user, searchParams, collection
     timeZone: session.timeZone ?? "UTC",
     trainer: nameOf(session.trainer),
     trainerInitials: initialsOfTrainer(session.trainer),
+    trainerColor: colorOfTrainer(session.trainer),
     ship: session.cruiseCopy?.ship ?? "Unknown ship",
     needsReview: !session.canceled && Boolean(changesById.get(session.id)?.length),
     canceled: Boolean(session.canceled),

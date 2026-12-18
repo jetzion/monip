@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   calendarHref,
   entryLabel,
-  entryText,
   gridRange,
   localDay,
   monthGrid,
@@ -23,6 +22,7 @@ const session = (overrides: Partial<CalendarSession>): CalendarSession => ({
   timeZone: "America/New_York",
   trainer: "Ann Lee",
   trainerInitials: "AL",
+  trainerColor: "#1d4ed8",
   ship: "Carnival Conquest",
   ...overrides,
 });
@@ -91,10 +91,6 @@ describe("calendar URLs", () => {
 });
 
 describe("calendar entries", () => {
-  it("show the trainer's initials and the ship", () => {
-    expect(entryText(session({ trainerInitials: "JE", ship: "Carnival Legend" }))).toBe("JE - Carnival Legend");
-  });
-
   it("keep the full description, with any notes, for hover text and screen readers", () => {
     expect(entryLabel(session({}))).toBe("Departure day training, 1 Oct 2026, 08:00 – 15:30 (America/New_York) · Ann Lee · Carnival Conquest");
     expect(entryLabel(session({ canceled: true, travelStatus: "estimateNeeded" }))).toMatch(/^Canceled\. Estimate needed\. Departure day training/);

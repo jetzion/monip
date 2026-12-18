@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 
 import { editTabsHiddenFromTrainers, isAdmin, isTraining } from "../access/roles";
+import { TRAINER_COLOR_OPTIONS } from "../lib/admin/initials";
 import { keepBookedTrainer } from "../lib/training/hooks";
 
 /** Keeps the full name used as the title and in the trainer dropdown. */
@@ -47,6 +48,16 @@ export const Trainers: CollectionConfig = {
       ],
     },
     { name: "name", type: "text", admin: { hidden: true } },
+    {
+      name: "color",
+      label: "Color",
+      type: "select",
+      options: TRAINER_COLOR_OPTIONS.map(({ value, label }) => ({ value, label })),
+      admin: {
+        components: { Field: "/components/admin/ColorSwatchField#ColorSwatchField" },
+        description: "Color of the trainer's initials circle on the Training Schedule calendar, the Trainers list, and the training report, and of the dot beside their name in trainer dropdowns. Automatic picks one for you.",
+      },
+    },
     {
       type: "row",
       fields: [

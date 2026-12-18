@@ -14,7 +14,7 @@ const PASSWORD = randomBytes(12).toString("hex");
 const LIST = "/admin/collections/training-sessions";
 // A per-run suffix keeps names unique if a crashed run left trainers behind.
 const RUN = randomBytes(3).toString("hex");
-const TRAINER = { firstName: "E2E", lastName: `Trainer ${RUN}` };
+const TRAINER = { firstName: "E2E", lastName: `Trainer ${RUN}`, color: "teal" };
 const SECOND_TRAINER = { firstName: "E2E", lastName: `Second ${RUN}` };
 const TRAINER_NAME = `E2E Trainer ${RUN}`;
 const SECOND_NAME = `E2E Second ${RUN}`;
@@ -127,7 +127,7 @@ test("Add to Calendar stays disabled until the form is complete", async ({ page 
   await expect(page.getByText("Choose a trainer.")).toBeVisible();
   await chooseTrainer(page);
   await expect(page.getByText("Choose a training type.")).toBeVisible();
-  await page.getByLabel("Online training", { exact: true }).check();
+  await page.getByLabel("Online", { exact: true }).check();
   await expect(add).toBeDisabled();
   await expect(page.getByText("Choose a date.")).toBeVisible();
 });
@@ -201,11 +201,48 @@ test("a cruise can be chosen Port first, then Cruise line, then Ship", async ({ 
   await expect(page.getByText("Choose a cruise.")).toHaveCount(0);
 });
 
+test("a trainer's Color is chosen from colour patches", async ({ page, request }) => {
+  await logIn(page);
+  await page.goto(`/admin/collections/trainers/${trainerId}`);
+  const field = page.locator(".color-swatch-field");
+  await expect(field.getByRole("radio")).toHaveCount(13);
+  const names = ["Automatic", "Teal", "Lime green", "Olive", "Yellow", "Beige", "Orange", "Brown", "Pink", "Fuchsia", "Violet", "Gray", "Black"];
+  for (const name of names) {
+    await expect(field.getByRole("radio", { name, exact: true })).toHaveCount(1);
+  }
+  for (const name of ["Blue", "Green", "Red", "Emerald", "Purple"]) await expect(field.getByRole("radio", { name, exact: true })).toHaveCount(0);
+  await expect(field.getByRole("radio", { name: "Teal" })).toBeChecked();
+
+  await field.getByText("Yellow", { exact: true }).click();
+  await expect(field.getByRole("radio", { name: "Yellow" })).toBeChecked();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Updated successfully.")).toBeVisible();
+  const saved = await request.get(`/api/trainers/${trainerId}?depth=0`, { headers: await auth(request) });
+  expect(((await saved.json()) as { color: string }).color).toBe("yellow");
+  // On a light colour the initials are dark, so they stay readable.
+  await page.goto(`/admin/collections/trainers?where[id][equals]=${trainerId}`);
+  const badge = page.locator(".trainer-cell__initials").first();
+  await expect(badge).toHaveCSS("background-color", "rgb(250, 204, 21)");
+  await expect(badge).toHaveCSS("color", "rgb(24, 24, 27)");
+  await request.patch(`/api/trainers/${trainerId}`, { headers: await auth(request), data: { color: "teal" } });
+});
+
+test("the Trainer dropdown shows a dot in each trainer's colour", async ({ page }) => {
+  await logIn(page);
+  const field = page.locator(".training-form__field").filter({ has: page.locator("#training-trainer") });
+  await page.locator("#training-trainer").fill(TRAINER_NAME);
+  const option = page.locator(".rs__option", { hasText: TRAINER_NAME });
+  await expect(option.locator(".color-dot-label__dot")).toHaveCSS("background-color", "rgb(15, 118, 110)");
+  await page.keyboard.press("Enter");
+  await expect(field.locator(".rs__single-value .color-dot-label__dot")).toHaveCSS("background-color", "rgb(15, 118, 110)");
+  await expect(field.locator(".rs__single-value")).toHaveText(TRAINER_NAME);
+});
+
 test("a departure-day session is added, then a clash is refused and the form kept", async ({ page, request }) => {
   await logIn(page);
   await chooseCruise(page);
   await chooseTrainer(page);
-  await page.getByLabel("Departure day training", { exact: true }).check();
+  await page.getByLabel("Departure day", { exact: true }).check();
   await expect(page.getByText(`${cruise.arrival} – ${cruise.departure} (America/New_York)`)).toBeVisible();
   await page.getByRole("button", { name: "Add to Calendar" }).click();
   await expect(page.locator(".training-form__saved")).toContainText(`Added to the calendar: Departure day training`);
@@ -214,10 +251,10 @@ test("a departure-day session is added, then a clash is refused and the form kep
 
   await chooseCruise(page);
   await chooseTrainer(page);
-  await page.getByLabel("Departure day training", { exact: true }).check();
+  await page.getByLabel("Departure day", { exact: true }).check();
   await page.getByRole("button", { name: "Add to Calendar" }).click();
   await expect(page.locator(".training-form__error")).toContainText("This trainer is already booked: Departure day training");
-  await expect(page.getByLabel("Departure day training", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Departure day", { exact: true })).toBeChecked();
   await expect(page.getByRole("button", { name: "Add to Calendar" })).toBeEnabled();
   expect(await sessions(request)).toHaveLength(1);
 });
@@ -236,7 +273,7 @@ test("a trainer away from home base gets a suggested trip and an acknowledged es
     await chooseCruise(page);
     await page.locator("#training-trainer").fill(TRAVELLER_NAME);
     await page.keyboard.press("Enter");
-    await page.getByLabel("Departure day training", { exact: true }).check();
+    await page.getByLabel("Departure day", { exact: true }).check();
 
     const travel = page.getByRole("group", { name: "Travel" });
     const check = page.locator(".training-form__check");
@@ -421,7 +458,7 @@ test("travel can be added at home base, and is needed when the cruise ends elsew
     const wanted = page.getByLabel("Travel needed (the trainer is based at this port)");
 
     // Onboarding from Miami to Barcelona: the trainer must fly home.
-    await page.getByLabel("Onboarding training", { exact: true }).check();
+    await page.getByLabel("Onboarding", { exact: true }).check();
     await expect(wanted).toHaveCount(0);
     await expect(travel).toContainText("This cruise ends in Barcelona, Spain");
     await expect(travel.getByLabel("Departure date")).toHaveValue("2030-04-07");
@@ -430,14 +467,14 @@ test("travel can be added at home base, and is needed when the cruise ends elsew
     await expect(travel.getByLabel("Return from airport")).toHaveAttribute("placeholder", "Nearest Barcelona, Spain");
 
     // Departure day at home base: no trip unless Travel needed is ticked.
-    await page.getByLabel("Departure day training", { exact: true }).check();
+    await page.getByLabel("Departure day", { exact: true }).check();
     await expect(page.locator(".training-form__check")).toContainText("no arrival and departure times");
     await request.patch(`/api/cruise-sailings/${sailingId}`, { headers, data: { arrival: "07:00", departure: "16:00" } });
     await page.reload();
     await pick("training-ship", ship);
     await pick("training-dates", dates);
     await chooseTrainer(page);
-    await page.getByLabel("Departure day training", { exact: true }).check();
+    await page.getByLabel("Departure day", { exact: true }).check();
     await expect(travel).toHaveCount(0);
     await wanted.check();
     await expect(travel).toBeVisible();
@@ -455,7 +492,7 @@ test("an online session uses the chosen date, time, zone, and duration", async (
   await logIn(page);
   await chooseCruise(page);
   await chooseTrainer(page);
-  await page.getByLabel("Online training", { exact: true }).check();
+  await page.getByLabel("Online", { exact: true }).check();
   const date = page.getByLabel("Date", { exact: true });
   await date.fill("3 Jan 2030");
   await date.press("Enter");
@@ -474,7 +511,7 @@ test("an online session uses the chosen date, time, zone, and duration", async (
 
 /** This run's calendar entries only: real sessions in the shared database may fall on the same day. */
 const entry = (page: Page, day: string, type: string) =>
-  // Entries show initials and ship; the full description (with the trainer's name) is the accessible name.
+  // Entries show the initials circle and ship; the full description (with the trainer's name) is the accessible name.
   page.locator(`td:has(time[datetime="${day}"]) .training-calendar__entry--${type}[aria-label*="${RUN}"]`);
 
 test("the calendar shows sessions by day, filters them, and opens their details", async ({ page, request }) => {
@@ -491,9 +528,15 @@ test("the calendar shows sessions by day, filters them, and opens their details"
 
   await logIn(page);
   await page.goto(`${LIST}?calMonth=${month}`);
-  await expect(entry(page, first, "departureDay")).toContainText(`${initialsOf(TRAINER.firstName, TRAINER.lastName)} - ${cruise.ship}`);
+  await expect(entry(page, first, "departureDay")).toContainText(cruise.ship);
+  // The trainer's initials in a circle of their chosen Colour (teal).
+  const circle = entry(page, first, "departureDay").locator(".training-calendar__initials");
+  await expect(circle).toHaveText(initialsOf(TRAINER.firstName, TRAINER.lastName));
+  await expect(circle).toHaveCSS("background-color", "rgb(15, 118, 110)");
+  await expect(circle).toHaveCSS("border-radius", "50%");
   await expect(entry(page, first, "departureDay")).toHaveAttribute("aria-label", new RegExp(`${cruise.arrival} – .* · ${TRAINER_NAME} · `));
-  await expect(entry(page, first, "onboarding")).toContainText(`${initialsOf(SECOND_TRAINER.firstName, SECOND_TRAINER.lastName)} - ${cruise.ship}`);
+  await expect(entry(page, first, "onboarding").locator(".training-calendar__initials")).toHaveText(initialsOf(SECOND_TRAINER.firstName, SECOND_TRAINER.lastName));
+  await expect(entry(page, first, "onboarding")).toContainText(cruise.ship);
   await expect(entry(page, first, "onboarding")).toHaveAttribute("aria-label", new RegExp(`^Onboarding training, .* · ${SECOND_NAME} · `));
   // The last day can fall past this month's grid (a cruise from 30 Nov to 10 Dec): check it on its own month.
   await page.goto(`${LIST}?calMonth=${last.slice(0, 7)}`);
@@ -549,7 +592,8 @@ test("a session is deleted from its details after confirming", async ({ page, re
   await logIn(page);
   await page.goto(`${LIST}?calMonth=2030-01`);
   const online = entry(page, "2030-01-03", "online");
-  await expect(online).toContainText(`${initialsOf(TRAINER.firstName, TRAINER.lastName)} - ${cruise.ship}`);
+  await expect(online.locator(".training-calendar__initials")).toHaveText(initialsOf(TRAINER.firstName, TRAINER.lastName));
+  await expect(online).toContainText(cruise.ship);
   await expect(online).toHaveAttribute("aria-label", new RegExp(`^Online training, 3 Jan 2030, 09:00 – .* · ${TRAINER_NAME} · `));
   await online.click();
   page.once("dialog", (dialog) => void dialog.accept());
@@ -630,12 +674,12 @@ test("By date lists the day's sailings and allows only Online and Departure day 
   await logIn(page);
   const order = page.getByRole("group", { name: "Choose the cruise" });
   const types = page.getByRole("group", { name: "Training type" });
-  await page.getByLabel("Onboarding training", { exact: true }).check();
+  await page.getByLabel("Onboarding", { exact: true }).check();
   await order.getByLabel("By date").check();
   const labels = page.locator(".training-form__fields > .training-form__field > label");
   await expect(labels).toHaveText(["Cruise date", "Cruise line", "Ship", "Port", "Trainer"]);
   await expect(types.getByRole("radio")).toHaveCount(2);
-  await expect(types.getByLabel("Onboarding training")).toHaveCount(0);
+  await expect(types.getByLabel("Onboarding", { exact: true })).toHaveCount(0);
   await expect(page.locator("#training-ship")).toBeDisabled();
 
   const date = page.locator("#training-cruise-date");
@@ -650,7 +694,7 @@ test("By date lists the day's sailings and allows only Online and Departure day 
     await page.locator(".rs__option").filter({ hasText: "Miami, Florida" }).first().click();
   }
   await chooseTrainer(page);
-  await types.getByLabel("Departure day training").check();
+  await types.getByLabel("Departure day", { exact: true }).check();
   await expect(page.getByRole("button", { name: "Add to Calendar" })).toBeEnabled();
 
   // Back to By Cruise/Ship: the cruise starts again and Onboarding returns.
@@ -757,15 +801,33 @@ test("By port, clearing a dropdown clears the ones after it", async ({ page }) =
   await expect(page.locator("#training-dates")).toBeDisabled();
 });
 
-test("the Training type buttons have the calendar's colours", async ({ page }) => {
+test("the Training type buttons show the calendar's icon, a dash, and the short name", async ({ page, request }) => {
   await logIn(page);
-  const colour = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).borderLeftColor);
-  for (const type of ["online", "departureDay", "onboarding"]) {
-    const button = await colour(`.training-form__types .training-type--${type}`);
-    const legend = await colour(`.training-calendar__legend .training-calendar__entry--${type}`);
-    expect(button, type).toBe(legend);
+  const icon = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element, "::before").maskImage);
+  const files = { online: "online.png", departureDay: "departure-day.png", onboarding: "onboarding.png" };
+  for (const [type, file] of Object.entries(files)) {
+    const button = await icon(`.training-form__types .training-type--${type} .training-form__type-icon span`);
+    expect(button, type).toContain(`/training-icons/${file}`);
+    expect(await icon(`.training-calendar__legend .training-calendar__entry--${type}`), type).toBe(button);
+    const image = await request.get(`/training-icons/${file}`);
+    expect(image.status(), file).toBe(200);
+    expect(image.headers()["content-type"]).toBe("image/png");
   }
-  // Three different colours.
-  const all = await page.locator(".training-form__types .training-form__type").evaluateAll((labels) => labels.map((label) => getComputedStyle(label).borderLeftColor));
-  expect(new Set(all).size).toBe(3);
+  // Radio, icon, dash, then the name without "training"; the icon and dash stay out of the radio's name.
+  const online = page.locator(".training-form__types .training-type--online");
+  await expect(page.locator(".training-form__types .training-form__type")).toHaveText(["Online", "Departure day", "Onboarding"]);
+  const dash = await online.locator(".training-form__type-icon").evaluate((element) => getComputedStyle(element, "::after").content);
+  expect(dash).toBe('"-"');
+  await expect(page.getByRole("radio", { name: "Online", exact: true })).toHaveCount(1);
+  const radio = (await online.locator("input").boundingBox())!;
+  const iconBox = (await online.locator(".training-form__type-icon").boundingBox())!;
+  // The name is a text node of the label: measure the text itself, not the label.
+  const nameX = await online.evaluate((label) => {
+    const text = [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getBoundingClientRect().x;
+  });
+  expect(iconBox.x).toBeGreaterThan(radio.x);
+  expect(nameX).toBeGreaterThan(iconBox.x + iconBox.width);
 });

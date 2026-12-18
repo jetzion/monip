@@ -9,6 +9,7 @@ import { planRows } from "@/lib/training/planner/rows";
 import { readStoredPlan } from "@/lib/training/planner/stored";
 import { NO_RULES } from "@/lib/training/planner/types";
 import { addDays } from "@/lib/training/time";
+import { trainerOption } from "@/lib/training/trainer-options";
 
 import { TrainingNav } from "./TrainingNav";
 import { TrainingPlannerResults } from "./TrainingPlannerResults";
@@ -77,13 +78,13 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
   const access = { req, user, overrideAccess: false } as const;
   const [{ current }, trainers, combos, preferences] = await Promise.all([
     payload.findGlobal({ slug: "training-plan", ...access }),
-    payload.find({ collection: "trainers", ...access, depth: 0, limit: 0, pagination: false, select: { name: true } }),
+    payload.find({ collection: "trainers", ...access, depth: 0, limit: 0, pagination: false, select: { name: true, color: true } }),
     upcomingCruiseCombos(payload, today),
     payload.findGlobal({ slug: "training-preferences", ...access }),
   ]);
   const stored = readStoredPlan(current);
   const cruises = stored ? await cruiseOptions(req, stored) : {};
-  const trainerOptions = trainers.docs.map((trainer) => ({ label: trainer.name ?? "", value: String(trainer.id) }));
+  const trainerOptions = trainers.docs.map(trainerOption);
   const rows = stored ? planRows(stored, new Map(trainers.docs.map((trainer) => [trainer.id, trainer.name ?? ""]))) : null;
   const ships = [...new Set(combos.map((combo) => combo.ship))].sort((a, b) => a.localeCompare(b));
   const ports = [...new Set(combos.map((combo) => combo.port))].sort((a, b) => a.localeCompare(b));

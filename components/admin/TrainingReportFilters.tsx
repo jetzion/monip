@@ -3,6 +3,8 @@
 import { ReactSelect } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 
+import { colorDotProps } from "./ColorDotLabel";
+
 type Option = { label: string; value: string };
 type Key = "trainer" | "from" | "to" | "group";
 type Field = { key: Key; label: string; options: Option[]; value: string; clearable?: boolean };
@@ -31,6 +33,7 @@ export function TrainingReportFilters({ fields }: { fields: Field[] }) {
           <ReactSelect
             key={field.value}
             inputId={`training-report-${field.key}`}
+            {...colorDotProps}
             isClearable={Boolean(field.clearable)}
             isSearchable
             placeholder="All trainers"
