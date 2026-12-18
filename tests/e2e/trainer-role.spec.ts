@@ -267,6 +267,14 @@ test("trainers change a sailing's Arrival and Departure, and nothing else", asyn
   }
 });
 
+test("trainers see a trainer's Color patches but cannot change them", async ({ page }) => {
+  await login(page, TRAINER);
+  await page.goto(`/admin/collections/trainers/${trainerId}`);
+  const patches = page.locator(".color-swatch-field").getByRole("radio");
+  await expect(patches).toHaveCount(13);
+  for (const patch of await patches.all()) await expect(patch).toBeDisabled();
+});
+
 test("only admins and trainers can look up travel prices", async ({ request, playwright, baseURL }) => {
   const anonymous = await playwright.request.newContext({ baseURL });
   expect((await anonymous.post("/api/training-sessions/estimate", { data: {} })).status()).toBe(401);

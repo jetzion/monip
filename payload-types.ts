@@ -743,6 +743,25 @@ export interface Trainer {
   lastName: string;
   name?: string | null;
   /**
+   * Color of the trainer's initials circle on the Training Schedule calendar, the Trainers list, and the training report, and of the dot beside their name in trainer dropdowns. Automatic picks one for you.
+   */
+  color?:
+    | (
+        | 'teal'
+        | 'lime'
+        | 'olive'
+        | 'yellow'
+        | 'beige'
+        | 'orange'
+        | 'brown'
+        | 'pink'
+        | 'fuchsia'
+        | 'violet'
+        | 'gray'
+        | 'black'
+      )
+    | null;
+  /**
    * The trainer's nearest start port. The training planner counts sessions elsewhere as travel.
    */
   homeBase?: (number | null) | PortTimeZone;
@@ -1240,6 +1259,7 @@ export interface TrainersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   name?: T;
+  color?: T;
   homeBase?: T;
   maxDaysPerMonth?: T;
   canJoinCruises?: T;

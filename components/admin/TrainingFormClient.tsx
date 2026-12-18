@@ -34,12 +34,16 @@ import { estimateLines, withOverrides, type TravelRates } from "@/lib/training/e
 import { DURATIONS, TRAINING_TYPES } from "@/lib/training/schedule";
 import { comboMatchesTimes, matchesTimes, TIMES_FILTER_KEY, TIMES_FILTERS, type TimesFilter } from "@/lib/training/times-filter";
 
+import { colorDotProps } from "./ColorDotLabel";
 import { lookUpTripPrices, TrainingEstimate } from "./TrainingEstimate";
 import { TrainingTravelFields } from "./TrainingTravelFields";
 
 type Option = { label: string; value: string };
 
 type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved"; text: string } | { kind: "failed"; messages: string[] };
+
+/** "Online training" as "Online": the Training type legend already says "training". */
+const shortTypeLabel = (label: string) => label.replace(/ training$/, "");
 
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const durationOptions: Option[] = DURATIONS.map((hours) => ({ label: `${hours} hours`, value: hours }));
@@ -206,6 +210,7 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
           <label htmlFor="training-trainer">Trainer</label>
           <ReactSelect
             inputId="training-trainer"
+            {...colorDotProps}
             isSearchable
             placeholder="Choose a trainer"
             options={trainers}
@@ -226,7 +231,11 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
                 checked={form.type === type.value}
                 onChange={() => set({ type: type.value })}
               />
-              {type.label}
+              {/* The calendar icon and a dash, drawn by CSS so the label text stays the type name. */}
+              <span className="training-form__type-icon" aria-hidden="true">
+                <span />
+              </span>
+              {shortTypeLabel(type.label)}
             </label>
           ))}
         </fieldset>

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { ProposalValues } from "@/lib/training/planner/rows";
 import { TRAINING_TYPES, type TrainingType } from "@/lib/training/schedule";
 
+import { colorDotProps } from "./ColorDotLabel";
 import { errorOf } from "./TrainingPlannerSettings";
 
 export type Option = { label: string; value: string };
@@ -87,6 +88,7 @@ export function TrainingPlannerEdit({ index, ship, values, cruises, trainers, on
           <label htmlFor={id("trainer")}>Trainer</label>
           <ReactSelect
             inputId={id("trainer")}
+            {...colorDotProps}
             options={trainers}
             value={trainers.find((option) => option.value === String(form.trainer))}
             onChange={(option) => set({ trainer: Number(pick(option)) })}

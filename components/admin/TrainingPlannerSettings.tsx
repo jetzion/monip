@@ -8,6 +8,8 @@ import { describeRules, removeRule } from "@/lib/training/planner/rules";
 import type { FormSettings } from "@/lib/training/planner/interpret";
 import { PRESETS, type Preset } from "@/lib/training/planner/types";
 
+import { colorDotProps } from "./ColorDotLabel";
+
 type Option = { label: string; value: string };
 type Props = {
   initial: FormSettings;
@@ -167,6 +169,7 @@ export function TrainingPlannerSettings({ initial, defaults, ships, ports, train
           <label htmlFor="planner-trainers">Only these trainers</label>
           <ReactSelect
             inputId="planner-trainers"
+            {...colorDotProps}
             isMulti
             isClearable
             placeholder="All trainers"
@@ -197,7 +200,7 @@ export function TrainingPlannerSettings({ initial, defaults, ships, ports, train
           />
         </div>
         <div className="training-form__field">
-          <label htmlFor="planner-nights">Longest cruise for onboarding (nights)</label>
+          <label htmlFor="planner-nights">Longest cruise (nights)</label>
           <input
             id="planner-nights"
             className="training-form__time"

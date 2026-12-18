@@ -3,13 +3,13 @@ import Link from "next/link";
 import {
   calendarHref,
   entryLabel,
-  entryText,
   monthTitle,
   placeSessions,
   shiftMonth,
   type CalendarParams,
   type CalendarSession,
 } from "@/lib/training/calendar";
+import { initialsStyle } from "@/lib/admin/initials";
 import { TRAINING_TYPES } from "@/lib/training/schedule";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -29,7 +29,7 @@ type Props = {
 };
 
 /**
- * Monthly grid of training sessions, coloured by training type, with previous,
+ * Monthly grid of training sessions, each with its training type icon, with previous,
  * current, and next month links. Today is highlighted; past days and weekends are muted.
  */
 export function TrainingCalendar({ month, today, days, sessions, params }: Props) {
@@ -95,7 +95,7 @@ export function TrainingCalendar({ month, today, days, sessions, params }: Props
                             href={calendarHref(params, { calSession: String(session.id) })}
                             className={`training-calendar__entry training-calendar__entry--${session.type}${session.canceled ? " training-calendar__entry--canceled" : ""}`}
                             aria-current={selected === String(session.id) ? "true" : undefined}
-                            // The entry shows initials and ship; the full description is the hover text and accessible name.
+                            // The entry shows the trainer's initials in their colour and the ship; the full description is the hover text and accessible name.
                             title={entryLabel(session)}
                             aria-label={entryLabel(session)}
                           >
@@ -104,7 +104,10 @@ export function TrainingCalendar({ month, today, days, sessions, params }: Props
                             {session.travelStatus && session.travelStatus !== "ok" && (
                               <span className="training-calendar__travel">{session.travelStatus === "travelNeeded" ? "Travel" : "Estimate"}</span>
                             )}
-                            {entryText(session)}
+                            <span className="training-calendar__initials" style={initialsStyle(session.trainerColor)}>
+                              {session.trainerInitials}
+                            </span>
+                            {session.ship}
                           </Link>
                         </li>
                       ))}

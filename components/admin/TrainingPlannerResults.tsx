@@ -1,12 +1,13 @@
 "use client";
 
-import { Button } from "@payloadcms/ui";
+import { Button, ReactSelect } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 
 import type { MoveRow, ProposalRow } from "@/lib/training/planner/rows";
 import type { ItemStatus } from "@/lib/training/planner/stored";
 
+import { colorDotProps } from "./ColorDotLabel";
 import { type Option, TrainingPlannerEdit } from "./TrainingPlannerEdit";
 import { errorOf } from "./TrainingPlannerSettings";
 
@@ -32,7 +33,10 @@ const toggle = (set: Set<number>, index: number) => {
   return next;
 };
 
-/** Proposed sessions and moves with tick boxes; Accept selected saves the ticked ones. */
+/**
+ * Proposed sessions and moves with tick boxes; Accept selected saves the ticked ones.
+ * The Trainer dropdown shows one trainer's proposed sessions; ticks on hidden rows are kept.
+ */
 export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: Props) {
   const router = useRouter();
   const open = (rows: { index: number; status: ItemStatus | null }[]) =>
@@ -42,6 +46,12 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<number | null>(null);
+  const [trainerFilter, setTrainerFilter] = useState("");
+  const filterOptions: Option[] = [
+    { label: "All trainers", value: "" },
+    ...trainers.filter((option) => proposals.some((row) => String(row.values.trainer) === option.value)),
+  ];
+  const shown = trainerFilter ? proposals.filter((row) => String(row.values.trainer) === trainerFilter) : proposals;
   const count = pickedProposals.size + pickedMoves.size;
   const openMoves = open(moves);
 
@@ -133,6 +143,21 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
         <div className="training-planner__table-header">
           <h3 id="planner-proposals-title">Proposed sessions</h3>
           <div className="training-planner__actions">
+            {proposals.length > 0 && (
+              <div className="training-planner__filter">
+                <label htmlFor="planner-filter-trainer" className="sr-only">
+                  Trainer
+                </label>
+                <ReactSelect
+                  inputId="planner-filter-trainer"
+                  {...colorDotProps}
+                  isSearchable
+                  options={filterOptions}
+                  value={filterOptions.find((option) => option.value === trainerFilter)}
+                  onChange={(option) => setTrainerFilter(Array.isArray(option) ? "" : String(option?.value ?? ""))}
+                />
+              </div>
+            )}
             <Button type="button" buttonStyle="primary" disabled={busy || count === 0} onClick={accept}>
               {busy ? "Saving…" : `Accept selected (${count})`}
             </Button>
@@ -160,8 +185,17 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
                     <input
                       type="checkbox"
                       aria-label="Tick all sessions"
-                      checked={open(proposals).length > 0 && open(proposals).every((index) => pickedProposals.has(index))}
-                      onChange={(event) => setPickedProposals(new Set(event.target.checked ? open(proposals) : []))}
+                      checked={open(shown).length > 0 && open(shown).every((index) => pickedProposals.has(index))}
+                      onChange={(event) =>
+                        setPickedProposals((set) => {
+                          const next = new Set(set);
+                          for (const index of open(shown)) {
+                            if (event.target.checked) next.add(index);
+                            else next.delete(index);
+                          }
+                          return next;
+                        })
+                      }
                     />
                   </th>
                   <th scope="col">Ship</th>
@@ -179,7 +213,7 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
                 </tr>
               </thead>
               <tbody>
-                {proposals.map((row) => (
+                {shown.map((row) => (
                   <Fragment key={row.index}>
                   <tr>
                     <td>

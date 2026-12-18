@@ -41,6 +41,7 @@ import { TrainingNavBeforeList as TrainingNavBeforeList_8f0a8a1ab8575a25e6e561f8
 import { SailingActions as SailingActions_ee8702e49f227826a466e738562c37c1 } from '../../../components/admin/SailingActions'
 import { SailingFilters as SailingFilters_0ba85c529e77b4340522f0eed15d2531 } from '../../../components/admin/SailingFilters'
 import { TrainerNameCell as TrainerNameCell_157a20f05e6ce6904c8bfe1095811d8c } from '../../../components/admin/TrainerNameCell'
+import { ColorSwatchField as ColorSwatchField_b1729b77a0545eb17f425269dc8d0f03 } from '../../../components/admin/ColorSwatchField'
 import { DayLimitCell as DayLimitCell_e503686402ee9b4f3c68bc959cb2a53c } from '../../../components/admin/DayLimitCell'
 import { TimeZoneCell as TimeZoneCell_2cc30d12fe747966f39f67be801387c5 } from '../../../components/admin/TimeZoneCell'
 import { RateCell as RateCell_f6f87838229c7ffd73599936a0b803d2 } from '../../../components/admin/RateCell'
@@ -104,6 +105,7 @@ export const importMap = {
   "/components/admin/SailingActions#SailingActions": SailingActions_ee8702e49f227826a466e738562c37c1,
   "/components/admin/SailingFilters#SailingFilters": SailingFilters_0ba85c529e77b4340522f0eed15d2531,
   "/components/admin/TrainerNameCell#TrainerNameCell": TrainerNameCell_157a20f05e6ce6904c8bfe1095811d8c,
+  "/components/admin/ColorSwatchField#ColorSwatchField": ColorSwatchField_b1729b77a0545eb17f425269dc8d0f03,
   "/components/admin/DayLimitCell#DayLimitCell": DayLimitCell_e503686402ee9b4f3c68bc959cb2a53c,
   "/components/admin/TimeZoneCell#TimeZoneCell": TimeZoneCell_2cc30d12fe747966f39f67be801387c5,
   "/components/admin/RateCell#RateCell": RateCell_f6f87838229c7ffd73599936a0b803d2,
