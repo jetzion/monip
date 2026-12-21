@@ -3,20 +3,24 @@ import { Gutter } from "@payloadcms/ui";
 import Link from "next/link";
 import type { AdminViewServerProps } from "payload";
 
+import { sessionDays, shiftMonth } from "@/lib/training/calendar";
 import { upcomingCruiseCombos } from "@/lib/training/cruise-options";
 import { cruiseOptions } from "@/lib/training/planner/cruise-options";
+import { monthsFrom, type CalendarMark } from "@/lib/training/planner/mini-calendar";
 import { planRows } from "@/lib/training/planner/rows";
 import { readStoredPlan } from "@/lib/training/planner/stored";
 import { NO_RULES } from "@/lib/training/planner/types";
+import { describeSession } from "@/lib/training/schedule";
 import { addDays } from "@/lib/training/time";
 import { trainerOption } from "@/lib/training/trainer-options";
 
 import { TrainingNav } from "./TrainingNav";
+import { TrainingPlannerPanel } from "./TrainingPlannerPanel";
 import { TrainingPlannerResults } from "./TrainingPlannerResults";
 import { TrainingPlannerSettings } from "./TrainingPlannerSettings";
 
-/** A trainer's training days in a month as a bar against their limit; amber once the limit is reached. */
-function LoadBar({ name, month, days, limit }: { name: string; month: string; days: number; limit: number | null }) {
+/** A trainer's training days in a month as a bar in their colour against their limit; amber text once the limit is reached. */
+function LoadBar({ name, month, days, limit, color }: { name: string; month: string; days: number; limit: number | null; color: string }) {
   const full = limit !== null && days >= limit;
   return (
     <li className={full ? "training-planner__load-row is-full" : "training-planner__load-row"}>
@@ -28,7 +32,7 @@ function LoadBar({ name, month, days, limit }: { name: string; month: string; da
       </span>
       {limit !== null && (
         <span className="training-planner__load-bar" aria-hidden="true">
-          <span style={{ width: `${Math.min(100, (days / limit) * 100)}%` }} />
+          <span style={{ width: `${Math.min(100, (days / limit) * 100)}%`, background: color }} />
         </span>
       )}
     </li>
@@ -51,6 +55,55 @@ function ShipList({ title, items }: { title: string; items: { ship: string; reas
       </ul>
     </details>
   );
+}
+
+const SCHEDULED_COLOR = "var(--theme-elevation-400)";
+/** Months shown, starting with the plan's first month: a 92-day plan spans at most four. */
+const CALENDAR_MONTHS = 4;
+
+/**
+ * Four months from the plan's first day, the plan's last day (the latest of its range and
+ * any proposal or move), and the sessions already scheduled in those months (canceled ones
+ * left out), for the mini calendars.
+ */
+async function calendarData(
+  req: AdminViewServerProps["initPageResult"]["req"],
+  settings: { from: string; to: string },
+  rows: NonNullable<ReturnType<typeof planRows>>,
+  trainerNames: Map<number, string>,
+) {
+  const lasts = [...rows.proposals, ...rows.moves].map((row) => row.last);
+  const to = lasts.reduce((last, day) => (day > last ? day : last), settings.to);
+  const months = monthsFrom(settings.from, CALENDAR_MONTHS);
+  const shownTo = addDays(`${shiftMonth(months[months.length - 1], 1)}-01`, -1);
+  const sessions = await req.payload.find({
+    collection: "training-sessions",
+    req,
+    user: req.user,
+    overrideAccess: false,
+    depth: 0,
+    pagination: false,
+    where: {
+      and: [
+        { startsAt: { less_than: `${addDays(shownTo, 2)}T00:00:00.000Z` } },
+        { endsAt: { greater_than: `${addDays(`${months[0]}-01`, -1)}T00:00:00.000Z` } },
+        { canceled: { not_equals: true } },
+      ],
+    },
+    select: { trainer: true, type: true, startsAt: true, endsAt: true, timeZone: true, cruiseCopy: { ship: true } },
+  });
+  const scheduled: CalendarMark[] = sessions.docs.map((session) => {
+    const times = { type: session.type, startsAt: session.startsAt!, endsAt: session.endsAt!, timeZone: session.timeZone ?? "UTC" };
+    const trainer = typeof session.trainer === "number" ? (trainerNames.get(session.trainer) ?? "") : (session.trainer?.name ?? "");
+    return {
+      key: `s${session.id}`,
+      ...sessionDays(times),
+      color: SCHEDULED_COLOR,
+      label: `Scheduled: ${describeSession(times)} · ${trainer} · ${session.cruiseCopy?.ship ?? "Unknown ship"}`,
+      kind: "scheduled",
+    };
+  });
+  return { months, from: settings.from, to, scheduled };
 }
 
 /**
@@ -86,6 +139,7 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
   const cruises = stored ? await cruiseOptions(req, stored) : {};
   const trainerOptions = trainers.docs.map(trainerOption);
   const rows = stored ? planRows(stored, new Map(trainers.docs.map((trainer) => [trainer.id, trainer.name ?? ""]))) : null;
+  const calendar = rows && stored ? await calendarData(req, stored.settings, rows, new Map(trainers.docs.map((t) => [t.id, t.name ?? ""]))) : null;
   const ships = [...new Set(combos.map((combo) => combo.ship))].sort((a, b) => a.localeCompare(b));
   const ports = [...new Set(combos.map((combo) => combo.port))].sort((a, b) => a.localeCompare(b));
   const defaults = {
@@ -159,14 +213,12 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
                   )}
                 </div>
               )}
-              {stored!.aiSummary && (
-                <div className="training-planner__ai">
-                  <p>
+              <TrainingPlannerPanel id="planner-summary" title="Plan summary" className="training-planner__overview">
+                {stored!.aiSummary && (
+                  <p className="training-planner__ai-summary">
                     <strong>AI summary:</strong> {stored!.aiSummary}
                   </p>
-                </div>
-              )}
-              <div className="training-planner__overview">
+                )}
                 <ul className="training-planner__summary">
                   {rows.lines.map((line) => (
                     <li key={line}>{line}</li>
@@ -177,18 +229,23 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
                     <h3>Trainer days</h3>
                     <ul>
                       {rows.load.map((entry) => (
-                        <LoadBar key={`${entry.name}-${entry.month}`} {...entry} />
+                        <LoadBar
+                          key={`${entry.name}-${entry.month}`}
+                          {...entry}
+                          color={trainerOptions.find((option) => option.value === String(entry.trainerId))?.color ?? "var(--training-accent)"}
+                        />
                       ))}
                     </ul>
                   </div>
                 )}
-              </div>
+              </TrainingPlannerPanel>
               <TrainingPlannerResults
                 key={stored!.createdAt}
                 proposals={rows.proposals}
                 moves={rows.moves}
                 cruises={cruises}
                 trainers={trainerOptions}
+                {...calendar!}
               />
               <ShipList title="Ships not planned" items={rows.unscheduled} />
               <ShipList title="Ships skipped for missing data" items={rows.skipped} />

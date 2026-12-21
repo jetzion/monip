@@ -92,6 +92,12 @@ const login = async (page: Page, email: string) => {
   await page.waitForURL("**/admin");
 };
 
+/** Opens Plan settings, which starts collapsed once there is a plan. */
+const openSettings = async (page: Page) => {
+  const toggle = page.getByRole("button", { name: "Plan settings" });
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+};
+
 test("editors cannot plan or accept", async ({ page, request, playwright, baseURL }) => {
   const editor = await auth(request, EDITOR);
   expect((await request.post(`${PLAN}/recommend`, { headers: editor, data: SETTINGS })).status()).toBe(403);
@@ -143,6 +149,57 @@ test("filters the proposed sessions by trainer", async ({ page, request }) => {
   await expect(sessions.getByRole("checkbox", { name: "Tick all sessions" })).not.toBeChecked();
 });
 
+test("shows ticked sessions on the mini calendars", async ({ page, request }) => {
+  expect((await request.post(`${PLAN}/recommend`, { headers: admin, data: SETTINGS })).ok()).toBe(true);
+  await login(page, ADMIN);
+  await page.goto("/admin/training-planner");
+  // With a plan, Plan settings starts closed and opens and closes from its title.
+  const toggle = page.getByRole("button", { name: "Plan settings" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Suggest a new plan with these settings" })).toBeHidden();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Suggest a new plan with these settings" })).toBeVisible();
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Suggest a new plan with these settings" })).toBeHidden();
+
+  const calendars = page.getByRole("region", { name: "Calendar view" });
+  const sessions = page.getByRole("region", { name: "Proposed sessions" });
+  await expect(page.getByRole("region", { name: "Plan summary" })).toContainText("Trainer days");
+  // Plan summary and Calendar view start open and close and open again from their titles.
+  for (const [title, inside] of [
+    ["Plan summary", page.getByText("Trainer days")],
+    ["Calendar view", calendars.getByRole("heading", { name: "March 2030" })],
+  ] as const) {
+    const panelToggle = page.getByRole("button", { name: title });
+    await expect(panelToggle).toHaveAttribute("aria-expanded", "true");
+    await panelToggle.click();
+    await expect(inside).toBeHidden();
+    await panelToggle.click();
+    await expect(inside).toBeVisible();
+  }
+  await expect(calendars.getByRole("heading", { level: 4 })).toHaveText(["March 2030", "April 2030", "May 2030", "June 2030"]);
+  // Both proposals are on 10 March, faint until ticked.
+  await expect(calendars.locator("button.training-mini__line.is-proposed")).toHaveCount(2);
+
+  const alpha = sessions.getByRole("row", { name: new RegExp(SHIPS[0]) });
+  const trainer = (await alpha.innerText()).includes(`Planner One ${RUN}`) ? "One" : "Two";
+  await alpha.getByRole("checkbox").check();
+  await expect(alpha).toHaveClass(/is-selected/);
+  const line = calendars.locator("button.training-mini__line.is-selected");
+  await expect(line).toHaveCount(1);
+  await expect(line).toHaveAccessibleName(new RegExp(`10 Mar 2030.*E2E Planner ${trainer} ${RUN}.*${SHIPS[0]}`));
+  await expect(calendars.getByRole("listitem")).toContainText([`E2E Planner ${trainer} ${RUN}`]);
+
+  // A ticked row hidden by the filter is counted; clicking its line shows it again.
+  await page.locator("#planner-filter-trainer").fill(`E2E Planner ${trainer === "One" ? "Two" : "One"} ${RUN}`);
+  await page.keyboard.press("Enter");
+  await expect(alpha).toHaveCount(0);
+  await expect(sessions.getByText("1 ticked session is hidden by the trainer filter.")).toBeVisible();
+  await line.click();
+  await expect(alpha.getByRole("checkbox")).toBeFocused();
+  await expect(sessions.locator(".training-planner__filter .rs__single-value")).toHaveText("All trainers");
+});
+
 test("recommends a plan, accepts part of it, and replaces it on request", async ({ page, request }) => {
   expect((await request.post(`${PLAN}/recommend`, { headers: admin, data: SETTINGS })).ok()).toBe(true);
   await login(page, ADMIN);
@@ -167,11 +224,16 @@ test("recommends a plan, accepts part of it, and replaces it on request", async 
   await page.getByRole("button", { name: "Accept selected (1)" }).click();
   await expect(sessions.getByRole("row", { name: new RegExp(SHIPS[0]) })).toContainText("Accepted");
   await expect(sessions.getByRole("checkbox", { name: `Accept session for ${SHIPS[0]} (E2E Line)` })).toBeDisabled();
+  // The accepted session is now a grey scheduled line; Beta's proposal stays a faint one.
+  const calendars = page.getByRole("region", { name: "Calendar view" });
+  await expect(calendars.locator("span.training-mini__line.is-scheduled")).toHaveCount(1);
+  await expect(calendars.locator("button.training-mini__line")).toHaveCount(1);
   const saved = await sessionsOf(request);
   expect(saved).toHaveLength(1);
   expect(saved[0].cruise).toBe(sailingIds[0]);
 
   // A new plan replaces this one; Alpha is now trained, so only Beta is proposed.
+  await openSettings(page);
   await page.getByRole("button", { name: "Suggest a new plan" }).click();
   await expect(page.getByText("1 of 2 plannable ships planned: 1 departure day, 0 onboarding, 0 online.")).toBeVisible();
   await expect(sessions.getByRole("row", { name: new RegExp(SHIPS[1]) })).toBeVisible();
@@ -235,11 +297,15 @@ test("asks the AI for a plan from an instruction and shows what it applied", asy
     });
   });
   await page.goto("/admin/training-planner");
+  await openSettings(page);
   await page.getByLabel("Instruction for the AI (optional)").fill("Trainer One is away on 10 March. Book their flights.");
   await page.getByRole("button", { name: "Ask AI for a plan" }).click();
 
   await expect(page.getByText("The AI applied: Trainer One is unavailable on 10 March.")).toBeVisible();
   await expect(page.getByText("Booking flights is not part of planning.")).toBeVisible();
+  // The new plan closes Plan settings.
+  await expect(page.getByRole("button", { name: "Plan settings" })).toHaveAttribute("aria-expanded", "false");
+  await openSettings(page);
   await expect(page.getByRole("list", { name: "Rules" })).toContainText(`E2E Planner One ${RUN} unavailable on 10 Mar 2030`);
   // Beta needs a trainer on the 10th; only Trainer Two may take it.
   const beta = page.getByRole("region", { name: "Proposed sessions" }).getByRole("row", { name: new RegExp(SHIPS[1]) }).first();
@@ -251,6 +317,7 @@ test("asks the AI for a plan from an instruction and shows what it applied", asy
 
   // Clear empties the form and the instruction but keeps the current plan.
   await page.reload();
+  await openSettings(page);
   await expect(page.getByLabel("Instruction for the AI (optional)")).toHaveValue("Trainer One is away on 10 March. Book their flights.");
   await page.getByRole("button", { name: "Clear settings" }).click();
   await expect(page.getByLabel("Instruction for the AI (optional)")).toHaveValue("");

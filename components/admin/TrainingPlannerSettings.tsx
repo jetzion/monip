@@ -48,6 +48,8 @@ export async function errorOf(response: Response, fallback: string) {
  * plan (replacing the current one): by hand, or from the instruction.
  */
 export function TrainingPlannerSettings({ initial, defaults, ships, ports, trainers, hasPlan, instruction: initialInstruction }: Props) {
+  // Open until a plan exists; a new plan remounts this form (its key), closing it again.
+  const [open, setOpen] = useState(!hasPlan);
   const router = useRouter();
   const [form, setForm] = useState(initial);
   const [instruction, setInstruction] = useState(initialInstruction);
@@ -102,165 +104,177 @@ export function TrainingPlannerSettings({ initial, defaults, ships, ports, train
   return (
     <section className="training-form" aria-labelledby="planner-settings-title">
       <div className="training-form__header">
-        <h2 id="planner-settings-title">Plan settings</h2>
+        <h2 id="planner-settings-title">
+          <button
+            type="button"
+            className="training-planner__toggle"
+            aria-expanded={open}
+            aria-controls="planner-settings-body"
+            onClick={() => setOpen(!open)}
+          >
+            Plan settings
+          </button>
+        </h2>
         <p className="training-form__check">Cruises starting between the two dates, up to about three months.</p>
       </div>
-      <div className="training-form__fields">
-        <div className="training-form__field">
-          <label htmlFor="planner-from">First cruise start date</label>
-          <DatePicker
-            overrides={{ id: "planner-from" }}
-            pickerAppearance="dayOnly"
-            displayFormat="d MMM yyyy"
-            value={form.from ? `${form.from}T12:00:00.000Z` : undefined}
-            onChange={(date) => set({ from: date ? date.toISOString().slice(0, 10) : "" })}
-          />
-        </div>
-        <div className="training-form__field">
-          <label htmlFor="planner-to">Last cruise start date</label>
-          <DatePicker
-            overrides={{ id: "planner-to" }}
-            pickerAppearance="dayOnly"
-            displayFormat="d MMM yyyy"
-            value={form.to ? `${form.to}T12:00:00.000Z` : undefined}
-            onChange={(date) => set({ to: date ? date.toISOString().slice(0, 10) : "" })}
-          />
-        </div>
-        <fieldset className="training-form__types">
-          <legend>Plan</legend>
-          {PRESETS.map((preset) => (
-            <label key={preset.value}>
-              <input
-                type="radio"
-                name="planner-preset"
-                value={preset.value}
-                checked={form.preset === preset.value}
-                onChange={() => set({ preset: preset.value as Preset })}
-              />
-              {preset.label}
-            </label>
-          ))}
-        </fieldset>
-        <div className="training-form__field">
-          <label htmlFor="planner-ships">Only these ships</label>
-          <ReactSelect
-            inputId="planner-ships"
-            isMulti
-            isClearable
-            placeholder="All ships"
-            options={shipOptions}
-            value={shipOptions.filter((option) => form.ships.includes(option.value))}
-            onChange={(option) => set({ ships: valuesOf(option) })}
-          />
-        </div>
-        <div className="training-form__field">
-          <label htmlFor="planner-ports">Only these ports</label>
-          <ReactSelect
-            inputId="planner-ports"
-            isMulti
-            isClearable
-            placeholder="All ports"
-            options={portOptions}
-            value={portOptions.filter((option) => form.ports.includes(option.value))}
-            onChange={(option) => set({ ports: valuesOf(option) })}
-          />
-        </div>
-        <div className="training-form__field">
-          <label htmlFor="planner-trainers">Only these trainers</label>
-          <ReactSelect
-            inputId="planner-trainers"
-            {...colorDotProps}
-            isMulti
-            isClearable
-            placeholder="All trainers"
-            options={trainers}
-            value={trainers.filter((option) => form.trainers.includes(Number(option.value)))}
-            onChange={(option) => set({ trainers: valuesOf(option).map(Number) })}
-          />
-        </div>
-        <div className="training-form__field">
-          <label htmlFor="planner-priority">Priority ships (planned first)</label>
-          <ReactSelect
-            inputId="planner-priority"
-            isMulti
-            isClearable
-            placeholder="None"
-            options={shipOptions}
-            value={shipOptions.filter((option) => form.priorityShips.includes(option.value))}
-            onChange={(option) => set({ priorityShips: valuesOf(option) })}
-          />
-        </div>
-        <div className="training-form__field">
-          <label htmlFor="planner-hours">Online session length</label>
-          <ReactSelect
-            inputId="planner-hours"
-            options={HOURS}
-            value={HOURS.find((option) => option.value === String(form.onlineHours))}
-            onChange={(option) => set({ onlineHours: Number(Array.isArray(option) ? 2 : (option?.value ?? 2)) as 2 | 4 | 8 })}
-          />
-        </div>
-        <div className="training-form__field">
-          <label htmlFor="planner-nights">Longest cruise (nights)</label>
-          <input
-            id="planner-nights"
-            className="training-form__time"
-            type="number"
-            min={0}
-            max={30}
-            value={form.maxOnboardingNights}
-            onChange={(event) => set({ maxOnboardingNights: Number(event.target.value) })}
-          />
-        </div>
-      </div>
-      {rules.length > 0 && (
-        <div className="training-planner__rules">
-          <h3 id="planner-rules-title">Rules</h3>
-          <ul aria-labelledby="planner-rules-title">
-            {rules.map((rule) => (
-              <li key={rule.key}>
-                {rule.text}{" "}
-                <button
-                  type="button"
-                  className="training-planner__edit-button"
-                  aria-label={`Remove rule: ${rule.text}`}
-                  onClick={() => set({ rules: removeRule(form.rules, rule.key) })}
-                >
-                  Remove
-                </button>
-              </li>
+      <div id="planner-settings-body" hidden={!open}>
+        <div className="training-form__fields">
+          <div className="training-form__field">
+            <label htmlFor="planner-from">First cruise start date</label>
+            <DatePicker
+              overrides={{ id: "planner-from" }}
+              pickerAppearance="dayOnly"
+              displayFormat="d MMM yyyy"
+              value={form.from ? `${form.from}T12:00:00.000Z` : undefined}
+              onChange={(date) => set({ from: date ? date.toISOString().slice(0, 10) : "" })}
+            />
+          </div>
+          <div className="training-form__field">
+            <label htmlFor="planner-to">Last cruise start date</label>
+            <DatePicker
+              overrides={{ id: "planner-to" }}
+              pickerAppearance="dayOnly"
+              displayFormat="d MMM yyyy"
+              value={form.to ? `${form.to}T12:00:00.000Z` : undefined}
+              onChange={(date) => set({ to: date ? date.toISOString().slice(0, 10) : "" })}
+            />
+          </div>
+          <fieldset className="training-form__types">
+            <legend>Plan</legend>
+            {PRESETS.map((preset) => (
+              <label key={preset.value}>
+                <input
+                  type="radio"
+                  name="planner-preset"
+                  value={preset.value}
+                  checked={form.preset === preset.value}
+                  onChange={() => set({ preset: preset.value as Preset })}
+                />
+                {preset.label}
+              </label>
             ))}
-          </ul>
+          </fieldset>
+          <div className="training-form__field">
+            <label htmlFor="planner-ships">Only these ships</label>
+            <ReactSelect
+              inputId="planner-ships"
+              isMulti
+              isClearable
+              placeholder="All ships"
+              options={shipOptions}
+              value={shipOptions.filter((option) => form.ships.includes(option.value))}
+              onChange={(option) => set({ ships: valuesOf(option) })}
+            />
+          </div>
+          <div className="training-form__field">
+            <label htmlFor="planner-ports">Only these ports</label>
+            <ReactSelect
+              inputId="planner-ports"
+              isMulti
+              isClearable
+              placeholder="All ports"
+              options={portOptions}
+              value={portOptions.filter((option) => form.ports.includes(option.value))}
+              onChange={(option) => set({ ports: valuesOf(option) })}
+            />
+          </div>
+          <div className="training-form__field">
+            <label htmlFor="planner-trainers">Only these trainers</label>
+            <ReactSelect
+              inputId="planner-trainers"
+              {...colorDotProps}
+              isMulti
+              isClearable
+              placeholder="All trainers"
+              options={trainers}
+              value={trainers.filter((option) => form.trainers.includes(Number(option.value)))}
+              onChange={(option) => set({ trainers: valuesOf(option).map(Number) })}
+            />
+          </div>
+          <div className="training-form__field">
+            <label htmlFor="planner-priority">Priority ships (planned first)</label>
+            <ReactSelect
+              inputId="planner-priority"
+              isMulti
+              isClearable
+              placeholder="None"
+              options={shipOptions}
+              value={shipOptions.filter((option) => form.priorityShips.includes(option.value))}
+              onChange={(option) => set({ priorityShips: valuesOf(option) })}
+            />
+          </div>
+          <div className="training-form__field">
+            <label htmlFor="planner-hours">Online session length</label>
+            <ReactSelect
+              inputId="planner-hours"
+              options={HOURS}
+              value={HOURS.find((option) => option.value === String(form.onlineHours))}
+              onChange={(option) => set({ onlineHours: Number(Array.isArray(option) ? 2 : (option?.value ?? 2)) as 2 | 4 | 8 })}
+            />
+          </div>
+          <div className="training-form__field">
+            <label htmlFor="planner-nights">Longest cruise (nights)</label>
+            <input
+              id="planner-nights"
+              className="training-form__time"
+              type="number"
+              min={0}
+              max={30}
+              value={form.maxOnboardingNights}
+              onChange={(event) => set({ maxOnboardingNights: Number(event.target.value) })}
+            />
+          </div>
         </div>
-      )}
-      <div className="training-planner__instruction">
-        <label htmlFor="planner-instruction">Instruction for the AI (optional)</label>
-        <textarea
-          id="planner-instruction"
-          rows={3}
-          maxLength={1000}
-          placeholder="For example: Nicola is away 20–27 December, no onboarding over Christmas, use Declan for the Miami ships."
-          value={instruction}
-          onChange={(event) => setInstruction(event.target.value)}
-        />
-      </div>
-      <div className="training-form__submit">
-        <Button type="button" buttonStyle="primary" disabled={Boolean(busy) || !instruction.trim()} onClick={askAi}>
-          Ask AI for a plan
-        </Button>
-        <Button type="button" buttonStyle="secondary" disabled={Boolean(busy)} onClick={recommend}>
-          {hasPlan ? "Suggest a new plan" : "Recommend"} with these settings
-        </Button>
-        <Button type="button" buttonStyle="secondary" disabled={Boolean(busy)} onClick={clear}>
-          Clear settings
-        </Button>
-        {busy && (
-          <p className="training-form__check" role="status">
-            {busy}
-          </p>
+        {rules.length > 0 && (
+          <div className="training-planner__rules">
+            <h3 id="planner-rules-title">Rules</h3>
+            <ul aria-labelledby="planner-rules-title">
+              {rules.map((rule) => (
+                <li key={rule.key}>
+                  {rule.text}{" "}
+                  <button
+                    type="button"
+                    className="training-planner__edit-button"
+                    aria-label={`Remove rule: ${rule.text}`}
+                    onClick={() => set({ rules: removeRule(form.rules, rule.key) })}
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
-        {hasPlan && (
-          <p className="training-form__check">Replaces the current plan. Sessions you already accepted stay in the schedule.</p>
-        )}
+        <div className="training-planner__instruction">
+          <label htmlFor="planner-instruction">Instruction for the AI (optional)</label>
+          <textarea
+            id="planner-instruction"
+            rows={3}
+            maxLength={1000}
+            placeholder="For example: Nicola is away 20–27 December, no onboarding over Christmas, use Declan for the Miami ships."
+            value={instruction}
+            onChange={(event) => setInstruction(event.target.value)}
+          />
+        </div>
+        <div className="training-form__submit">
+          <Button type="button" buttonStyle="primary" disabled={Boolean(busy) || !instruction.trim()} onClick={askAi}>
+            Ask AI for a plan
+          </Button>
+          <Button type="button" buttonStyle="secondary" disabled={Boolean(busy)} onClick={recommend}>
+            {hasPlan ? "Suggest a new plan" : "Recommend"} with these settings
+          </Button>
+          <Button type="button" buttonStyle="secondary" disabled={Boolean(busy)} onClick={clear}>
+            Clear settings
+          </Button>
+          {busy && (
+            <p className="training-form__check" role="status">
+              {busy}
+            </p>
+          )}
+          {hasPlan && (
+            <p className="training-form__check">Replaces the current plan. Sessions you already accepted stay in the schedule.</p>
+          )}
+        </div>
       </div>
       {error && (
         <div className="training-form__error" role="alert">

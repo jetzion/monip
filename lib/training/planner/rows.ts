@@ -1,3 +1,4 @@
+import { sessionDays } from "../calendar";
 import { describeSession, type TrainingType } from "../schedule";
 import type { ItemStatus, StoredPlan } from "./stored";
 import { PRESETS, type Slot } from "./types";
@@ -19,9 +20,23 @@ export type ProposalRow = {
   cost: string;
   reason: string;
   status: ItemStatus | null;
+  /** First and last day of the session in its port's time zone, "YYYY-MM-DD". */
+  first: string;
+  last: string;
 };
 
-export type MoveRow = { index: number; ship: string; from: string; to: string; reason: string; status: ItemStatus | null };
+export type MoveRow = {
+  index: number;
+  ship: string;
+  from: string;
+  to: string;
+  reason: string;
+  status: ItemStatus | null;
+  /** The trainer and days of the session after the move. */
+  trainerId: number;
+  first: string;
+  last: string;
+};
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const day = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(Date.parse(value));
@@ -55,6 +70,7 @@ export function planRows(stored: StoredPlan, trainerNames: Map<number, string>) 
     cost: costText(proposal),
     reason: proposal.reason,
     status: stored.proposalStatus[index] ?? null,
+    ...sessionDays(proposal),
   }));
 
   const moves: MoveRow[] = byStart(plan.moves.map((move) => ({ ...move, startsAt: move.to.startsAt }))).map(({ item: move, index }) => ({
@@ -64,6 +80,8 @@ export function planRows(stored: StoredPlan, trainerNames: Map<number, string>) 
     to: `${when(move.to)}, ${name(move.to.trainerId)}`,
     reason: move.reason,
     status: stored.moveStatus[index] ?? null,
+    trainerId: move.to.trainerId,
+    ...sessionDays(move.to),
   }));
 
   const { summary } = plan;
@@ -76,7 +94,7 @@ export function planRows(stored: StoredPlan, trainerNames: Map<number, string>) 
     ...(plan.moves.length ? [`${plural(plan.moves.length, "move")} of existing sessions suggested.`] : []),
   ];
   // Each trainer's training days per month against their limit (null: no limit).
-  const load = summary.load.map((entry) => ({ name: entry.name, month: month(entry.month), days: entry.days, limit: entry.limit }));
+  const load = summary.load.map((entry) => ({ trainerId: entry.trainerId, name: entry.name, month: month(entry.month), days: entry.days, limit: entry.limit }));
 
   const preset = PRESETS.find((option) => option.value === settings.preset)?.label ?? settings.preset;
   const title = `${preset} plan for cruises starting ${day(settings.from)} – ${day(settings.to)}`;

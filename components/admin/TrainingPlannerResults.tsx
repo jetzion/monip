@@ -2,12 +2,15 @@
 
 import { Button, ReactSelect } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { type CSSProperties, Fragment, useEffect, useState } from "react";
 
+import type { CalendarMark } from "@/lib/training/planner/mini-calendar";
 import type { MoveRow, ProposalRow } from "@/lib/training/planner/rows";
 import type { ItemStatus } from "@/lib/training/planner/stored";
+import type { TrainerOption } from "@/lib/training/trainer-options";
 
 import { colorDotProps } from "./ColorDotLabel";
+import { TrainingPlannerCalendars } from "./TrainingPlannerCalendars";
 import { type Option, TrainingPlannerEdit } from "./TrainingPlannerEdit";
 import { errorOf } from "./TrainingPlannerSettings";
 
@@ -16,7 +19,12 @@ type Props = {
   moves: MoveRow[];
   /** Each planned ship's cruises in the plan's dates, for editing. */
   cruises: Record<string, Option[]>;
-  trainers: Option[];
+  trainers: TrainerOption[];
+  /** Months of the plan, its first and last day, and sessions already scheduled then. */
+  months: string[];
+  from: string;
+  to: string;
+  scheduled: CalendarMark[];
 };
 
 function Status({ status }: { status: ItemStatus | null }) {
@@ -37,7 +45,7 @@ const toggle = (set: Set<number>, index: number) => {
  * Proposed sessions and moves with tick boxes; Accept selected saves the ticked ones.
  * The Trainer dropdown shows one trainer's proposed sessions; ticks on hidden rows are kept.
  */
-export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: Props) {
+export function TrainingPlannerResults({ proposals, moves, cruises, trainers, months, from, to, scheduled }: Props) {
   const router = useRouter();
   const open = (rows: { index: number; status: ItemStatus | null }[]) =>
     rows.filter((row) => row.status?.status !== "accepted").map((row) => row.index);
@@ -54,6 +62,55 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
   const shown = trainerFilter ? proposals.filter((row) => String(row.values.trainer) === trainerFilter) : proposals;
   const count = pickedProposals.size + pickedMoves.size;
   const openMoves = open(moves);
+  const hidden = [...pickedProposals].filter((index) => !shown.some((row) => row.index === index)).length;
+  const [shownRow, setShownRow] = useState<{ key: string } | null>(null);
+
+  const colorOf = (trainerId: number) => trainers.find((option) => option.value === String(trainerId))?.color ?? "var(--theme-elevation-400)";
+  const marks: CalendarMark[] = [
+    ...proposals
+      .filter((row) => row.status?.status !== "accepted")
+      .map((row): CalendarMark => ({
+        key: `p${row.index}`,
+        first: row.first,
+        last: row.last,
+        color: colorOf(row.values.trainer),
+        label: `${row.when} · ${row.trainer} · ${row.ship}`,
+        kind: pickedProposals.has(row.index) ? "selected" : "proposed",
+      })),
+    ...moves
+      .filter((row) => row.status?.status !== "accepted")
+      .map((row): CalendarMark => ({
+        key: `m${row.index}`,
+        first: row.first,
+        last: row.last,
+        color: colorOf(row.trainerId),
+        label: `Move of ${row.ship} to ${row.to}`,
+        kind: pickedMoves.has(row.index) ? "selected" : "proposed",
+      })),
+    ...scheduled,
+  ];
+  // Every trainer with a line on the calendars, so each colour can be matched to a name.
+  const plannedTrainers = new Set([
+    ...proposals.filter((row) => row.status?.status !== "accepted").map((row) => row.values.trainer),
+    ...moves.filter((row) => row.status?.status !== "accepted").map((row) => row.trainerId),
+  ]);
+  const legend = trainers
+    .filter((option) => plannedTrainers.has(Number(option.value)))
+    .map((option) => ({ name: option.label, color: option.color }));
+
+  /** Shows a calendar line's row: clears a filter that hides it, then scrolls to it. */
+  const showRow = (key: string) => {
+    const row = proposals.find((proposal) => `p${proposal.index}` === key);
+    if (row && trainerFilter && String(row.values.trainer) !== trainerFilter) setTrainerFilter("");
+    setShownRow({ key });
+  };
+
+  useEffect(() => {
+    if (!shownRow) return;
+    const row = document.getElementById(`planner-row-${shownRow.key}`);
+    row?.scrollIntoView({ behavior: "smooth", block: "center" });
+    row?.querySelector("input")?.focus({ preventScroll: true });
+  }, [shownRow]);
 
   const accept = async () => {
     setBusy(true);
@@ -91,6 +148,8 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
 
   return (
     <>
+      <TrainingPlannerCalendars months={months} from={from} to={to} marks={marks} legend={legend} onShow={showRow} />
+
       {moves.length > 0 && (
         <section aria-labelledby="planner-moves-title">
           <h3 id="planner-moves-title">Moves of existing sessions</h3>
@@ -115,7 +174,12 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
               </thead>
               <tbody>
                 {moves.map((row) => (
-                  <tr key={row.index}>
+                  <tr
+                    key={row.index}
+                    id={`planner-row-m${row.index}`}
+                    className={pickedMoves.has(row.index) ? "is-selected" : undefined}
+                    style={{ "--row-color": colorOf(row.trainerId) } as CSSProperties}
+                  >
                     <td>
                       <input
                         type="checkbox"
@@ -169,6 +233,14 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
         {moves.length > 0 && (
           <p className="training-form__check">Ticked moves are applied first, then ticked sessions are added. Each is checked for conflicts again.</p>
         )}
+        {hidden > 0 && (
+          <p className="training-form__check">
+            {hidden} ticked {hidden === 1 ? "session is" : "sessions are"} hidden by the trainer filter.{" "}
+            <button type="button" className="training-planner__link-button" onClick={() => setTrainerFilter("")}>
+              Show all trainers
+            </button>
+          </p>
+        )}
         {error && (
           <div className="training-form__error" role="alert">
             <p>{error}</p>
@@ -215,7 +287,13 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers }: 
               <tbody>
                 {shown.map((row) => (
                   <Fragment key={row.index}>
-                  <tr>
+                  <tr
+                    id={`planner-row-p${row.index}`}
+                    className={[pickedProposals.has(row.index) && "is-selected", row.status?.status === "accepted" && "is-accepted"]
+                      .filter(Boolean)
+                      .join(" ") || undefined}
+                    style={{ "--row-color": colorOf(row.values.trainer) } as CSSProperties}
+                  >
                     <td>
                       <input
                         type="checkbox"

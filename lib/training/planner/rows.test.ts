@@ -67,6 +67,8 @@ describe("planRows", () => {
         cost: "$1,200",
         reason: "Departure day in Barcelona, Spain, Anna Rossi travels from Miami, Florida; not trained before.",
         status: { status: "failed", message: "Clash" },
+        first: "2026-12-05",
+        last: "2026-12-05",
       },
     ]);
   });
@@ -78,7 +80,7 @@ describe("planRows", () => {
       "1 trip and 1 hotel night away from home base.",
       "Estimated cost: $1,200.",
     ]);
-    expect(rows.load).toEqual([{ name: "Anna Rossi", month: "December 2026", days: 1, limit: 10 }]);
+    expect(rows.load).toEqual([{ trainerId: 3, name: "Anna Rossi", month: "December 2026", days: 1, limit: 10 }]);
   });
 });
 
