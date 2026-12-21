@@ -60,8 +60,8 @@ export default buildConfig({
       beforeNavLinks: ["/components/admin/DashboardNavLink#DashboardNavLink"],
       // Welcome, counts, and shortcuts above the dashboard cards.
       beforeDashboard: ["/components/admin/DashboardOverview#DashboardOverview"],
-      // An eye button in the login page's Password field to show the password.
-      afterLogin: ["/components/admin/PasswordReveal#PasswordReveal"],
+      // Eye buttons in every password field (login, Change Password, new user, reset) to show it.
+      providers: ["/components/admin/PasswordReveal#PasswordReveal"],
       graphics: {
         Logo: "/components/admin/AdminLogo#AdminLogo",
         Icon: "/components/admin/AdminIcon#AdminIcon",

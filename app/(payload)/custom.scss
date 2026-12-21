@@ -23,11 +23,12 @@ html[data-theme="dark"] {
   --monip-accent-text: #9fb0ec;
 }
 
-// Login: the eye button inside the Password field.
-.login__form .field-type.password .field-type__wrap > div:has(.password-reveal) {
+// The eye button inside password fields (login, Change Password, new user, reset):
+// on whatever element directly holds the input and the button.
+:has(> .password-reveal) {
   position: relative;
 
-  input {
+  > input {
     padding-right: 44px;
   }
 }
