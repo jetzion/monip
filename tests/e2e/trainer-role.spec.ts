@@ -285,3 +285,35 @@ test("only admins and trainers can look up travel prices", async ({ request, pla
   const missing = await request.post("/api/training-sessions/estimate", { headers: trainer, data: { port: "Miami, Florida" } });
   expect([400, 503]).toContain(missing.status());
 });
+
+test("a port's time zone is picked from the searchable list; trainers see it locked", async ({ browser, request }) => {
+  const port = `E2E Role Port ${RUN}`;
+  const adminPage = await browser.newPage();
+  let id: number | undefined;
+  try {
+    await login(adminPage, ADMIN);
+    await adminPage.goto("/admin/collections/port-time-zones/create");
+    await adminPage.getByRole("textbox", { name: /^Start port/ }).fill(port);
+    await adminPage.getByRole("combobox", { name: /^Time zone/ }).fill("Galveston");
+    await adminPage.getByRole("option", { name: /America\/Chicago/ }).click();
+    await adminPage.getByRole("button", { name: "Save" }).click();
+    await expect(adminPage.getByText("successfully")).toBeVisible();
+    const saved = (await (await request.get(`/api/port-time-zones?where[port][equals]=${encodeURIComponent(port)}`, { headers: admin })).json()) as {
+      docs: { id: number; timeZone: string }[];
+    };
+    id = saved.docs[0].id;
+    expect(saved.docs[0].timeZone).toBe("America/Chicago");
+
+    const trainerPage = await browser.newPage();
+    await login(trainerPage, TRAINER);
+    await trainerPage.goto(`/admin/collections/port-time-zones/${id}`);
+    await expect(trainerPage.locator(".time-zone-field")).toContainText("America/Chicago");
+    // Locked: Payload's select renders no input to type in when disabled.
+    await expect(trainerPage.locator(".time-zone-field .rs--is-disabled")).toBeVisible();
+    await expect(trainerPage.getByRole("combobox", { name: /^Time zone/ })).toHaveCount(0);
+    await trainerPage.close();
+  } finally {
+    if (id) await request.delete(`/api/port-time-zones/${id}`, { headers: admin });
+    await adminPage.close();
+  }
+});

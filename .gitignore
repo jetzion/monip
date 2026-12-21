@@ -40,3 +40,6 @@ pnpm-debug.log*
 # Playwright
 /blob-report/
 /playwright/.cache/
+
+# Payload local profile photo uploads
+/profile-photos/

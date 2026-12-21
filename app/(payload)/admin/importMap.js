@@ -44,6 +44,7 @@ import { TrainerNameCell as TrainerNameCell_157a20f05e6ce6904c8bfe1095811d8c } f
 import { ColorSwatchField as ColorSwatchField_b1729b77a0545eb17f425269dc8d0f03 } from '../../../components/admin/ColorSwatchField'
 import { DayLimitCell as DayLimitCell_e503686402ee9b4f3c68bc959cb2a53c } from '../../../components/admin/DayLimitCell'
 import { TimeZoneCell as TimeZoneCell_2cc30d12fe747966f39f67be801387c5 } from '../../../components/admin/TimeZoneCell'
+import { TimeZoneField as TimeZoneField_5046baf4a3e2373e016c89ecb0fda7fe } from '../../../components/admin/TimeZoneField'
 import { RateCell as RateCell_f6f87838229c7ffd73599936a0b803d2 } from '../../../components/admin/RateCell'
 import { ColorPicker as ColorPicker_ac8d8918ba8653d4240c4de6aececaba } from '../../../components/admin/ColorPicker'
 import { DollarPrefix as DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb } from '../../../components/admin/DollarPrefix'
@@ -108,6 +109,7 @@ export const importMap = {
   "/components/admin/ColorSwatchField#ColorSwatchField": ColorSwatchField_b1729b77a0545eb17f425269dc8d0f03,
   "/components/admin/DayLimitCell#DayLimitCell": DayLimitCell_e503686402ee9b4f3c68bc959cb2a53c,
   "/components/admin/TimeZoneCell#TimeZoneCell": TimeZoneCell_2cc30d12fe747966f39f67be801387c5,
+  "/components/admin/TimeZoneField#TimeZoneField": TimeZoneField_5046baf4a3e2373e016c89ecb0fda7fe,
   "/components/admin/RateCell#RateCell": RateCell_f6f87838229c7ffd73599936a0b803d2,
   "/components/admin/ColorPicker#ColorPicker": ColorPicker_ac8d8918ba8653d4240c4de6aececaba,
   "/components/admin/DollarPrefix#DollarPrefix": DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb,

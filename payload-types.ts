@@ -81,6 +81,7 @@ export interface Config {
     trainers: Trainer;
     'port-time-zones': PortTimeZone;
     users: User;
+    'profile-photos': ProfilePhoto;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -102,6 +103,7 @@ export interface Config {
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     'port-time-zones': PortTimeZonesSelect<false> | PortTimeZonesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    'profile-photos': ProfilePhotosSelect<false> | ProfilePhotosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -789,7 +791,7 @@ export interface PortTimeZone {
    */
   port: string;
   /**
-   * For example "America/New_York". Search "IANA time zone" plus the city.
+   * The port's local time zone. Type the port or a nearby city to find it.
    */
   timeZone: string;
   /**
@@ -816,9 +818,41 @@ export interface User {
   firstName?: string | null;
   lastName?: string | null;
   /**
+   * Job title, for example Training Manager.
+   */
+  title?: string | null;
+  /**
    * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools.
    */
   role: 'admin' | 'editor' | 'trainer';
+  /**
+   * Work phone, for example +1 305 555 0100. Seen only by admins and this user.
+   */
+  phone?: string | null;
+  /**
+   * The MONIP office this person works from.
+   */
+  office?: (number | null) | Office;
+  /**
+   * Your own time zone. Type a city to find it. Training session details then also show the time in it.
+   */
+  timeZone?: string | null;
+  /**
+   * Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square.
+   */
+  photo?: (number | null) | ProfilePhoto;
+  /**
+   * Turn off to stop this person signing in; they are signed out everywhere. The account and its history stay.
+   */
+  active?: boolean | null;
+  /**
+   * This person's record under Trainers.
+   */
+  trainer?: (number | null) | Trainer;
+  /**
+   * Private: only admins see these notes.
+   */
+  adminNotes?: string | null;
   name?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -839,6 +873,30 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-photos".
+ */
+export interface ProfilePhoto {
+  id: number;
+  /**
+   * Who uploaded the photo.
+   */
+  owner?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -919,6 +977,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'profile-photos';
+        value: number | ProfilePhoto;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1286,7 +1348,15 @@ export interface PortTimeZonesSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
+  title?: T;
   role?: T;
+  phone?: T;
+  office?: T;
+  timeZone?: T;
+  photo?: T;
+  active?: T;
+  trainer?: T;
+  adminNotes?: T;
   name?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1305,6 +1375,26 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-photos_select".
+ */
+export interface ProfilePhotosSelect<T extends boolean = true> {
+  owner?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

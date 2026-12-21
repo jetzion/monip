@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describeSession, sessionTimes, type CruiseTimes } from "./schedule";
+import { describeSession, sessionRange, sessionTimes, type CruiseTimes } from "./schedule";
 
 const cruise: CruiseTimes = {
   startDate: "2026-07-04T12:00:00.000Z",
@@ -88,5 +88,13 @@ describe("describeSession", () => {
     expect(
       describeSession({ type: "onboarding", startsAt: "2026-07-04T04:00:00.000Z", endsAt: "2026-07-12T04:00:00.000Z", timeZone: NY }),
     ).toBe("Onboarding training, 4 Jul 2026 – 11 Jul 2026 (America/New_York)");
+  });
+});
+
+describe("sessionRange", () => {
+  it("shows the same session in another time zone", () => {
+    const session = { type: "online" as const, startsAt: "2026-07-01T13:00:00.000Z", endsAt: "2026-07-01T17:00:00.000Z" };
+    expect(sessionRange(session, NY)).toBe("1 Jul 2026, 09:00 – 13:00");
+    expect(sessionRange(session, "Europe/London")).toBe("1 Jul 2026, 14:00 – 18:00");
   });
 });

@@ -2299,6 +2299,15 @@ button.training-mini__line {
 }
 
 // The user's initials in a circle of their own colour (lib/admin/initials.ts).
+// The profile photo, the same size and shape as the initials circle.
+.account-menu__photo {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .account-menu__initials {
   display: inline-flex;
   align-items: center;
@@ -2794,4 +2803,15 @@ html[data-theme="dark"] .dashboard-overview__banner {
     color: var(--theme-text);
     font-weight: 700;
   }
+}
+
+// User page (and Account): First name, Last name, Title, and Role above Email and password.
+// Payload always renders the auth block first; the page is a column, so the fields move up.
+.collection-edit--users .document-fields__edit {
+  display: flex;
+  flex-direction: column;
+}
+
+.collection-edit--users .document-fields__fields {
+  order: -1;
 }

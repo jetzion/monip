@@ -245,6 +245,7 @@ export async function TrainingListView({ payload, user, searchParams, collection
               travel={selectedTravel(selected)}
               editHref={`${payload.config.routes.admin}/collections/training-sessions/${selected.id}`}
               closeHref={closeHref}
+              ownTimeZone={user.timeZone ?? null}
             />
           )}
           <TrainingCalendar month={month} today={today} days={days} sessions={sessions} params={params} />

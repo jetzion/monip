@@ -60,7 +60,10 @@ export const PortTimeZones: CollectionConfig = {
           required: true,
           validate: validTimeZone,
           access: { update: isAdminField },
-          admin: { description: 'For example "America/New_York". Search "IANA time zone" plus the city.', components: { Cell: "/components/admin/TimeZoneCell#TimeZoneCell" } },
+          admin: {
+            description: "The port's local time zone. Type the port or a nearby city to find it.",
+            components: { Field: "/components/admin/TimeZoneField#TimeZoneField", Cell: "/components/admin/TimeZoneCell#TimeZoneCell" },
+          },
         },
       ],
     },

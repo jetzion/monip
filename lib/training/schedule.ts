@@ -112,8 +112,13 @@ export const isFieldError = (value: SessionTimes | FieldError): value is FieldEr
 
 /** "Online training, 27 Oct 2026 09:00 – 13:00 (America/New_York)" style text. */
 export function describeSession(session: { type: TrainingType; startsAt: string; endsAt: string; timeZone: string }) {
-  const { type, timeZone } = session;
-  const label = TRAINING_TYPES.find((option) => option.value === type)?.label ?? type;
+  const label = TRAINING_TYPES.find((option) => option.value === session.type)?.label ?? session.type;
+  return `${label}, ${sessionRange(session, session.timeZone)} (${session.timeZone})`;
+}
+
+/** The session's dates and times as seen in a time zone, for example "5 Dec 2026, 06:00 – 16:30". */
+export function sessionRange(session: { type: TrainingType; startsAt: string; endsAt: string }, timeZone: string) {
+  const { type } = session;
   const day = { day: "numeric", month: "short", year: "numeric" } as const;
   const time = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
   const format = (instant: number, options: Intl.DateTimeFormatOptions) =>
@@ -121,9 +126,7 @@ export function describeSession(session: { type: TrainingType; startsAt: string;
   const start = Date.parse(session.startsAt);
   const end = Date.parse(session.endsAt);
   // Onboarding ends at midnight after its last day.
-  const range =
-    type === "onboarding"
-      ? `${format(start, day)} – ${format(end - 1, day)}`
-      : `${format(start, { ...day, ...time })} – ${format(end, time)}`;
-  return `${label}, ${range} (${timeZone})`;
+  return type === "onboarding"
+    ? `${format(start, day)} – ${format(end - 1, day)}`
+    : `${format(start, { ...day, ...time })} – ${format(end, time)}`;
 }
