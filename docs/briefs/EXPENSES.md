@@ -301,18 +301,17 @@ Receipts show names, addresses, and partial card numbers, so they are
 
 - Stored outside the public Media library, in their own upload collection.
 - Served only through a signed-in, access-checked route: the submitter of
-  the report and admins.
-- **Private Blob store** (approved 2026-12-21): Payload was upgraded to
-  3.97.0 on 2026-12-22, but its Vercel Blob adapter still supports only
-  public stores. The Vercel Blob SDK does support private files.
-  **Proposed:** a small adapter of our own, on Payload's
-  `@payloadcms/plugin-cloud-storage`, writes receipts to a separate private
-  store and reads them back only through the access-checked route. Profile
-  photos can move to it too.
+  the report, admins, and supervisors for trainers' and employees' receipts.
+- **Private Blob store** (approved 2026-12-21; built 2026-12-22): Payload's
+  own Vercel Blob adapter supports only public stores, so receipts use a small
+  adapter of ours (`lib/receipts/private-blob.ts`) and a separate private
+  store, `monip-receipts`, connected to Production only. Profile photos can
+  move to it later.
 - Phone photos are often larger than the 4.5 MB request limit of Vercel
   Functions: **Proposed:** the browser shrinks images before upload (keeping
   them legible), and PDFs above the limit upload directly to Blob.
-- HEIC photos (iPhone) are converted to JPEG on upload.
+- HEIC photos (iPhone): the upload accepts JPEG, PNG, WebP, and PDF only, so
+  iPhones convert HEIC themselves. HEIC files sent from a computer are refused.
 - No bank account, card numbers, or government IDs are entered in the site.
 - Expense data is not sent to OpenRouter, Firecrawl, or any outside service
   (**Proposed:** receipt reading by AI is out of scope; see Later).
@@ -419,9 +418,8 @@ and each report's status to its claimant.
    and airfare always), 30 days.
 6. ~~Company cards~~ Not everyone has one (2026-12-21). **Proposed:**
    company-card lines are recorded but not reimbursed.
-7. Private storage: approved 2026-12-21, but the upgraded adapter does not
-   support it (found 2026-12-22); our own small adapter is proposed, see
-   section 7.
+7. ~~Private storage~~ Approved 2026-12-21; built with our own adapter
+   2026-12-22 (section 7).
 8. ~~Mileage~~ Decided 2026-12-21: IRS standard mileage rate.
 9. ~~Retention~~ Decided 2026-12-21: 7 years after payment.
 10. ~~Exports~~ Recommended tax categories in section 10 (2026-12-21), for

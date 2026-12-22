@@ -48,6 +48,7 @@ import * as migration_20261218_125222_trainer_color from './20261218_125222_trai
 import * as migration_20261221_173410_users_profile from './20261221_173410_users_profile';
 import * as migration_20261221_222358_roles_employee_supervisor from './20261221_222358_roles_employee_supervisor';
 import * as migration_20261221_223317_training_plans_per_user from './20261221_223317_training_plans_per_user';
+import * as migration_20261222_163108_receipts from './20261222_163108_receipts';
 
 export const migrations = [
   {
@@ -298,6 +299,11 @@ export const migrations = [
   {
     up: migration_20261221_223317_training_plans_per_user.up,
     down: migration_20261221_223317_training_plans_per_user.down,
-    name: '20261221_223317_training_plans_per_user'
+    name: '20261221_223317_training_plans_per_user',
+  },
+  {
+    up: migration_20261222_163108_receipts.up,
+    down: migration_20261222_163108_receipts.down,
+    name: '20261222_163108_receipts'
   },
 ];

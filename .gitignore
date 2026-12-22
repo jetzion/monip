@@ -43,3 +43,6 @@ pnpm-debug.log*
 
 # Payload local profile photo uploads
 /profile-photos/
+
+# Payload local expense receipt uploads (private)
+/receipts/
