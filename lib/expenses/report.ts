@@ -30,11 +30,16 @@ export function nextReportNumber(year: number, latest: string | null | undefined
   return `EXP-${year}-${String(last + 1).padStart(4, "0")}`;
 }
 
+const isWholeCents = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+
+/** An item's amount may be 0 (free) or negative (a discount). */
+export const itemAmountError = (value: number | null | undefined): string | true =>
+  value === null || value === undefined || isWholeCents(value) ? true : "Enter an amount with at most 2 decimals.";
+
 /** Amounts are above 0, in whole cents. */
 export function amountError(value: number | null | undefined): string | true {
   if (value === null || value === undefined) return true;
-  const cents = value * 100;
-  return value > 0 && Math.abs(cents - Math.round(cents)) < 1e-6 ? true : "Enter an amount above 0, with at most 2 decimals.";
+  return value > 0 && isWholeCents(value) ? true : "Enter an amount above 0, with at most 2 decimals.";
 }
 
 export const monthError = (value: string | null | undefined): string | true =>

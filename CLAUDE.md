@@ -293,8 +293,10 @@ If credentials, content, access, or a business decision is missing:
     never hard-code product, category, or story slugs.
 -   OpenRouter is called only on the server (`lib/chat/openrouter.ts`):
     the chat (`app/api/chat`), the chat invitation pick, AI product
-    descriptions, and the training planner (`interpret` and `summarize`
-    endpoints, `lib/training/planner/ai.ts`); tests mock it. The model
+    descriptions, receipt reading (`lib/receipts/read.ts`; only
+    `OPENROUTER_MODEL`, never the free models), and the training planner
+    (`interpret` and `summarize` endpoints, `lib/training/planner/ai.ts`);
+    unit tests mock it, and e2e runs use `tests/e2e/fake-openrouter.mjs`. The model
     reasons before it writes and `max_tokens` covers both, so a small
     limit returns no text (the planner summary needs about 700). Never log
     or expose `OPENROUTER_API_KEY`.
@@ -306,7 +308,7 @@ If credentials, content, access, or a business decision is missing:
     `e2e-<name>-admin@example.com` (the Training Schedule spec uses
     `training`, the training report spec `report`, the chat invitation spec
     `invite`, the training preferences spec `prefs`, the trainer role spec
-    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`, the roles spec `roles`, the receipts spec `receipts`, the expense reports spec `expenses`, the expense approval spec `approvals`, the expense screens spec `screens`). The script also makes `e2e-<name>-trainer@example.com`, `-supervisor`, and `-employee`. Deleting them leaves
+    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`, the roles spec `roles`, the receipts spec `receipts`, the expense reports spec `expenses`, the expense approval spec `approvals`, the expense screens spec `screens`, the receipt scan spec `scan`). The script also makes `e2e-<name>-trainer@example.com`, `-supervisor`, and `-employee`. Deleting them leaves
     their `payload_preferences` rows; remove rows no longer linked to an
     existing user.
 -   In development, `payload run` scripts sync the schema before running,

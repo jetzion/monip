@@ -37,6 +37,9 @@ export const CURRENCIES = [
   "ILS", "INR", "ISK", "JMD", "JPY", "KRW", "MXN", "NOK", "NZD", "PLN", "SEK", "SGD", "THB", "TRY", "ZAR",
 ] as const;
 
+/** For file fields: iPhones convert HEIC photos to JPEG when only these are accepted. */
+export const RECEIPT_TYPES = "image/jpeg,image/png,image/webp,application/pdf";
+
 export const PAID_WITH = [
   { label: "Personal card", value: "personalCard" },
   { label: "Personal cash", value: "personalCash" },

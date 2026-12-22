@@ -1,10 +1,16 @@
-/** OpenAI-compatible message; content may mix text and images. */
+export type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } }
+  | { type: "file"; file: { filename: string; file_data: string } };
+
+/** OpenAI-compatible message; content may mix text, images, and PDFs. */
 export type ModelMessage = {
   role: "user" | "assistant";
-  content: string | ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[];
+  content: string | ContentPart[];
 };
 
-const ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
+/** OPENROUTER_BASE_URL is set only by the e2e tests, to a stand-in. */
+const endpoint = () => `${process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1"}/chat/completions`;
 const TIMEOUT_MS = 30_000;
 /** Default cap on reply length (and cost) per request. */
 const MAX_REPLY_TOKENS = 600;
@@ -21,14 +27,19 @@ type Options = {
   /** OpenRouter model ids tried in order (at most 3); defaults to OPENROUTER_MODEL. */
   models?: string[];
   timeoutMs?: number;
+  /** Makes the reply JSON of this shape. */
+  schema?: { name: string; schema: object };
 };
+
+const hasFile = (messages: ModelMessage[]) =>
+  messages.some(({ content }) => typeof content !== "string" && content.some((part) => part.type === "file"));
 
 /**
  * Sends the conversation to OpenRouter (OpenAI-compatible Chat Completions).
  * Server-only: reads OPENROUTER_API_KEY and OPENROUTER_MODEL. Failures are
  * reduced to a reason code so no upstream detail reaches the browser.
  */
-export async function completeChat({ system, messages, siteUrl, maxTokens = MAX_REPLY_TOKENS, models, timeoutMs = TIMEOUT_MS }: Options): Promise<ChatCompletion> {
+export async function completeChat({ system, messages, siteUrl, maxTokens = MAX_REPLY_TOKENS, models, timeoutMs = TIMEOUT_MS, schema }: Options): Promise<ChatCompletion> {
   const apiKey = process.env.OPENROUTER_API_KEY;
   const envModel = process.env.OPENROUTER_MODEL;
   const ids = models ?? (envModel ? [envModel] : []);
@@ -36,7 +47,7 @@ export async function completeChat({ system, messages, siteUrl, maxTokens = MAX_
 
   let response: Response;
   try {
-    response = await fetch(ENDPOINT, {
+    response = await fetch(endpoint(), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -49,7 +60,10 @@ export async function completeChat({ system, messages, siteUrl, maxTokens = MAX_
         messages: [{ role: "system", content: system }, ...messages],
         max_tokens: maxTokens,
         // Route only to providers that do not store or train on prompts.
-        provider: { data_collection: "deny" },
+        provider: { data_collection: "deny", ...(schema ? { require_parameters: true } : {}) },
+        ...(schema ? { response_format: { type: "json_schema", json_schema: { ...schema, strict: true } } } : {}),
+        // PDFs go to the model itself, not to a separate text-recognition company.
+        ...(hasFile(messages) ? { plugins: [{ id: "file-parser", pdf: { engine: "native" } }] } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     });

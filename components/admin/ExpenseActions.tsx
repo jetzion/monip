@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { actOnReport, deleteReport, messageOf } from "@/lib/expenses/client";
-import { dollars } from "@/lib/expenses/view";
+import { dollars, statusLabel } from "@/lib/expenses/view";
 import type { ReportAction } from "@/lib/expenses/workflow";
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
   /** The actions this person can take now (lib/expenses/workflow.ts). */
   actions: ReportAction[];
   canDelete: boolean;
+  status: string;
   /** The expenses, for approving less than claimed. */
   lines: { id: string; label: string; claimed: number }[];
   reimbursable: number;
@@ -27,7 +28,7 @@ const CONFIRM: Partial<Record<ReportAction, string>> = {
 const today = () => new Date().toLocaleDateString("en-CA");
 
 /** The buttons that move a report on: submit or withdraw, review, reopen, and payment. */
-export function ExpenseActions({ reportId, actions, canDelete, lines, reimbursable, reportsPath }: Props) {
+export function ExpenseActions({ reportId, actions, canDelete, status, lines, reimbursable, reportsPath }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +55,8 @@ export function ExpenseActions({ reportId, actions, canDelete, lines, reimbursab
     void run(() => actOnReport(reportId, action, data), () => router.refresh());
   };
   const remove = () => {
-    if (!window.confirm("Delete this report and its receipts? This cannot be undone.")) return;
+    const what = status === "draft" ? "this report" : `this ${statusLabel(status).toLowerCase()} report, its history,`;
+    if (!window.confirm(`Delete ${what} and its receipts for good? This cannot be undone.`)) return;
     void run(() => deleteReport(reportId), () => router.push(reportsPath));
   };
   const reduced = () =>

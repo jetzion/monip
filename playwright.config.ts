@@ -2,6 +2,8 @@
 import { defineConfig } from "@playwright/test";
 
 const PORT = 3100;
+/** A stand-in for OpenRouter: no test calls the real AI. */
+const AI_PORT = 3199;
 
 // Both save the one Home record; side by side, one can write back the other's old values.
 const HOME_SPECS = /(hero-background|home-process)\.spec\.ts/;
@@ -24,10 +26,14 @@ export default defineConfig({
     { name: "home", testMatch: HOME_SPECS, workers: 1 },
     { name: "preferences", testMatch: /training-preferences\.spec\.ts/ },
   ],
-  webServer: {
-    command: `pnpm build && pnpm start --port ${PORT}`,
-    url: `http://localhost:${PORT}/products`,
-    reuseExistingServer: false,
-    timeout: 300_000,
-  },
+  webServer: [
+    { command: `node tests/e2e/fake-openrouter.mjs ${AI_PORT}`, url: `http://localhost:${AI_PORT}` },
+    {
+      command: `pnpm build && pnpm start --port ${PORT}`,
+      url: `http://localhost:${PORT}/products`,
+      reuseExistingServer: false,
+      timeout: 300_000,
+      env: { OPENROUTER_BASE_URL: `http://localhost:${AI_PORT}`, OPENROUTER_API_KEY: "e2e", OPENROUTER_MODEL: "fake" },
+    },
+  ],
 });

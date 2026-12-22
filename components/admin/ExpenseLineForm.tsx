@@ -4,10 +4,12 @@ import { Button } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { deleteReceipt, messageOf, saveLine, uploadReceipt } from "@/lib/expenses/client";
-import { CURRENCIES, PAID_WITH } from "@/lib/expenses/options";
-import { categoryGroups, type LineForm } from "@/lib/expenses/view";
+import { deleteReceipt, messageOf, readReceipt, saveLine, uploadReceipt } from "@/lib/expenses/client";
+import { CURRENCIES, PAID_WITH, RECEIPT_TYPES } from "@/lib/expenses/options";
+import { categoryGroups, lineFromReading, type LineForm } from "@/lib/expenses/view";
 import { needsReceipt } from "@/lib/expenses/workflow";
+
+import { ExpenseItemFields } from "./ExpenseItemFields";
 
 type Props = { reportId: number; initial: LineForm; onDone: (saved: boolean) => void };
 
@@ -16,7 +18,9 @@ export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const [form, setForm] = useState(initial);
-  const [files, setFiles] = useState<File[]>([]);
+  /** What is being done with a receipt, such as "Reading receipt...". */
+  const [working, setWorking] = useState("");
+  const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (changes: Partial<LineForm>) => setForm((current) => ({ ...current, ...changes }));
@@ -28,32 +32,57 @@ export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
   const isUsd = form.currency === "USD";
   const usdAmount = Number(isUsd ? form.amount : form.usdAmount);
   const wantsReceipt = needsReceipt({ category: (form.category || null) as never, usdAmount });
-  const hasReceipt = form.receipts.length + files.length > 0;
+  const hasReceipt = form.receipts.length > 0;
+
+  /** Fills the form from a receipt already uploaded. */
+  async function fillFrom(id: number) {
+    setWorking("Reading the receipt…");
+    const reading = await readReceipt(id);
+    if (reading) setForm((current) => lineFromReading(reading, current));
+    setNotice(reading ? "Filled in from the receipt. Check it before you save." : "The receipt could not be read. Fill in the details by hand.");
+    setWorking("");
+  }
+
+  async function addFiles(files: File[]) {
+    setError("");
+    setNotice("");
+    try {
+      const added = [];
+      for (const file of files) {
+        setWorking("Uploading the receipt…");
+        const receipt = await uploadReceipt(file);
+        added.push(receipt);
+        setForm((current) => ({ ...current, receipts: [...current.receipts, receipt] }));
+      }
+      // Details typed or read before are not replaced by a second receipt.
+      if (added.length && !form.amount) await fillFrom(added[0].id);
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
+    setWorking("");
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError("");
-    const line = { ...form, receipts: [...form.receipts] };
-    const waiting = [...files];
     try {
-      while (waiting.length) {
-        line.receipts.push(await uploadReceipt(waiting[0]));
-        waiting.shift();
-      }
-      await saveLine(reportId, line);
-      const kept = new Set(line.receipts.map((receipt) => receipt.id));
-      await Promise.all(initial.receipts.filter((receipt) => !kept.has(receipt.id)).map((receipt) => deleteReceipt(receipt.id)));
+      await saveLine(reportId, form);
       router.refresh();
       onDone(true);
     } catch (failure) {
-      // Receipts already uploaded are kept, so trying again does not send them twice.
-      setForm(line);
-      setFiles(waiting);
       setError(messageOf(failure));
       setSaving(false);
     }
   }
+
+  /** Receipts added here but not saved are not kept. */
+  const cancel = () => {
+    const saved = new Set(initial.receipts.map((receipt) => receipt.id));
+    form.receipts.filter((receipt) => !saved.has(receipt.id)).forEach((receipt) => void deleteReceipt(receipt.id));
+    onDone(false);
+  };
+  const busy = saving || Boolean(working);
 
   return (
     <form className="training-form expense-form expense-form--editing" onSubmit={(event) => void save(event)} aria-labelledby="expense-line-title">
@@ -61,6 +90,53 @@ export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
         {initial.id ? "Edit expense" : "Add an expense"}
       </h3>
       <div className="training-form__fields">
+        <div className="training-form__field expense-form__wide">
+          <label htmlFor="line-receipts">Receipts</label>
+          <input
+            id="line-receipts"
+            type="file"
+            multiple
+            disabled={busy}
+            accept={RECEIPT_TYPES}
+            aria-describedby="line-receipts-hint"
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              event.target.value = "";
+              void addFiles(files);
+            }}
+          />
+          <span id="line-receipts-hint" className="expense-form__hint">
+            Photos or PDFs, up to 10. AI reads the first one and fills in the details.{" "}
+            {wantsReceipt && !hasReceipt && "This expense needs a receipt, or the reason there is none."}
+          </span>
+          {hasReceipt && (
+            <ul className="expense-form__files" aria-label="Receipts on this expense">
+              {form.receipts.map((receipt) => (
+                <li key={receipt.id}>
+                  <a href={receipt.url} target="_blank" rel="noreferrer">
+                    {receipt.name}
+                  </a>
+                  <span>
+                    <button type="button" disabled={busy} aria-label={`Fill in from this: ${receipt.name}`} onClick={() => void fillFrom(receipt.id)}>
+                      Fill in from this
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Remove ${receipt.name}`}
+                      onClick={() => set({ receipts: form.receipts.filter((other) => other.id !== receipt.id) })}
+                    >
+                      Remove
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p role="status" className="expense-form__notice">
+            {working || notice}
+          </p>
+        </div>
         <div className="training-form__field">
           <label htmlFor="line-date">Date</label>
           <input id="line-date" type="date" className="training-form__time" value={form.date} onChange={(event) => set({ date: event.target.value })} />
@@ -153,51 +229,6 @@ export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
             onChange={(event) => set({ description: event.target.value })}
           />
         </div>
-        <div className="training-form__field expense-form__wide">
-          <label htmlFor="line-receipts">Receipts</label>
-          <input
-            id="line-receipts"
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            aria-describedby="line-receipts-hint"
-            onChange={(event) => {
-              const added = [...(event.target.files ?? [])];
-              setFiles((current) => [...current, ...added]);
-              event.target.value = "";
-            }}
-          />
-          <span id="line-receipts-hint" className="expense-form__hint">
-            Photos or PDFs, up to 10.{" "}
-            {wantsReceipt && !hasReceipt && "This expense needs a receipt, or the reason there is none."}
-          </span>
-          {hasReceipt && (
-            <ul className="expense-form__files" aria-label="Receipts on this expense">
-              {form.receipts.map((receipt) => (
-                <li key={receipt.id}>
-                  <a href={receipt.url} target="_blank" rel="noreferrer">
-                    {receipt.name}
-                  </a>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${receipt.name}`}
-                    onClick={() => set({ receipts: form.receipts.filter((other) => other.id !== receipt.id) })}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-              {files.map((file, index) => (
-                <li key={`${file.name}-${index}`}>
-                  <span>{file.name}</span>
-                  <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setFiles(files.filter((other) => other !== file))}>
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
         {!hasReceipt && (wantsReceipt || form.missingReceiptReason) && (
           <div className="training-form__field expense-form__wide">
             <label htmlFor="line-no-receipt">Why is there no receipt?</label>
@@ -211,6 +242,7 @@ export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
             />
           </div>
         )}
+        <ExpenseItemFields items={form.items} amount={form.amount} currency={form.currency} onChange={(items) => set({ items })} />
       </div>
       {error && (
         <p role="alert" className="training-form__error">
@@ -218,10 +250,10 @@ export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
         </p>
       )}
       <div className="training-form__submit">
-        <Button type="submit" buttonStyle="primary" disabled={saving}>
+        <Button type="submit" buttonStyle="primary" disabled={busy}>
           {saving ? "Saving…" : "Save expense"}
         </Button>
-        <Button type="button" buttonStyle="secondary" disabled={saving} onClick={() => onDone(false)}>
+        <Button type="button" buttonStyle="secondary" disabled={busy} onClick={cancel}>
           Cancel
         </Button>
       </div>

@@ -72,8 +72,12 @@ test("the left menu's Dashboard link returns to the dashboard and marks it", asy
   await login(page, EDITOR);
   await page.goto("/admin/collections/products");
   // A new account starts with the menu closed.
+  // Payload also opens it once the saved preference loads, and a click at that moment closes it again.
   const openMenu = page.getByRole("button", { name: "Open Menu" }).first();
-  if (await openMenu.isVisible()) await openMenu.click();
+  await expect(async () => {
+    if (await openMenu.isVisible()) await openMenu.click();
+    await expect(page.locator(".template-default--nav-open")).toBeVisible({ timeout: 1000 });
+  }).toPass();
   const link = page.locator("nav").getByRole("link", { name: "Dashboard" });
   await expect(link).not.toHaveAttribute("aria-current", "page");
   await link.click();

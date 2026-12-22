@@ -3,8 +3,10 @@ import type { Access, CollectionConfig, FieldAccess, Where } from "payload";
 import { claimsExpenses, expensesReadableBy, isAdminField, isAdminUser } from "../access/roles";
 import { reportActionEndpoints } from "../lib/expenses/action-endpoint";
 import { deleteReceipts, prepareReport } from "../lib/expenses/hooks";
+import { lineEndpoints } from "../lib/expenses/lines";
 import { CURRENCIES, EDITABLE_STATUSES, EXPENSE_CATEGORIES, HISTORY_ACTIONS, PAID_WITH, REPORT_STATUSES } from "../lib/expenses/options";
-import { amountError, monthError } from "../lib/expenses/report";
+import { scanLinkEndpoint } from "../lib/expenses/scan-endpoints";
+import { amountError, itemAmountError, monthError } from "../lib/expenses/report";
 
 const never: FieldAccess = () => false;
 /** Set by the server (lib/expenses/hooks.ts), never by the person saving. */
@@ -46,9 +48,9 @@ export const ExpenseReports: CollectionConfig = {
     read: expensesReadableBy("claimant", "status"),
     create: ({ req }) => claimsExpenses(req),
     update: inStatus(EDITABLE_STATUSES, EDITABLE_STATUSES),
-    delete: inStatus(["draft", "rejected"], ["draft"]),
+    delete: inStatus(REPORT_STATUSES.map(({ value }) => value), ["draft"]),
   },
-  endpoints: reportActionEndpoints,
+  endpoints: [...reportActionEndpoints, ...lineEndpoints, scanLinkEndpoint],
   hooks: { beforeChange: [prepareReport], afterDelete: [deleteReceipts] },
   fields: [
     { name: "number", type: "text", unique: true, index: true, ...setByServer },
@@ -108,6 +110,18 @@ export const ExpenseReports: CollectionConfig = {
         { name: "paidWith", label: "Paid with", type: "select", required: true, defaultValue: "personalCard", options: [...PAID_WITH] },
         { name: "receipts", type: "upload", relationTo: "receipts", hasMany: true, maxRows: 10 },
         { name: "approvedAmount", label: "Approved (USD)", type: "number", ...setByServer },
+        {
+          // What is on the receipt, line by line.
+          name: "items",
+          type: "array",
+          maxRows: 100,
+          fields: [
+            { name: "description", type: "text", maxLength: 200 },
+            { name: "amount", type: "number", validate: (value: number | null | undefined) => itemAmountError(value) },
+          ],
+        },
+        // Filled in by AI from the receipt and not yet saved by a person.
+        { name: "needsCheck", label: "Read by AI, not checked", type: "checkbox", defaultValue: false },
         { name: "missingReceiptReason", label: "Why is there no receipt?", type: "text", maxLength: 500 },
       ],
     },

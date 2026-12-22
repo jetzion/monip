@@ -107,11 +107,11 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
   const claimant = report.claimant ? await payload.findByID({ collection: "users", id: idOf(report.claimant), depth: 0, disableErrors: true }) : null;
   const isOwn = claimant?.id === user.id;
   const canEdit = EDITABLE_STATUSES.includes(report.status) && (isOwn || user.role === "admin");
-  const canDelete = report.status === "draft" ? isOwn || user.role === "admin" : report.status === "rejected" && user.role === "admin";
+  const canDelete = user.role === "admin" || (isOwn && report.status === "draft");
   const actions = REPORT_ACTIONS.filter((action) => "to" in nextStatus(action, { status: report.status, claimant }, user));
   const form = detailsForm(report);
   const sessions = canEdit && claimant ? await claimantSessions(payload, claimant, form.sessions, new Date()) : [];
-  const lines = (report.lines ?? []).map((line) => ({ ...lineForm(line), approvedAmount: line.approvedAmount ?? null }));
+  const lines = (report.lines ?? []).map((line) => ({ ...lineForm(line), approvedAmount: line.approvedAmount ?? null, needsCheck: Boolean(line.needsCheck) }));
   const titles = (report.sessions ?? []).flatMap((session) => (typeof session === "object" ? [session.title ?? "Training session"] : []));
 
   return (
@@ -127,7 +127,7 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
         <p>{report.claimantName}</p>
       </div>
       <Stats report={report} />
-      <ExpenseDetails key={`details-${report.updatedAt}`} reportId={report.id} form={form} sessions={sessions} canEdit={canEdit} reportsPath={reportsPath}>
+      <ExpenseDetails reportId={report.id} form={form} sessions={sessions} canEdit={canEdit} reportsPath={reportsPath}>
         <dl>
           <dt>Purpose</dt>
           <dd>{report.purpose || "No purpose yet"}</dd>
@@ -153,12 +153,13 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
           )}
         </dl>
       </ExpenseDetails>
-      <ExpenseLines reportId={report.id} lines={lines} canEdit={canEdit} />
+      <ExpenseLines reportId={report.id} version={report.updatedAt} lines={lines} canEdit={canEdit} />
       <ExpenseActions
         key={report.status}
         reportId={report.id}
         actions={actions}
         canDelete={canDelete}
+        status={report.status}
         lines={lines.map((line) => ({ id: line.id!, label: `${line.merchant || categoryLabel(line.category)}`, claimed: Number(line.usdAmount) }))}
         reimbursable={report.reimbursableTotal ?? 0}
         reportsPath={reportsPath}

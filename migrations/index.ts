@@ -51,6 +51,7 @@ import * as migration_20261221_223317_training_plans_per_user from './20261221_2
 import * as migration_20261222_163108_receipts from './20261222_163108_receipts';
 import * as migration_20261222_164813_expense_reports from './20261222_164813_expense_reports';
 import * as migration_20261222_165921_expense_workflow from './20261222_165921_expense_workflow';
+import * as migration_20261222_173948_expense_items from './20261222_173948_expense_items';
 
 export const migrations = [
   {
@@ -316,6 +317,11 @@ export const migrations = [
   {
     up: migration_20261222_165921_expense_workflow.up,
     down: migration_20261222_165921_expense_workflow.down,
-    name: '20261222_165921_expense_workflow'
+    name: '20261222_165921_expense_workflow',
+  },
+  {
+    up: migration_20261222_173948_expense_items.up,
+    down: migration_20261222_173948_expense_items.down,
+    name: '20261222_173948_expense_items'
   },
 ];

@@ -1,9 +1,12 @@
 import type { ExpenseReport } from "../../payload-types";
+import type { ReceiptReading } from "../receipts/reading";
 import { EXPENSE_CATEGORIES, PAID_WITH, REPORT_STATUSES } from "./options";
 
 type Line = NonNullable<ExpenseReport["lines"]>[number];
 
 export type ReceiptView = { id: number; url: string; name: string; isImage: boolean };
+
+export type ItemForm = { description: string; amount: string };
 
 /** An expense as the form edits it: amounts and dates as typed. */
 export type LineForm = {
@@ -18,6 +21,7 @@ export type LineForm = {
   paidWith: string;
   missingReceiptReason: string;
   receipts: ReceiptView[];
+  items: ItemForm[];
 };
 
 export const emptyLine = (date = ""): LineForm => ({
@@ -31,6 +35,7 @@ export const emptyLine = (date = ""): LineForm => ({
   paidWith: "personalCard",
   missingReceiptReason: "",
   receipts: [],
+  items: [],
 });
 
 /** "2027-01-05" from a stored date, for a date input. */
@@ -53,6 +58,7 @@ export const lineForm = (line: Line): LineForm => ({
       ? [{ id: receipt.id, url: receipt.url ?? "", name: receipt.filename ?? "Receipt", isImage: receipt.mimeType !== "application/pdf" }]
       : [],
   ),
+  items: (line.items ?? []).map((item) => ({ description: item.description ?? "", amount: item.amount?.toString() ?? "" })),
 });
 
 const orNull = (value: string) => value.trim() || null;
@@ -71,7 +77,26 @@ export const lineData = (form: LineForm) => ({
   paidWith: form.paidWith,
   missingReceiptReason: form.receipts.length ? null : orNull(form.missingReceiptReason),
   receipts: form.receipts.map((receipt) => receipt.id),
+  items: form.items
+    .filter((item) => item.description.trim() || item.amount.trim())
+    .map((item) => ({ description: orNull(item.description), amount: numberOrNull(item.amount) })),
+  // Whoever saves the form has seen the details.
+  needsCheck: false,
 });
+
+/** The expense with what AI read from its receipt; what it could not read stays as it was. */
+export const lineFromReading = (reading: ReceiptReading | null, form: LineForm = emptyLine()): LineForm => ({
+  ...form,
+  ...(reading?.merchant ? { merchant: reading.merchant } : {}),
+  ...(reading?.date ? { date: reading.date } : {}),
+  ...(reading?.category ? { category: reading.category } : {}),
+  ...(reading?.amount && reading.currency ? { amount: String(reading.amount), currency: reading.currency, usdAmount: "" } : {}),
+  ...(reading?.items.length ? { items: reading.items.map((item) => ({ description: item.description, amount: String(item.amount) })) } : {}),
+});
+
+/** What the items add up to; null when there are none. */
+export const itemsTotal = (items: ItemForm[]): number | null =>
+  items.some((item) => item.amount.trim()) ? items.reduce((sum, item) => sum + Math.round(Number(item.amount || 0) * 100), 0) / 100 : null;
 
 type SavedLine = { id?: string | null };
 

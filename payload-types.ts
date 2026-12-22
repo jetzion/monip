@@ -1019,6 +1019,14 @@ export interface ExpenseReport {
         paidWith: 'personalCard' | 'personalCash' | 'companyCard';
         receipts?: (number | Receipt)[] | null;
         approvedAmount?: number | null;
+        items?:
+          | {
+              description?: string | null;
+              amount?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        needsCheck?: boolean | null;
         missingReceiptReason?: string | null;
         id?: string | null;
       }[]
@@ -1614,6 +1622,14 @@ export interface ExpenseReportsSelect<T extends boolean = true> {
         paidWith?: T;
         receipts?: T;
         approvedAmount?: T;
+        items?:
+          | T
+          | {
+              description?: T;
+              amount?: T;
+              id?: T;
+            };
+        needsCheck?: T;
         missingReceiptReason?: T;
         id?: T;
       };

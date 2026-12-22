@@ -3153,3 +3153,104 @@ html[data-theme="dark"] .dashboard-overview__banner {
     }
   }
 }
+
+// Expenses: a receipt's items, and adding receipts from this device or a phone.
+.expense-items {
+  width: 100%;
+  max-width: 520px;
+  margin: 8px 0;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 4px 8px 4px 0;
+    border-bottom: 1px solid var(--theme-elevation-100);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  th {
+    color: var(--theme-elevation-650);
+    font-size: 12px;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.expense-form__items {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .training-form__warning {
+    margin: 0 0 8px;
+  }
+}
+
+.expense-form__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  input {
+    min-width: 0;
+  }
+
+  input[type="text"] {
+    flex: 1;
+  }
+
+  input[type="number"] {
+    width: 100px;
+  }
+}
+
+.expense-form__notice {
+  margin: 4px 0 0;
+  font-weight: 600;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.expense-scan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 16px;
+  padding: 20px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 6px;
+
+  > div {
+    flex: 1 1 260px;
+  }
+
+  // White in the dark theme too: cameras need dark squares on a light ground.
+  img {
+    border-radius: 6px;
+    background: #fff;
+  }
+
+  h3,
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.expense-tools > .expense-form__hint {
+  margin: 8px 0 0;
+}

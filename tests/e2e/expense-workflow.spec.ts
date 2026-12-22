@@ -80,7 +80,7 @@ test("a submitted report is locked, and can be withdrawn by its claimant", async
   const { id } = await submitted(request, "employee");
   for (const role of ["employee", "admin", "supervisor"] as const) {
     expect((await request.patch(`${REPORTS}/${id}`, { headers: headers[role], data: { purpose: "Changed" } })).ok(), role).toBe(false);
-    expect((await request.delete(`${REPORTS}/${id}`, { headers: headers[role] })).ok(), role).toBe(false);
+    if (role !== "admin") expect((await request.delete(`${REPORTS}/${id}`, { headers: headers[role] })).ok(), role).toBe(false);
   }
   expect((await act(request, "admin", id, "withdraw")).status()).toBe(403);
   expect(await docOf(await act(request, "employee", id, "withdraw"))).toMatchObject({ status: "draft" });
@@ -168,7 +168,7 @@ test("a rejected report is final; only an admin deletes it", async ({ request })
   expect((await request.delete(`${REPORTS}/${id}`, { headers: headers.admin })).ok()).toBe(true);
 });
 
-test("only an admin marks a report as paid, and then nothing changes it", async ({ request }) => {
+test("only an admin marks a report as paid, and then nothing changes it; an admin can delete it", async ({ request }) => {
   const { id } = await submitted(request, "trainer");
   const payment = { paidOn: "2027-02-01", method: "Payroll", reference: "PR-12" };
   expect((await act(request, "admin", id, "pay", payment)).status()).toBe(400);
@@ -179,7 +179,11 @@ test("only an admin marks a report as paid, and then nothing changes it", async 
   for (const action of ["reopen", "return", "reject", "pay"]) {
     expect((await act(request, "admin", id, action, { ...payment, comment: "Again" })).status(), action).toBe(400);
   }
-  expect((await request.delete(`${REPORTS}/${id}`, { headers: headers.admin })).ok()).toBe(false);
+  for (const role of ["trainer", "supervisor"] as const) {
+    expect((await request.delete(`${REPORTS}/${id}`, { headers: headers[role] })).ok(), role).toBe(false);
+  }
+  expect((await request.delete(`${REPORTS}/${id}`, { headers: headers.admin })).ok()).toBe(true);
+  expect(await canRead(request, "admin", `${REPORTS}/${id}`)).toBe(false);
 });
 
 test("an admin's report is approved on submit", async ({ request }) => {

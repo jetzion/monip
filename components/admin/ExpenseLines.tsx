@@ -4,13 +4,14 @@ import { Button } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { deleteReceipt, messageOf, removeLine } from "@/lib/expenses/client";
+import { messageOf, removeLine } from "@/lib/expenses/client";
 import { amountLabel, categoryLabel, dayLabel, dollars, emptyLine, paidWithLabel, type LineForm } from "@/lib/expenses/view";
 
 import { ExpenseLineForm } from "./ExpenseLineForm";
+import { ExpenseReceiptTools } from "./ExpenseReceiptTools";
 
-export type LineView = LineForm & { approvedAmount: number | null };
-type Props = { reportId: number; lines: LineView[]; canEdit: boolean };
+export type LineView = LineForm & { approvedAmount: number | null; needsCheck: boolean };
+type Props = { reportId: number; version: string; lines: LineView[]; canEdit: boolean };
 
 function Receipts({ line }: { line: LineView }) {
   if (!line.receipts.length) return line.missingReceiptReason ? <p>No receipt: {line.missingReceiptReason}</p> : null;
@@ -32,8 +33,31 @@ function Receipts({ line }: { line: LineView }) {
   );
 }
 
+/** What was bought: the receipt's lines. */
+function Items({ line }: { line: LineView }) {
+  if (!line.items.length) return null;
+  return (
+    <table className="expense-items" aria-label={`Items: ${line.merchant || "expense"}`}>
+      <thead>
+        <tr>
+          <th scope="col">Item</th>
+          <th scope="col">{line.currency}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {line.items.map((item, index) => (
+          <tr key={index}>
+            <td>{item.description}</td>
+            <td>{item.amount && Number(item.amount).toFixed(2)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /** The report's expenses; each is added, changed, and removed on its own. */
-export function ExpenseLines({ reportId, lines, canEdit }: Props) {
+export function ExpenseLines({ reportId, version, lines, canEdit }: Props) {
   const router = useRouter();
   /** The expense being edited: its id, "new", or none. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -54,7 +78,6 @@ export function ExpenseLines({ reportId, lines, canEdit }: Props) {
     setError("");
     try {
       await removeLine(reportId, line.id!);
-      await Promise.all(line.receipts.map((receipt) => deleteReceipt(receipt.id)));
       setMessage("Expense removed.");
       router.refresh();
     } catch (failure) {
@@ -75,9 +98,13 @@ export function ExpenseLines({ reportId, lines, canEdit }: Props) {
           ) : (
             <li key={line.id} className="expense-line">
               <div className="expense-line__text">
-                <h3>{line.merchant || categoryLabel(line.category)}</h3>
+                <h3>
+                  {line.merchant || categoryLabel(line.category)}{" "}
+                  {line.needsCheck && <span className="status-pill status-pill--returned">Read by AI, not checked</span>}
+                </h3>
                 <p>{[dayLabel(line.date) || "No date yet", line.merchant && categoryLabel(line.category), paidWithLabel(line.paidWith)].filter(Boolean).join(", ")}</p>
                 {line.description && <p>{line.description}</p>}
+                <Items line={line} />
                 <Receipts line={line} />
               </div>
               <div className="expense-line__amount">
@@ -108,9 +135,11 @@ export function ExpenseLines({ reportId, lines, canEdit }: Props) {
       </p>
       {editing === "new" && <ExpenseLineForm reportId={reportId} initial={emptyLine()} onDone={done} />}
       {canEdit && editing === null && (
-        <Button buttonStyle="secondary" onClick={() => open("new")}>
-          Add expense
-        </Button>
+        <ExpenseReceiptTools reportId={reportId} version={version}>
+          <Button buttonStyle="secondary" margin={false} onClick={() => open("new")}>
+            Add expense
+          </Button>
+        </ExpenseReceiptTools>
       )}
     </section>
   );

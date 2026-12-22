@@ -1,10 +1,11 @@
-import { commitTransaction, initTransaction, killTransaction, type Endpoint, type PayloadRequest } from "payload";
+import type { Endpoint, PayloadRequest } from "payload";
 
 import { claimsExpenses } from "../../access/roles";
 import type { ExpenseReport } from "../../payload-types";
 import { idOf, receiptIds, refusal } from "./hooks";
 import { lockUntilSaved } from "./lock";
 import { approvedTotals, reportTotals } from "./report";
+import { inTransaction } from "./transaction";
 import { approveLines, nextStatus, REPORT_ACTIONS, submitProblems, type ReportAction } from "./workflow";
 
 type Body = { comment?: unknown; amounts?: unknown; paidOn?: unknown; method?: unknown; reference?: unknown };
@@ -96,14 +97,6 @@ export const reportActionEndpoints: Endpoint[] = REPORT_ACTIONS.map((action) => 
   method: "post",
   handler: async (req) => {
     if (!claimsExpenses(req)) throw refusal("You are not allowed to do this.", 403);
-    const ownsTransaction = await initTransaction(req);
-    try {
-      const doc = await act(action, Number(req.routeParams?.id), req);
-      if (ownsTransaction) await commitTransaction(req);
-      return Response.json({ doc });
-    } catch (error) {
-      if (ownsTransaction) await killTransaction(req);
-      throw error;
-    }
+    return Response.json({ doc: await inTransaction(req, () => act(action, Number(req.routeParams?.id), req)) });
   },
 }));

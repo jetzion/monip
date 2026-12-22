@@ -79,13 +79,16 @@ test("on a phone, an employee starts a report and adds an expense with a large p
   const [width, height] = [3000, 2300];
   const photo = await sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } }).png().toBuffer();
   expect(photo.length).toBeGreaterThan(15_000_000);
+  const upload = page.waitForRequest((request) => request.url().endsWith("/api/receipts"));
   await page.getByLabel("Receipts", { exact: true }).setInputFiles({ name: "e2e-screens.png", mimeType: "image/png", buffer: photo });
   await expect(page.getByLabel("Why is there no receipt?")).toBeHidden();
+  expect(Number((await (await upload).allHeaders())["content-length"])).toBeLessThan(4_500_000);
+  // The amount was already typed, so the receipt is not read over it.
+  await expect(page.getByRole("button", { name: "Save expense" })).toBeEnabled();
+  await expect(page.getByLabel("Paid to")).toHaveValue("Hilton Miami");
   await accessible(page);
   await fitsWidth(page);
-  const upload = page.waitForRequest((request) => request.url().endsWith("/api/receipts"));
   await page.getByRole("button", { name: "Save expense" }).click();
-  expect(Number((await (await upload).allHeaders())["content-length"])).toBeLessThan(4_500_000);
 
   await expect(page.getByText("Expense saved.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hilton Miami" })).toBeVisible();
@@ -184,7 +187,8 @@ test("an admin marks it as paid", async ({ browser }) => {
   await page.getByRole("button", { name: "Mark as paid" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Paid$/ })).toBeVisible();
   await expect(page.getByText(/Payroll, PR-7/)).toBeVisible();
-  await expect(page.locator(".expense-actions")).toHaveCount(0);
+  // Only deleting is left, for admins.
+  await expect(page.locator(".expense-actions").getByRole("button")).toHaveText(["Delete report"]);
   await page.context().close();
 });
 

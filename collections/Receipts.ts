@@ -1,8 +1,13 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig, Where } from "payload";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
+
+import type { Access, CollectionBeforeChangeHook, CollectionBeforeOperationHook, CollectionConfig, Where } from "payload";
 
 import { claimsExpenses, expensesReadableBy, isAdminUser } from "../access/roles";
 import { EDITABLE_STATUSES, REPORT_STATUSES } from "../lib/expenses/options";
+import { scanEndpoints } from "../lib/expenses/scan-endpoints";
 import { PRIVATE_CACHE_CONTROL } from "../lib/receipts/private-blob";
+import { readReceiptEndpoint } from "../lib/receipts/read";
 
 /** iPhones convert HEIC photos to JPEG when a file field accepts only these. */
 export const RECEIPT_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
@@ -13,6 +18,15 @@ const adminOrOwner: Access = ({ req }) => {
   if (isAdminUser(req)) return unlocked;
   if (!claimsExpenses(req) || !req.user) return false;
   return { and: [unlocked, { owner: { equals: req.user.id } }] };
+};
+
+/** Phones name every photo "image.jpg": a random ending keeps receipts saved at the same moment apart. */
+const uniqueName: CollectionBeforeOperationHook = ({ args, operation, req }) => {
+  if (operation === "create" && req.file) {
+    const { name, ext } = path.parse(req.file.name);
+    req.file.name = `${name}-${randomBytes(4).toString("hex")}${ext}`;
+  }
+  return args;
 };
 
 /** The receipt belongs to whoever uploads it. */
@@ -36,7 +50,8 @@ export const Receipts: CollectionConfig = {
     update: () => false,
     delete: adminOrOwner,
   },
-  hooks: { beforeChange: [setOwner] },
+  endpoints: [readReceiptEndpoint, ...scanEndpoints],
+  hooks: { beforeOperation: [uniqueName], beforeChange: [setOwner] },
   upload: {
     mimeTypes: RECEIPT_MIME_TYPES,
     // Legible, but far smaller than a phone photo; also drops the photo's location data.
