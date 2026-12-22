@@ -105,3 +105,20 @@ test("a report without warnings needs no explanation", async ({ browser, request
   await page.context().close();
   expect((await request.post(`${REPORTS}/${doc.id}/submit`, { headers: headers.trainer, data: {} })).ok()).toBe(true);
 });
+
+test("a message about what is missing names the expense, and goes once it is fixed", async ({ browser, request }) => {
+  const data = { purpose: "E2E policy", period: "month", month: "2026-12", lines: [{ ...cab, merchant: "Gift shop", date: "2026-12-20", category: null }] };
+  const { doc } = (await (await request.post(`${REPORTS}?depth=0`, { headers: headers.employee, data })).json()) as { doc: { id: number } };
+  const page = await signIn(browser, "employee", `/admin/collections/expense-reports/${doc.id}`);
+  const problem = page.locator(".expense-actions").getByRole("alert");
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(problem).toHaveText("Gift shop: add the category.");
+  await page.getByRole("button", { name: "Edit Gift shop" }).click();
+  await page.getByLabel("Category").selectOption({ label: "Stationery" });
+  await page.getByRole("button", { name: "Save expense" }).click();
+  await expect(page.getByText(/Stationery/)).toBeVisible();
+  await expect(problem).toHaveCount(0);
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Submitted$/ })).toBeVisible();
+  await page.context().close();
+});

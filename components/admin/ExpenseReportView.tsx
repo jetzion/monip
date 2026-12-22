@@ -181,6 +181,7 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
       <ExpenseActions
         key={report.status}
         reportId={report.id}
+        version={report.updatedAt}
         actions={actions}
         canDelete={canDelete}
         hasWarnings={warnings.length > 0}
