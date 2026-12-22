@@ -28,6 +28,9 @@ const [action, password] = process.argv.slice(2);
 const payload = await getPayload({ config });
 const emails = Object.values(E2E_USERS);
 
+// Their expense reports first (receipts go with them): approved and paid ones cannot be deleted in the admin.
+await payload.delete({ collection: "expense-reports", where: { "claimant.email": { in: emails } } });
+await payload.delete({ collection: "receipts", where: { "owner.email": { in: emails } } });
 await payload.delete({ collection: "users", where: { email: { in: emails } } });
 if (action === "create") {
   if (!password) throw new Error("Usage: scripts/e2e-users.ts create <password>");

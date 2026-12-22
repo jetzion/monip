@@ -1018,13 +1018,29 @@ export interface ExpenseReport {
         usdAmount?: number | null;
         paidWith: 'personalCard' | 'personalCash' | 'companyCard';
         receipts?: (number | Receipt)[] | null;
+        approvedAmount?: number | null;
         missingReceiptReason?: string | null;
         id?: string | null;
       }[]
     | null;
   claimedTotal?: number | null;
+  approvedTotal?: number | null;
   reimbursableTotal?: number | null;
   notes?: string | null;
+  submittedAt?: string | null;
+  paidOn?: string | null;
+  paidMethod?: string | null;
+  paidReference?: string | null;
+  history?:
+    | {
+        action: 'submit' | 'withdraw' | 'approve' | 'return' | 'reject' | 'reopen' | 'pay';
+        at: string;
+        by?: (number | null) | User;
+        byName?: string | null;
+        comment?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1035,6 +1051,7 @@ export interface ExpenseReport {
 export interface Receipt {
   id: number;
   owner?: (number | null) | User;
+  reportStatus: 'draft' | 'submitted' | 'returned' | 'approved' | 'rejected' | 'paid';
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -1596,12 +1613,28 @@ export interface ExpenseReportsSelect<T extends boolean = true> {
         usdAmount?: T;
         paidWith?: T;
         receipts?: T;
+        approvedAmount?: T;
         missingReceiptReason?: T;
         id?: T;
       };
   claimedTotal?: T;
+  approvedTotal?: T;
   reimbursableTotal?: T;
   notes?: T;
+  submittedAt?: T;
+  paidOn?: T;
+  paidMethod?: T;
+  paidReference?: T;
+  history?:
+    | T
+    | {
+        action?: T;
+        at?: T;
+        by?: T;
+        byName?: T;
+        comment?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1611,6 +1644,7 @@ export interface ExpenseReportsSelect<T extends boolean = true> {
  */
 export interface ReceiptsSelect<T extends boolean = true> {
   owner?: T;
+  reportStatus?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;

@@ -50,6 +50,7 @@ import * as migration_20261221_222358_roles_employee_supervisor from './20261221
 import * as migration_20261221_223317_training_plans_per_user from './20261221_223317_training_plans_per_user';
 import * as migration_20261222_163108_receipts from './20261222_163108_receipts';
 import * as migration_20261222_164813_expense_reports from './20261222_164813_expense_reports';
+import * as migration_20261222_165921_expense_workflow from './20261222_165921_expense_workflow';
 
 export const migrations = [
   {
@@ -310,6 +311,11 @@ export const migrations = [
   {
     up: migration_20261222_164813_expense_reports.up,
     down: migration_20261222_164813_expense_reports.down,
-    name: '20261222_164813_expense_reports'
+    name: '20261222_164813_expense_reports',
+  },
+  {
+    up: migration_20261222_165921_expense_workflow.up,
+    down: migration_20261222_165921_expense_workflow.down,
+    name: '20261222_165921_expense_workflow'
   },
 ];

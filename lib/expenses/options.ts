@@ -52,5 +52,16 @@ export const REPORT_STATUSES = [
   { label: "Paid", value: "paid" },
 ] as const;
 
+/** Steps recorded in a report's history. */
+export const HISTORY_ACTIONS = [
+  { label: "Submitted", value: "submit" },
+  { label: "Withdrawn", value: "withdraw" },
+  { label: "Approved", value: "approve" },
+  { label: "Returned for changes", value: "return" },
+  { label: "Rejected", value: "reject" },
+  { label: "Reopened", value: "reopen" },
+  { label: "Paid", value: "pay" },
+] as const;
+
 /** Statuses in which a report can still be changed. */
 export const EDITABLE_STATUSES = ["draft", "returned"];

@@ -99,6 +99,13 @@ test("everyone but editors and visitors starts a report, which is theirs and num
   expect((await request.post(REPORTS, { data: {} })).status()).toBe(403);
 });
 
+test("reports started at the same moment each get their own number", async ({ request }) => {
+  const responses = await Promise.all(Array.from({ length: 6 }, () => create(request, "employee")));
+  expect(responses.map((response) => response.status())).toEqual(Array(6).fill(201));
+  const numbers = await Promise.all(responses.map(async (response) => (await docOf(response)).number));
+  expect(new Set(numbers).size).toBe(6);
+});
+
 test("claimants cannot set the claimant, status, number, or totals", async ({ request }) => {
   const forged = { claimant: ids.admin, status: "approved", number: "EXP-1999-0001", claimedTotal: 999, reimbursableTotal: 999, claimantName: "Someone" };
   const expected = { claimant: ids.employee, status: "draft", claimedTotal: 0, reimbursableTotal: 0, claimantName: "E2E employee" };
@@ -139,12 +146,12 @@ test("a draft can be incomplete; totals are in USD and leave out the company car
   }
 });
 
-test("reports are read and changed only by the people allowed", async ({ request }) => {
+test("drafts are read and changed only by their claimant and admins", async ({ request }) => {
   const readers: Record<Exclude<Role, "editor">, Role[]> = {
     admin: ["admin"],
     supervisor: ["admin", "supervisor"],
-    trainer: ["admin", "supervisor", "trainer"],
-    employee: ["admin", "supervisor", "employee"],
+    trainer: ["admin", "trainer"],
+    employee: ["admin", "employee"],
   };
   for (const [owner, allowed] of Object.entries(readers) as [Exclude<Role, "editor">, Role[]][]) {
     const { id } = await docOf(await create(request, owner));

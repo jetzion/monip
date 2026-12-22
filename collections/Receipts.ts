@@ -1,15 +1,18 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig } from "payload";
+import type { Access, CollectionBeforeChangeHook, CollectionConfig, Where } from "payload";
 
 import { claimsExpenses, expensesReadableBy, isAdminUser } from "../access/roles";
+import { EDITABLE_STATUSES, REPORT_STATUSES } from "../lib/expenses/options";
 import { PRIVATE_CACHE_CONTROL } from "../lib/receipts/private-blob";
 
 /** iPhones convert HEIC photos to JPEG when a file field accepts only these. */
 export const RECEIPT_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-/** Admins delete any receipt; others only their own. */
+/** Admins delete any receipt, others only their own, while its report can still be changed. */
 const adminOrOwner: Access = ({ req }) => {
-  if (isAdminUser(req)) return true;
-  return claimsExpenses(req) && req.user ? { owner: { equals: req.user.id } } : false;
+  const unlocked: Where = { reportStatus: { in: EDITABLE_STATUSES } };
+  if (isAdminUser(req)) return unlocked;
+  if (!claimsExpenses(req) || !req.user) return false;
+  return { and: [unlocked, { owner: { equals: req.user.id } }] };
 };
 
 /** The receipt belongs to whoever uploads it. */
@@ -27,7 +30,7 @@ export const Receipts: CollectionConfig = {
   labels: { singular: "Receipt", plural: "Receipts" },
   admin: { hidden: true },
   access: {
-    read: expensesReadableBy("owner"),
+    read: expensesReadableBy("owner", "reportStatus"),
     create: ({ req }) => claimsExpenses(req),
     // A receipt is evidence: replace it by deleting it and uploading another.
     update: () => false,
@@ -46,5 +49,15 @@ export const Receipts: CollectionConfig = {
   fields: [
     // Not required, so receipts outlive a deleted account; only admins see them then.
     { name: "owner", type: "relationship", relationTo: "users", index: true, admin: { readOnly: true } },
+    {
+      // Its report's status, set by the workflow; "draft" until the report is first submitted.
+      name: "reportStatus",
+      type: "select",
+      required: true,
+      defaultValue: "draft",
+      options: [...REPORT_STATUSES],
+      access: { create: () => false },
+      admin: { readOnly: true },
+    },
   ],
 };

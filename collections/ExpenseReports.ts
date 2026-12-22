@@ -1,8 +1,9 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from "payload";
 
 import { claimsExpenses, expensesReadableBy, isAdminField, isAdminUser } from "../access/roles";
+import { reportActionEndpoints } from "../lib/expenses/action-endpoint";
 import { deleteReceipts, prepareReport } from "../lib/expenses/hooks";
-import { CURRENCIES, EDITABLE_STATUSES, EXPENSE_CATEGORIES, PAID_WITH, REPORT_STATUSES } from "../lib/expenses/options";
+import { CURRENCIES, EDITABLE_STATUSES, EXPENSE_CATEGORIES, HISTORY_ACTIONS, PAID_WITH, REPORT_STATUSES } from "../lib/expenses/options";
 import { amountError, monthError } from "../lib/expenses/report";
 
 const never: FieldAccess = () => false;
@@ -22,7 +23,8 @@ const inStatus =
 
 /**
  * Work costs claimed for a trip or a month (docs/briefs/EXPENSES.md). A draft may be
- * incomplete: only formats and ownership are checked on save. Not in the admin menu yet:
+ * incomplete: only formats and ownership are checked on save, the rest on submit. The
+ * status changes only through lib/expenses/action-endpoint.ts. Not in the admin menu yet:
  * its own screens follow.
  */
 export const ExpenseReports: CollectionConfig = {
@@ -31,11 +33,12 @@ export const ExpenseReports: CollectionConfig = {
   admin: { group: "Training", hidden: true, useAsTitle: "number" },
   defaultSort: "-createdAt",
   access: {
-    read: expensesReadableBy("claimant"),
+    read: expensesReadableBy("claimant", "status"),
     create: ({ req }) => claimsExpenses(req),
     update: inStatus(EDITABLE_STATUSES, EDITABLE_STATUSES),
     delete: inStatus(["draft", "rejected"], ["draft"]),
   },
+  endpoints: reportActionEndpoints,
   hooks: { beforeChange: [prepareReport], afterDelete: [deleteReceipts] },
   fields: [
     { name: "number", type: "text", unique: true, index: true, ...setByServer },
@@ -94,11 +97,29 @@ export const ExpenseReports: CollectionConfig = {
         },
         { name: "paidWith", label: "Paid with", type: "select", required: true, defaultValue: "personalCard", options: [...PAID_WITH] },
         { name: "receipts", type: "upload", relationTo: "receipts", hasMany: true, maxRows: 10 },
+        { name: "approvedAmount", label: "Approved (USD)", type: "number", ...setByServer },
         { name: "missingReceiptReason", label: "Why is there no receipt?", type: "text", maxLength: 500 },
       ],
     },
     { name: "claimedTotal", label: "Claimed (USD)", type: "number", ...setByServer },
+    { name: "approvedTotal", label: "Approved (USD)", type: "number", ...setByServer },
     { name: "reimbursableTotal", label: "To pay back (USD)", type: "number", ...setByServer },
     { name: "notes", label: "Notes to approver", type: "textarea", maxLength: 2000 },
+    { name: "submittedAt", label: "Submitted", type: "date", ...setByServer },
+    { name: "paidOn", label: "Paid on", type: "date", ...setByServer },
+    { name: "paidMethod", label: "Paid by", type: "text", ...setByServer },
+    { name: "paidReference", label: "Payment reference", type: "text", ...setByServer },
+    {
+      name: "history",
+      type: "array",
+      ...setByServer,
+      fields: [
+        { name: "action", type: "select", required: true, options: [...HISTORY_ACTIONS] },
+        { name: "at", type: "date", required: true },
+        { name: "by", type: "relationship", relationTo: "users" },
+        { name: "byName", type: "text" },
+        { name: "comment", type: "textarea" },
+      ],
+    },
   ],
 };

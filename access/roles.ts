@@ -40,15 +40,17 @@ export const claimsExpenses = (req: PayloadRequest): boolean => {
 
 /**
  * Who sees expense reports and receipts, by the field holding whose they are: admins
- * all; supervisors also trainers' and employees'; everyone else only their own.
+ * all; supervisors also trainers' and employees' once submitted (not drafts);
+ * everyone else only their own.
  */
 export const expensesReadableBy =
-  (person: "claimant" | "owner"): Access =>
+  (person: "claimant" | "owner", status: "status" | "reportStatus"): Access =>
   ({ req }) => {
     if (isAdminUser(req)) return true;
     if (!claimsExpenses(req) || !req.user) return false;
     const own: Where = { [person]: { equals: req.user.id } };
-    return roleOf(req) === "supervisor" ? { or: [own, { [`${person}.role`]: { in: ["trainer", "employee"] } }] } : own;
+    if (roleOf(req) !== "supervisor") return own;
+    return { or: [own, { and: [{ [`${person}.role`]: { in: ["trainer", "employee"] } }, { [status]: { not_equals: "draft" } }] }] };
   };
 
 /** Hides website content (and Users) in the admin menu from everyone but admins and editors. */

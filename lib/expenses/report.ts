@@ -1,4 +1,10 @@
-type Line = { amount?: number | null; currency?: string | null; usdAmount?: number | null; paidWith?: string | null };
+type Line = {
+  amount?: number | null;
+  currency?: string | null;
+  usdAmount?: number | null;
+  approvedAmount?: number | null;
+  paidWith?: string | null;
+};
 
 /** A USD line's USD amount is its amount; other currencies use the one from the card statement. */
 export const withUsdAmount = <T extends Line>(line: T): T & Line =>
@@ -11,6 +17,12 @@ export const reportTotals = (lines: Line[]) => ({
   claimedTotal: sumUsd(lines),
   reimbursableTotal: sumUsd(lines.filter((line) => line.paidWith !== "companyCard")),
 });
+
+/** Once approved, the approved amounts are what is paid back. */
+export function approvedTotals(lines: Line[]) {
+  const { claimedTotal, reimbursableTotal } = reportTotals(lines.map((line) => ({ ...line, usdAmount: line.approvedAmount })));
+  return { approvedTotal: claimedTotal, reimbursableTotal };
+}
 
 /** The number after the year's latest one: EXP-2027-0001, EXP-2027-0002, ... */
 export function nextReportNumber(year: number, latest: string | null | undefined): string {

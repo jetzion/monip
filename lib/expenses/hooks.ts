@@ -3,23 +3,26 @@ import { APIError, type CollectionAfterDeleteHook, type CollectionBeforeChangeHo
 import { isAdminUser } from "../../access/roles";
 import type { ExpenseReport } from "../../payload-types";
 import { ownTrainerId } from "../training/session-rules";
+import { lockUntilSaved } from "./lock";
+import { EDITABLE_STATUSES } from "./options";
 import { nextReportNumber, reportTotals, tripError, withUsdAmount } from "./report";
 
-const idOf = (value: unknown) =>
+export const idOf = (value: unknown) =>
   (value && typeof value === "object" && "id" in value ? value.id : value) as number | null | undefined;
 
 /** A public error with an explicit name (production bundling empties class names). */
-function refusal(message: string, status: number) {
+export function refusal(message: string, status: number) {
   const error = new APIError(message, status, undefined, true);
   error.name = "APIError";
   return error;
 }
 
-const receiptIds = (lines: ExpenseReport["lines"]) => [
+export const receiptIds = (lines: ExpenseReport["lines"]) => [
   ...new Set((lines ?? []).flatMap((line) => (line.receipts ?? []).map((receipt) => idOf(receipt)!))),
 ];
 
 async function newNumber(req: PayloadRequest) {
+  await lockUntilSaved("numbers", req);
   const year = new Date().getUTCFullYear();
   const { docs } = await req.payload.find({
     collection: "expense-reports",
@@ -30,6 +33,13 @@ async function newNumber(req: PayloadRequest) {
     req,
   });
   return nextReportNumber(year, docs[0]?.number);
+}
+
+/** Refuses an edit when the report was submitted while the edit was being saved. */
+async function checkStillOpen(id: number, req: PayloadRequest) {
+  await lockUntilSaved(`report-${id}`, req);
+  const { status } = await req.payload.findByID({ collection: "expense-reports", id, depth: 0, select: { status: true }, req });
+  if (!EDITABLE_STATUSES.includes(status)) throw refusal("This report can no longer be changed. Reload the page.", 400);
 }
 
 /** A trip's sessions are the claimant's own (their account's Trainer record). */
@@ -67,7 +77,10 @@ async function claimReceipts(ids: number[], claimant: number, reportId: number |
 }
 
 /** Sets what claimants cannot: claimant, number, and totals; and checks sessions and receipts are theirs. */
-export const prepareReport: CollectionBeforeChangeHook<ExpenseReport> = async ({ data, originalDoc, operation, req }) => {
+export const prepareReport: CollectionBeforeChangeHook<ExpenseReport> = async ({ data, originalDoc, operation, req, context }) => {
+  // Workflow steps (action-endpoint.ts) change no claimed details.
+  if (context.expenseAction) return data;
+  if (originalDoc?.id) await checkStillOpen(originalDoc.id, req);
   const report = { ...originalDoc, ...data };
   const trip = tripError(report.tripFrom, report.tripTo);
   if (trip !== true) throw refusal(trip, 400);

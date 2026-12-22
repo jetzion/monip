@@ -71,7 +71,7 @@ Supervisor rights and limits, as decided 2026-12-21:
 | Training preferences | Edit | - | View | - | Edit |
 | Training report and PDF | Yes | - | Yes | - | Yes |
 | Expense reports: own | Edit, submit | - | Edit, submit | Edit, submit | Edit, submit |
-| Expense reports: other people's | All | - | - | - | Trainers' and Employees', view |
+| Expense reports: other people's | All | - | - | - | Trainers' and Employees', view, once submitted (not drafts; decided 2026-12-22) |
 | Approve, return, reject | Trainers', Employees', and Supervisors' | - | - | - | Trainers' and Employees' |
 | Mark as paid | Yes | - | - | - | - |
 | Expense policy settings | Edit | - | - | - | View |
