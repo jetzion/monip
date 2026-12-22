@@ -25,7 +25,7 @@ requirements.
 -   **Next.js 16.4** with App Router; `cacheComponents` disabled because
     Payload does not guarantee full compatibility.
 -   **TypeScript** with strict type checking.
--   **Payload CMS 3.91** running inside the Next.js app, admin panel at
+-   **Payload CMS 3.97** running inside the Next.js app, admin panel at
     `/admin`. Content is read through Payload's Local API on the server
     with `overrideAccess: false`, so collection access rules always apply.
 -   **Postgres**: Docker locally, Neon in production. Schema changes ship
@@ -645,7 +645,7 @@ Update this section as decisions are confirmed.
 | Decision | Baseline | Status |
 |---|---|---|
 | Frontend | Next.js 16.4 + TypeScript; `cacheComponents` disabled for Payload; experimental `globalNotFound` for unmatched URLs | Confirmed |
-| CMS | Payload CMS 3.91 inside the Next.js app, admin at `/admin` (replaced Sanity). Pinned below the newest release when it is inside pnpm's minimum release age | Confirmed |
+| CMS | Payload CMS 3.97 inside the Next.js app, admin at `/admin` (replaced Sanity). Pinned below the newest release when it is inside pnpm's minimum release age | Confirmed |
 | Hosting | Vercel | Confirmed |
 | Styling | Tailwind CSS v4 + shadcn/ui; "Indigo Signature" palette from the logo (indigo #3d4ea0, navy #141b3a, azure #1767ad). One vivid accent, warm gold `--gold` #f5a524 (2026-11-12): primary buttons (gold with navy text, 8.4:1), links (navy text with a gold underline on light backgrounds via `link-accent`; gold text on navy), and small highlights (section bars, active nav underline, footer and form top borders, map dots, card hover, selected thumbnail). Never gold text or focus rings on white (2:1). Buttons follow REQUIREMENTS.md 8.1 (2026-11-25): one gold Primary per screen area and a gold call to action below each page band's intro (none on Contact and Privacy), outlined navy Secondary (the header CTA, catalog Search, the homepage's Explore products), deeper gold on hover (`--gold-hover` #e9961a), one azure focus ring (white on navy); the chat Send button is gold. Tinted page background #e6ebf4 with white cards (visible shadow-card), navy header-band page headers, white header and footer panels | Confirmed |
 | Package manager | pnpm | Confirmed |
