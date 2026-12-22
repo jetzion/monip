@@ -54,7 +54,7 @@ export const localDay = (iso: string | number, timeZone: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 
 /** First and last day a session covers in its own time zone (its end is exclusive). */
-export const sessionDays = (session: CalendarSession) => ({
+export const sessionDays = (session: Pick<CalendarSession, "startsAt" | "endsAt" | "timeZone">) => ({
   first: localDay(session.startsAt, session.timeZone),
   last: localDay(Date.parse(session.endsAt) - 1, session.timeZone),
 });

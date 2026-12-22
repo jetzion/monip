@@ -10,6 +10,8 @@ type Props = {
   ports: string[];
   initialShips: string[];
   initialPorts: string[];
+  /** Trainers view the preferences; only Admins and Supervisors change them. */
+  readOnly?: boolean;
 };
 
 const toggle = (set: Set<string>, value: string) => {
@@ -43,8 +45,8 @@ function GroupCount({ ticked }: { ticked: number }) {
   return ticked ? <span className="training-preferences__ticked">{ticked} ticked</span> : null;
 }
 
-/** Checkboxes for preferred ships (grouped by cruise line) and start ports, with Save. */
-export function TrainingPreferencesForm({ cruiseLines, ports, initialShips, initialPorts }: Props) {
+/** Checkboxes for preferred ships (grouped by cruise line) and start ports, with Save (locked and without Save when read-only). */
+export function TrainingPreferencesForm({ cruiseLines, ports, initialShips, initialPorts, readOnly = false }: Props) {
   const router = useRouter();
   const [ships, setShips] = useState(new Set(initialShips));
   const [chosenPorts, setPorts] = useState(new Set(initialPorts));
@@ -81,7 +83,7 @@ export function TrainingPreferencesForm({ cruiseLines, ports, initialShips, init
               </legend>
               {line.ships.map((ship) => (
                 <label key={ship} className="training-preferences__option">
-                  <input type="checkbox" checked={ships.has(ship)} onChange={() => setShips(toggle(ships, ship))} /> {ship}
+                  <input type="checkbox" disabled={readOnly} checked={ships.has(ship)} onChange={() => setShips(toggle(ships, ship))} /> {ship}
                 </label>
               ))}
             </fieldset>
@@ -98,7 +100,7 @@ export function TrainingPreferencesForm({ cruiseLines, ports, initialShips, init
             </legend>
             {ports.map((port) => (
               <label key={port} className="training-preferences__option">
-                <input type="checkbox" checked={chosenPorts.has(port)} onChange={() => setPorts(toggle(chosenPorts, port))} />{" "}
+                <input type="checkbox" disabled={readOnly} checked={chosenPorts.has(port)} onChange={() => setPorts(toggle(chosenPorts, port))} />{" "}
                 {port}
               </label>
             ))}
@@ -106,9 +108,11 @@ export function TrainingPreferencesForm({ cruiseLines, ports, initialShips, init
         </section>
       </div>
       <div className="training-preferences__actions">
-        <Button type="button" buttonStyle="primary" disabled={busy} onClick={save}>
-          {busy ? "Saving…" : "Save preferences"}
-        </Button>
+        {!readOnly && (
+          <Button type="button" buttonStyle="primary" disabled={busy} onClick={save}>
+            {busy ? "Saving…" : "Save preferences"}
+          </Button>
+        )}
         <p className="training-preferences__summary">{summary(ships.size, chosenPorts.size)}</p>
         <p role="status">{message}</p>
       </div>

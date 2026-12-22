@@ -2,6 +2,7 @@ import { DefaultTemplate } from "@payloadcms/next/templates";
 import { Gutter } from "@payloadcms/ui";
 import type { AdminViewServerProps } from "payload";
 
+import { TRAINING_ROLES } from "@/access/roles";
 import { initialsOf, initialsStyle, trainerColor } from "@/lib/admin/initials";
 import { monthOptions, readReportParams, reportQuery, totalsLabel, totalsStats, type ReportGroup, type ReportTotals } from "@/lib/training/report";
 import { loadReport, reportTrainers } from "@/lib/training/report-data";
@@ -87,12 +88,12 @@ export async function TrainingReportView({ initPageResult, params, searchParams 
   const { payload, user } = req;
   const template = { i18n: req.i18n, locale, params, payload, permissions, searchParams, user: user ?? undefined, visibleEntities };
 
-  if (user?.collection !== "users" || !["admin", "trainer"].includes(user.role ?? "")) {
+  if (user?.collection !== "users" || !TRAINING_ROLES.includes(user.role ?? "")) {
     return (
       <DefaultTemplate {...template}>
         <Gutter>
           <h1>Training report</h1>
-          <p>Only admins and trainers can see the training report.</p>
+          <p>Only admins, trainers, and supervisors can see the training report.</p>
         </Gutter>
       </DefaultTemplate>
     );

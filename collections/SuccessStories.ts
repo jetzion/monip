@@ -2,7 +2,7 @@ import { statusCell } from "../fields/statusCell";
 import type { CollectionConfig } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
-import { hiddenFromTrainers } from "../access/roles";
+import { hiddenUnlessContentUser } from "../access/roles";
 import { inlineRichTextField } from "../fields/inlineRichText";
 import { invitationQuestionField } from "../fields/invitationQuestion";
 import { slugField } from "../fields/slug";
@@ -16,7 +16,7 @@ export const SuccessStories: CollectionConfig = {
   admin: {
     group: "Website",
     components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
-    hidden: hiddenFromTrainers,
+    hidden: hiddenUnlessContentUser,
     useAsTitle: "title",
     defaultColumns: ["featuredImage", "title", "industry", "_status"],
     description:

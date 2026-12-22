@@ -4,7 +4,7 @@ import { array, number } from "payload/shared";
 import type { Home as HomeData } from "../payload-types";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
-import { hiddenFromTrainers } from "../access/roles";
+import { hiddenUnlessContentUser } from "../access/roles";
 import { sectionColors } from "../fields/sectionColors";
 import { revalidateHome } from "../hooks/revalidate";
 import { autosaveDrafts, livePreview } from "../lib/live-preview";
@@ -46,7 +46,7 @@ export const Home: GlobalConfig = {
   label: "Home page",
   admin: {
     group: "Website",
-    hidden: hiddenFromTrainers,
+    hidden: hiddenUnlessContentUser,
     description:
       "Text on the homepage. Link destinations are fixed; featured products are chosen on each product.",
     livePreview: livePreview(() => "/"),

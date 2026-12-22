@@ -20,6 +20,8 @@ import { Services } from "./collections/Services";
 import { SuccessStories } from "./collections/SuccessStories";
 import { Trainers } from "./collections/Trainers";
 import { TrainingSessions } from "./collections/TrainingSessions";
+import { ProfilePhotos } from "./collections/ProfilePhotos";
+import { TrainingPlans } from "./collections/TrainingPlans";
 import { Users } from "./collections/Users";
 import { ChatInvitation } from "./globals/ChatInvitation";
 import { TrainingCosts } from "./globals/TrainingCosts";
@@ -59,8 +61,8 @@ export default buildConfig({
       beforeNavLinks: ["/components/admin/DashboardNavLink#DashboardNavLink"],
       // Welcome, counts, and shortcuts above the dashboard cards.
       beforeDashboard: ["/components/admin/DashboardOverview#DashboardOverview"],
-      // An eye button in the login page's Password field to show the password.
-      afterLogin: ["/components/admin/PasswordReveal#PasswordReveal"],
+      // Eye buttons in every password field (login, Change Password, new user, reset) to show it.
+      providers: ["/components/admin/PasswordReveal#PasswordReveal"],
       graphics: {
         Logo: "/components/admin/AdminLogo#AdminLogo",
         Icon: "/components/admin/AdminIcon#AdminIcon",
@@ -93,7 +95,7 @@ export default buildConfig({
     },
   },
   // Order sets the admin menu: Inbox, Website, Training, then Settings.
-  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users],
+  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users, ProfilePhotos, TrainingPlans],
   globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),
@@ -126,6 +128,15 @@ export default buildConfig({
       // gets its own folder. The 1-hour cache (default: 1 year) is kept as a safety margin;
       // images.minimumCacheTTL in next.config.ts matches it.
       cacheControlMaxAge: 60 * 60,
+    }),
+    // Profile photos: same store, but each file gets a random name so its direct link
+    // cannot be guessed; Payload serves them only to signed-in users. Server uploads only
+    // (photos are small after resizing).
+    vercelBlobStorage({
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      collections: { "profile-photos": true },
+      alwaysInsertFields: true,
+      addRandomSuffix: true,
     }),
   ],
 });

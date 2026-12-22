@@ -1,6 +1,6 @@
 import type { GlobalConfig } from "payload";
 
-import { isTraining } from "../access/roles";
+import { isAdminOrSupervisor, isTraining } from "../access/roles";
 
 /**
  * Ships and start ports preferred for training, chosen on
@@ -13,7 +13,8 @@ export const TrainingPreferences: GlobalConfig = {
   admin: { hidden: true },
   access: {
     read: isTraining,
-    update: isTraining,
+    // Trainers view the preferences; Admins and Supervisors change them.
+    update: isAdminOrSupervisor,
   },
   fields: [
     { name: "ships", label: "Preferred ships", type: "text", hasMany: true },

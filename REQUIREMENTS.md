@@ -78,7 +78,9 @@ accessibility, performance, and lead generation.
 -   Internal admin tools. (An admin-only Cruise Fleet Schedule with
     Excel import was approved on 2026-10-26; see PLAN.md section 16.
     An admin-only Training Schedule was approved on 2026-10-27, and its
-    PDF training report on 2026-10-27; see PLAN.md section 17.)
+    PDF training report on 2026-10-27; see PLAN.md section 17. Expense
+    submissions, with the Employee and Supervisor roles, were approved on
+    2026-12-21; see docs/briefs/EXPENSES.md.)
 
 These may be added later after requirements and budget are confirmed.
 

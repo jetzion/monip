@@ -2,6 +2,7 @@ import { Gutter } from "@payloadcms/ui";
 import Link from "next/link";
 import type { ListViewServerProps, Where } from "payload";
 
+import { TRAINING_ROLES } from "@/access/roles";
 import type { TrainingSession } from "@/payload-types";
 import { initialsOf, trainerColor } from "@/lib/admin/initials";
 
@@ -13,6 +14,7 @@ import { trainerOption } from "@/lib/training/trainer-options";
 import { cruiseChanges } from "@/lib/training/review";
 import { readEstimate, travelStatus, type TravelRates } from "@/lib/training/estimate";
 import { TRAINING_TYPES } from "@/lib/training/schedule";
+import { canChangeTrainer, changesAllSessions, ownTrainerId } from "@/lib/training/session-rules";
 import { isInPerson, needsTravel, readTravel, trainingDays, travelDefaults } from "@/lib/training/travel";
 import { dayOf } from "@/lib/training/time";
 
@@ -34,7 +36,7 @@ const day = (iso: string) =>
 export async function TrainingListView({ payload, user, searchParams, collectionConfig }: ListViewServerProps) {
   // Payload only renders this view for users who can read the collection (admins and trainers);
   // checked again because the cruise options query bypasses access control.
-  if (user?.collection !== "users" || !["admin", "trainer"].includes(user.role ?? "")) return null;
+  if (user?.collection !== "users" || !TRAINING_ROLES.includes(user.role ?? "")) return null;
   const params = readParams(searchParams);
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
@@ -115,6 +117,9 @@ export async function TrainingListView({ payload, user, searchParams, collection
     return colorById.get(id) ?? trainerColor(id);
   };
   const trainerOptions = trainers.docs.map(trainerOption);
+  // Trainers schedule only their own sessions; Admins and Supervisors schedule anyone.
+  const ownTrainer = ownTrainerId(user);
+  const schedulable = changesAllSessions(user) ? trainerOptions : trainerOptions.filter((option) => Number(option.value) === ownTrainer);
   const homeBases: Record<string, string | null> = Object.fromEntries(
     trainers.docs.map((trainer) => [String(trainer.id), typeof trainer.homeBase === "object" ? (trainer.homeBase?.port ?? null) : null]),
   );
@@ -217,15 +222,22 @@ export async function TrainingListView({ payload, user, searchParams, collection
             <Link href={`${payload.config.routes.admin}/training-preferences`}>Training preferences</Link>.
           </p>
         )}
-        <TrainingFormClient
-          trainers={trainerOptions}
-          homeBases={homeBases}
-          rates={rates}
-          portZones={Object.fromEntries(zones.docs.map((zone) => [zone.port, zone.timeZone]))}
-          combos={combos}
-          today={today}
-          timesFilter={timesFilter}
-        />
+        {schedulable.length === 0 ? (
+          <p className="training-form__check">
+            Your account is not linked to your record under Trainers, so you can view the schedule but not schedule
+            training. Ask an admin to set Trainer record on your account.
+          </p>
+        ) : (
+          <TrainingFormClient
+            trainers={schedulable}
+            homeBases={homeBases}
+            rates={rates}
+            portZones={Object.fromEntries(zones.docs.map((zone) => [zone.port, zone.timeZone]))}
+            combos={combos}
+            today={today}
+            timesFilter={timesFilter}
+          />
+        )}
 
         <section className="training-calendar" aria-label="Training calendar">
           <TrainingReviewBanner sessions={toReview} params={params} />
@@ -241,10 +253,12 @@ export async function TrainingListView({ payload, user, searchParams, collection
               session={selected}
               trainer={nameOf(selected.trainer)}
               changes={selected.canceled ? [] : (changesById.get(selected.id) ?? [])}
-              canEdit={user.role === "admin" || !selected.startsAt || selected.startsAt > now}
+              canEdit={canChangeTrainer(user, selected.trainer) && (user.role === "admin" || !selected.startsAt || selected.startsAt > now)}
+              canCancel={canChangeTrainer(user, selected.trainer)}
               travel={selectedTravel(selected)}
               editHref={`${payload.config.routes.admin}/collections/training-sessions/${selected.id}`}
               closeHref={closeHref}
+              ownTimeZone={user.timeZone ?? null}
             />
           )}
           <TrainingCalendar month={month} today={today} days={days} sessions={sessions} params={params} />

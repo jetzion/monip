@@ -2,7 +2,7 @@
 
 import { Button, DatePicker, ReactSelect, usePreferences } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   changeChoice,
@@ -84,6 +84,7 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
     setPickerKey((key) => key + 1);
   };
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const scheduledOnCruise = useScheduledOnCruise(form.cruise?.id ?? null);
   // By Cruise/Ship (default) or By port only reorders the cruise dropdowns; By date starts from the cruise's start date.
   const [order, setOrder] = useState<PickOrder>("ship");
   const types = TRAINING_TYPES.filter((type) => typesFor(order).includes(type.value));
@@ -336,6 +337,12 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
           Add to Calendar
         </Button>
         <p className="training-form__check">{check.ready ? check.summary : check.reason}</p>
+        {scheduledOnCruise.length > 0 && (
+          <p className="training-form__warning">
+            Already scheduled on this cruise: {scheduledOnCruise.join("; ")}. Trainers cannot add the same training type
+            for another trainer.
+          </p>
+        )}
       </div>
 
       <div role="status" className="training-form__saved">
@@ -527,4 +534,22 @@ function DayCruisePicker({ combos, times, today, onChange }: DayPickerProps) {
       })}
     </>
   );
+}
+
+/** Titles of the sessions already scheduled (not canceled) on the chosen cruise, so planners avoid doubling up. */
+function useScheduledOnCruise(cruiseId: number | null): string[] {
+  const [titles, setTitles] = useState<{ cruiseId: number; titles: string[] } | null>(null);
+  useEffect(() => {
+    if (cruiseId === null) return;
+    const controller = new AbortController();
+    const query = `where[cruise][equals]=${cruiseId}&where[canceled][not_equals]=true&depth=0&limit=20&select[title]=true`;
+    fetch(`/api/training-sessions?${query}`, { credentials: "include", signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : { docs: [] }))
+      .then((result: { docs: { title?: string | null }[] }) => setTitles({ cruiseId, titles: result.docs.map((doc) => doc.title ?? "Training session") }))
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+    };
+  }, [cruiseId]);
+  return cruiseId !== null && titles?.cruiseId === cruiseId ? titles.titles : [];
 }

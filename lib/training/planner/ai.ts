@@ -7,7 +7,7 @@ import { type FormSettings, interpretPrompt, readInterpretation } from "./interp
 import { describeRules } from "./rules";
 import { planRows } from "./rows";
 import { readRules } from "./settings";
-import { readStoredPlan, type StoredPlan } from "./stored";
+import { loadOwnPlan, saveOwnPlan, type StoredPlan } from "./stored";
 import { PRESETS } from "./types";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
@@ -96,7 +96,7 @@ const SUMMARY_PROMPT = [
   "Use only the facts given. Do not invent numbers, ships, or trainers. No lists or headings.",
 ].join("\n");
 
-/** POST /api/globals/training-plan/summarize: writes and stores the AI summary of the current plan (admins and trainers only). */
+/** POST /api/globals/training-plan/summarize: writes and stores the AI summary of the caller's own plan. */
 export const summarizeEndpoint = (denied: (req: PayloadRequest) => Response | null): Endpoint => ({
   path: "/summarize",
   method: "post",
@@ -104,17 +104,15 @@ export const summarizeEndpoint = (denied: (req: PayloadRequest) => Response | nu
     const refused = denied(req);
     if (refused) return refused;
     const access = { req, user: req.user, overrideAccess: false } as const;
-    const stored = readStoredPlan((await req.payload.findGlobal({ slug: "training-plan", ...access })).current);
+    const stored = await loadOwnPlan(req);
     if (!stored) return fail(400, "There is no plan to summarize. Recommend one first.");
     const trainers = await req.payload.find({ collection: "trainers", ...access, depth: 0, limit: 0, pagination: false, select: { name: true } });
     const facts = summaryFacts(stored, new Map(trainers.docs.map((trainer) => [trainer.id, trainer.name ?? ""])));
     const completion = await completeChat({ system: SUMMARY_PROMPT, messages: [{ role: "user", content: facts }], siteUrl: siteUrl(), maxTokens: SUMMARY_TOKENS });
     if (!completion.ok) return fail(503, UNAVAILABLE);
     // Saved only if the plan was not replaced meanwhile.
-    const latest = readStoredPlan((await req.payload.findGlobal({ slug: "training-plan", ...access })).current);
-    if (latest?.createdAt === stored.createdAt) {
-      await req.payload.updateGlobal({ slug: "training-plan", data: { current: { ...latest, aiSummary: completion.reply } }, ...access });
-    }
+    const latest = await loadOwnPlan(req);
+    if (latest?.createdAt === stored.createdAt) await saveOwnPlan(req, { ...latest, aiSummary: completion.reply });
     return Response.json({ summary: completion.reply });
   },
 });

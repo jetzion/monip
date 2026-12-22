@@ -1,7 +1,7 @@
 import type { CollectionConfig, Where } from "payload";
 
 import { isContentEditor } from "../access/content";
-import { hiddenFromTrainers } from "../access/roles";
+import { hiddenUnlessContentUser } from "../access/roles";
 import { slugField } from "../fields/slug";
 import { revalidateCategories, revalidateDeletedCategory } from "../hooks/revalidate";
 
@@ -9,7 +9,7 @@ export const Categories: CollectionConfig = {
   slug: "categories",
   admin: {
     group: "Website",
-    hidden: hiddenFromTrainers,
+    hidden: hiddenUnlessContentUser,
     useAsTitle: "title",
     defaultColumns: ["title", "parent", "sortOrder"],
     description:

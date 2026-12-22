@@ -53,7 +53,7 @@ test("editors cannot read or change training preferences", async ({ page, reques
   expect((await request.post(PREFS, { headers: editor, data: { ships: [] } })).status()).toBe(403);
   await login(page, EDITOR);
   await page.goto("/admin/training-preferences");
-  await expect(page.getByText("Only admins and trainers can use training preferences.")).toBeVisible();
+  await expect(page.getByText("Only admins, trainers, and supervisors can use training preferences.")).toBeVisible();
 });
 
 test("lists cruise lines, ships, and ports, and saves the ticked ones", async ({ page, request }) => {

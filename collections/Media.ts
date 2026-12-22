@@ -2,7 +2,7 @@ import type { CollectionBeforeValidateHook, CollectionConfig } from 'payload'
 
 import { isContentEditor } from '../access/content'
 import { revalidateReplacedMedia } from '../hooks/revalidate'
-import { hiddenFromTrainers } from '../access/roles'
+import { hiddenUnlessContentUser } from '../access/roles'
 import { altFromFilename } from '../lib/media-alt'
 import { measureContentBoxHook } from '../lib/media/measure-hook'
 import { versionMediaUrl } from '../lib/media/versioned-url'
@@ -23,7 +23,7 @@ export const Media: CollectionConfig = {
   admin: {
     group: "Website",
     components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
-    hidden: hiddenFromTrainers,
+    hidden: hiddenUnlessContentUser,
     defaultColumns: ['filename', 'alt', 'updatedAt', 'download'],
   },
   access: {

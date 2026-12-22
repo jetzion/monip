@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { editTabsHiddenFromTrainers, isAdmin, isAdminField, isTraining } from "../access/roles";
+import { editTabsForAdminsAndEditors, isAdmin, isAdminField, isAdminOrTrainer, isTraining } from "../access/roles";
 import { importEndpoint } from "../lib/sailings/import-endpoint";
 import { templateEndpoint } from "../lib/sailings/template-endpoint";
 import { isTimesOnly, timesOnlyWhere } from "../lib/sailings/times-only";
@@ -47,7 +47,7 @@ export const CruiseSailings: CollectionConfig = {
     // "Hide sailings without arrival and departure times" (on by default).
     baseFilter: async ({ req }) => ((await isTimesOnly(req.payload, req.user)) ? timesOnlyWhere : null),
     components: {
-      views: { edit: editTabsHiddenFromTrainers },
+      views: { edit: editTabsForAdminsAndEditors },
       beforeList: ["/components/admin/TrainingNav#TrainingNavBeforeList"],
       beforeListTable: [
         "/components/admin/SailingActions#SailingActions",
@@ -60,7 +60,8 @@ export const CruiseSailings: CollectionConfig = {
   access: {
     read: isTraining,
     create: isAdmin,
-    update: isTraining,
+    // Trainers change Arrival and Departure only (other fields are admin-only); Supervisors view.
+    update: isAdminOrTrainer,
     delete: isAdmin,
   },
   indexes: [{ fields: ["ship", "startDate"], unique: true }],

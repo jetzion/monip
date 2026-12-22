@@ -1,6 +1,6 @@
 import type { GlobalConfig, NumberField } from "payload";
 
-import { editTabsHiddenFromTrainers, hiddenFromTrainers, isTraining } from "../access/roles";
+import { editTabsForAdminsAndEditors, isAdminOrTrainer, isTraining } from "../access/roles";
 
 /** A US dollar amount, shown with "$" and at its share of the row (`width`). */
 const amount = (name: string, label: string, description: string, width: string): NumberField => ({
@@ -23,17 +23,20 @@ export const TrainingCosts: GlobalConfig = {
   admin: {
     group: "Training",
     components: {
-      views: { edit: editTabsHiddenFromTrainers },
+      views: { edit: editTabsForAdminsAndEditors },
       elements: { Description: "/components/admin/TrainingNav#TrainingNavDescription" },
     },
     // Not in trainers' navigation (decided 2026-11-24).
-    hidden: hiddenFromTrainers,
+    // Hidden from trainers (they change rates from the session estimate); Supervisors view it from the Costs tab.
+    // Editors and Employees have no read access, so Payload hides it from them too.
+    hidden: ({ user }) => (user as { role?: string } | null)?.role === "trainer",
     description:
       "Estimated costs in US dollars, used by the training planner to compare plans and as default rates for travel estimates (Port time zones can set flight, hotel, and rideshare rates per port). Leave a value empty while it is unknown. Admins and trainers only.",
   },
   access: {
     read: isTraining,
-    update: isTraining,
+    // Supervisors view the rates only.
+    update: isAdminOrTrainer,
   },
   // Two sections (layout only: the stored fields are unchanged).
   fields: [

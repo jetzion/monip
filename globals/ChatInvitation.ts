@@ -1,7 +1,7 @@
 import type { ArrayField, GlobalConfig } from "payload";
 
 import { isContentEditor } from "../access/content";
-import { isAdminField, hiddenFromTrainers } from "../access/roles";
+import { isAdminField, hiddenUnlessContentUser } from "../access/roles";
 import { revalidateSiteGlobal } from "../hooks/revalidate";
 import { fixedPages, pickFixedPageQuestions } from "../lib/invitation/hooks";
 
@@ -34,7 +34,7 @@ export const ChatInvitation: GlobalConfig = {
   label: "Chat invitation",
   admin: {
     group: "Website",
-    hidden: hiddenFromTrainers,
+    hidden: hiddenUnlessContentUser,
     description:
       "A short question shown beside the \"Chat with us\" button for 10 seconds. Never shown on Contact, Privacy, or the 404 page.",
   },

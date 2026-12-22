@@ -2,6 +2,7 @@ import { DefaultTemplate } from "@payloadcms/next/templates";
 import { Gutter } from "@payloadcms/ui";
 import type { AdminViewServerProps } from "payload";
 
+import { TRAINING_ROLES } from "@/access/roles";
 import { getSailingFilterOptions } from "@/lib/sailings/filter-options";
 
 import { TrainingNav } from "./TrainingNav";
@@ -10,19 +11,19 @@ import { TrainingPreferencesForm } from "./TrainingPreferencesForm";
 /**
  * Training preferences at /admin/training-preferences: every cruise line, ship,
  * and start port in the Cruise Fleet Schedule, with the preferred ships and
- * ports ticked. Admins and trainers only.
+ * ports ticked. Admins and supervisors change them; trainers view them.
  */
 export async function TrainingPreferencesView({ initPageResult, params, searchParams }: AdminViewServerProps) {
   const { req, locale, permissions, visibleEntities } = initPageResult;
   const { payload, user } = req;
   const template = { i18n: req.i18n, locale, params, payload, permissions, searchParams, user: user ?? undefined, visibleEntities };
 
-  if (user?.collection !== "users" || !["admin", "trainer"].includes(user.role ?? "")) {
+  if (user?.collection !== "users" || !TRAINING_ROLES.includes(user.role ?? "")) {
     return (
       <DefaultTemplate {...template}>
         <Gutter>
           <h1>Training preferences</h1>
-          <p>Only admins and trainers can use training preferences.</p>
+          <p>Only admins, trainers, and supervisors can use training preferences.</p>
         </Gutter>
       </DefaultTemplate>
     );
@@ -33,6 +34,7 @@ export async function TrainingPreferencesView({ initPageResult, params, searchPa
     payload.findGlobal({ slug: "training-preferences", req, user, overrideAccess: false }),
   ]);
   const cruiseLines = options.cruiseLines.map((name) => ({ name, ships: options.shipsByCruiseLine[name] ?? [] }));
+  const readOnly = user.role === "trainer";
 
   return (
     <DefaultTemplate {...template}>
@@ -42,8 +44,9 @@ export async function TrainingPreferencesView({ initPageResult, params, searchPa
           <header className="training-schedule__header">
             <h1>Training preferences</h1>
             <p>
-              Every cruise line, ship, and start port in the Cruise Fleet Schedule. Tick the ships and ports preferred for
-              training, then save.
+              {readOnly
+                ? "Every cruise line, ship, and start port in the Cruise Fleet Schedule, with the ships and ports preferred for training ticked. Admins and supervisors change them."
+                : "Every cruise line, ship, and start port in the Cruise Fleet Schedule. Tick the ships and ports preferred for training, then save."}
             </p>
           </header>
           <TrainingPreferencesForm
@@ -51,6 +54,7 @@ export async function TrainingPreferencesView({ initPageResult, params, searchPa
             ports={options.ports}
             initialShips={preferences.ships ?? []}
             initialPorts={preferences.ports ?? []}
+            readOnly={readOnly}
           />
         </Gutter>
       </div>

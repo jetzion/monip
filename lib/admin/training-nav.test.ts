@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { currentTab, trainingTabs } from "./training-nav";
 
 describe("trainingTabs", () => {
-  it("shows Costs to admins only", () => {
+  it("shows Costs to admins and supervisors only", () => {
     expect(trainingTabs("admin").map((tab) => tab.label)).toContain("Costs");
+    expect(trainingTabs("supervisor").map((tab) => tab.label)).toContain("Costs");
     expect(trainingTabs("trainer").map((tab) => tab.label)).not.toContain("Costs");
     expect(trainingTabs("trainer")[0].label).toBe("Schedule");
   });

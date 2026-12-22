@@ -1,3 +1,5 @@
+import type { PayloadRequest } from "payload";
+
 import { NO_RULES, type Plan, type PlanSettings } from "./types";
 
 /** What happened when the admin accepted an item. */
@@ -28,4 +30,32 @@ export function readStoredPlan(value: unknown): StoredPlan | null {
   if (!isStoredPlan(value)) return null;
   const { settings } = value;
   return { ...value, settings: { ...settings, ports: settings.ports ?? [], trainers: settings.trainers ?? [], rules: settings.rules ?? NO_RULES } };
+}
+
+/** The signed-in person's own plan record (Training plans), read under their access rules. */
+async function ownRecord(req: PayloadRequest) {
+  if (!req.user) return undefined;
+  const found = await req.payload.find({
+    collection: "training-plans",
+    where: { owner: { equals: req.user.id } },
+    limit: 1,
+    depth: 0,
+    req,
+    user: req.user,
+    overrideAccess: false,
+  });
+  return found.docs[0];
+}
+
+/** The signed-in person's current plan, or null. */
+export async function loadOwnPlan(req: PayloadRequest): Promise<StoredPlan | null> {
+  return readStoredPlan((await ownRecord(req))?.current);
+}
+
+/** Saves (or, with null, clears) the signed-in person's current plan; other people's plans are untouched. */
+export async function saveOwnPlan(req: PayloadRequest, current: StoredPlan | null): Promise<void> {
+  const access = { req, user: req.user, overrideAccess: false, depth: 0 } as const;
+  const record = await ownRecord(req);
+  if (record) await req.payload.update({ collection: "training-plans", id: record.id, data: { current }, ...access });
+  else if (current && req.user) await req.payload.create({ collection: "training-plans", data: { owner: req.user.id, current }, ...access });
 }

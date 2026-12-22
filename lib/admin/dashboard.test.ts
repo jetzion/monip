@@ -18,6 +18,11 @@ describe("dashboardTiles", () => {
     expect(labels("trainer")).toEqual(["Training, next 30 days"]);
   });
 
+  it("shows supervisors training only, and employees nothing", () => {
+    expect(labels("supervisor")).toEqual(["Training, next 30 days"]);
+    expect(labels("employee")).toEqual([]);
+  });
+
   it("shows nothing without a role", () => {
     expect(labels(undefined)).toEqual([]);
   });
@@ -40,13 +45,18 @@ describe("dashboardTiles", () => {
 
 describe("dashboardActions", () => {
   it("gives each role exactly one primary action", () => {
-    for (const role of ["admin", "editor", "trainer"]) {
+    for (const role of ["admin", "editor", "trainer", "supervisor"]) {
       expect(dashboardActions(role).filter((action) => action.primary)).toHaveLength(1);
     }
   });
 
   it("gives trainers training actions only", () => {
     expect(dashboardActions("trainer").map((action) => action.label)).toEqual(["Schedule training", "Training planner"]);
+  });
+
+  it("gives supervisors training actions and employees none (no website shortcuts)", () => {
+    expect(dashboardActions("supervisor").map((action) => action.label)).toEqual(["Schedule training", "Training planner"]);
+    expect(dashboardActions("employee")).toEqual([]);
   });
 });
 

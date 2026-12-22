@@ -35,7 +35,10 @@ type Session = { id: number; canceled?: boolean; startTime?: string };
 let admin: Record<string, string>;
 let trainer: Record<string, string>;
 let trainerId: number;
+let otherTrainerId: number;
+let trainerUserId: number;
 let cruiseId: number;
+let otherCruiseId: number;
 
 /** An online session on the given day (Rome time, 09:00 unless given). */
 const online = (date: string, startTime = "09:00") => ({
@@ -65,13 +68,31 @@ test.beforeAll(async ({ request }) => {
   trainer = await auth(request, TRAINER);
   const created = await request.post("/api/trainers", { headers: admin, data: { firstName: "E2E", lastName: `Role ${RUN}` } });
   trainerId = ((await created.json()) as { doc: { id: number } }).doc.id;
-  const sailings = await request.get("/api/cruise-sailings?limit=1&depth=0", { headers: admin });
-  cruiseId = ((await sailings.json()) as { docs: { id: number }[] }).docs[0].id;
+  const other = await request.post("/api/trainers", { headers: admin, data: { firstName: "E2E", lastName: `Other ${RUN}` } });
+  otherTrainerId = ((await other.json()) as { doc: { id: number } }).doc.id;
+  // The trainer's account is linked to their record under Trainers, as a real trainer's would be.
+  trainerUserId = ((await (await request.get("/api/users/me", { headers: trainer })).json()) as { user: { id: number } }).user.id;
+  const linked = await request.patch(`/api/users/${trainerUserId}`, { headers: admin, data: { trainer: trainerId } });
+  expect(linked.ok(), await linked.text()).toBe(true);
+  // Sailings of its own: other specs schedule on existing sailings in parallel workers.
+  [cruiseId, otherCruiseId] = await Promise.all(
+    ["A", "B"].map(async (letter) => {
+      const sailing = await request.post("/api/cruise-sailings", {
+        headers: admin,
+        data: { cruiseLine: "E2E Line", ship: `E2E Role ${letter} ${RUN}`, startDate: "2030-01-10T12:00:00.000Z", nights: 7, startPort: "Miami, Florida", arrival: "07:00", departure: "16:00" },
+      });
+      expect(sailing.ok(), await sailing.text()).toBe(true);
+      return ((await sailing.json()) as { doc: { id: number } }).doc.id;
+    }),
+  );
 });
 
 test.afterAll(async ({ request }) => {
   await request.delete(`/api/training-sessions?where[trainer][equals]=${trainerId}`, { headers: admin });
+  await request.delete(`/api/training-sessions?where[trainer][equals]=${otherTrainerId}`, { headers: admin });
   await request.delete(`/api/trainers/${trainerId}`, { headers: admin });
+  await request.delete(`/api/trainers/${otherTrainerId}`, { headers: admin });
+  for (const id of [cruiseId, otherCruiseId]) await request.delete(`/api/cruise-sailings/${id}`, { headers: admin });
   users("delete");
 });
 
@@ -165,12 +186,12 @@ test("trainers change sessions until they start, then can only cancel or restore
 });
 
 test("a canceled session frees the trainer until it is restored", async ({ request }) => {
-  const first = await create(request, trainer, online("2030-03-05"));
-  const clash = await request.post("/api/training-sessions", { headers: trainer, data: online("2030-03-05", "10:00") });
+  const first = await create(request, trainer, online("2030-08-05"));
+  const clash = await request.post("/api/training-sessions", { headers: trainer, data: online("2030-08-05", "10:00") });
   expect(clash.status()).toBe(400);
 
   expect((await patch(request, first.id, { canceled: true })).ok()).toBe(true);
-  const second = await create(request, trainer, online("2030-03-05", "10:00"));
+  const second = await create(request, trainer, online("2030-08-05", "10:00"));
   expect(second.id).toBeGreaterThan(0);
 
   const restore = await patch(request, first.id, { canceled: false });
@@ -284,4 +305,125 @@ test("only admins and trainers can look up travel prices", async ({ request, pla
   // A trainer is let in; an incomplete request is refused before anything is looked up.
   const missing = await request.post("/api/training-sessions/estimate", { headers: trainer, data: { port: "Miami, Florida" } });
   expect([400, 503]).toContain(missing.status());
+});
+
+test("a port's time zone is picked from the searchable list; trainers see it locked", async ({ browser, request }) => {
+  const port = `E2E Role Port ${RUN}`;
+  const adminPage = await browser.newPage();
+  let id: number | undefined;
+  try {
+    await login(adminPage, ADMIN);
+    await adminPage.goto("/admin/collections/port-time-zones/create");
+    await adminPage.getByRole("textbox", { name: /^Start port/ }).fill(port);
+    await adminPage.getByRole("combobox", { name: /^Time zone/ }).fill("Galveston");
+    await adminPage.getByRole("option", { name: /America\/Chicago/ }).click();
+    await adminPage.getByRole("button", { name: "Save" }).click();
+    await expect(adminPage.getByText("successfully")).toBeVisible();
+    const saved = (await (await request.get(`/api/port-time-zones?where[port][equals]=${encodeURIComponent(port)}`, { headers: admin })).json()) as {
+      docs: { id: number; timeZone: string }[];
+    };
+    id = saved.docs[0].id;
+    expect(saved.docs[0].timeZone).toBe("America/Chicago");
+
+    const trainerPage = await browser.newPage();
+    await login(trainerPage, TRAINER);
+    await trainerPage.goto(`/admin/collections/port-time-zones/${id}`);
+    await expect(trainerPage.locator(".time-zone-field")).toContainText("America/Chicago");
+    // Locked: Payload's select renders no input to type in when disabled.
+    await expect(trainerPage.locator(".time-zone-field .rs--is-disabled")).toBeVisible();
+    await expect(trainerPage.getByRole("combobox", { name: /^Time zone/ })).toHaveCount(0);
+    await trainerPage.close();
+  } finally {
+    if (id) await request.delete(`/api/port-time-zones/${id}`, { headers: admin });
+    await adminPage.close();
+  }
+});
+
+test("trainers see every session but change only their own", async ({ page, request }) => {
+  // On another cruise: a cruise another trainer has is covered by its own test below.
+  const others = await create(request, admin, { ...online("2030-05-06"), cruise: otherCruiseId, trainer: otherTrainerId });
+  expect((await request.get(`/api/training-sessions/${others.id}`, { headers: trainer })).ok()).toBe(true);
+
+  // Another trainer's session: no editing, canceling, or deleting.
+  expect((await patch(request, others.id, { startTime: "10:00" })).ok()).toBe(false);
+  expect((await patch(request, others.id, { canceled: true })).ok()).toBe(false);
+  expect((await request.delete(`/api/training-sessions/${others.id}`, { headers: trainer })).ok()).toBe(false);
+  const unchanged = (await (await request.get(`/api/training-sessions/${others.id}`, { headers: admin })).json()) as Session;
+  expect(unchanged).toMatchObject({ startTime: "09:00", canceled: false });
+
+  // Scheduling for, or moving their own session to, another trainer is refused.
+  const forOther = await request.post("/api/training-sessions", { headers: trainer, data: { ...online("2030-05-07"), cruise: otherCruiseId, trainer: otherTrainerId } });
+  expect(forOther.status()).toBe(403);
+  expect(await forOther.text()).toContain("Trainers can only schedule and change their own sessions.");
+  const own = await create(request, trainer, online("2030-05-08"));
+  expect((await patch(request, own.id, { trainer: otherTrainerId })).status()).toBe(403);
+
+  // The schedule shows another trainer's session without Edit, Delete, or Cancel.
+  await login(page, TRAINER);
+  await page.goto(`/admin/collections/training-sessions?calMonth=2030-05&calSession=${others.id}`);
+  const details = page.getByRole("region", { name: "Session details" });
+  await expect(details.getByText("Scheduled")).toBeVisible();
+  await expect(details.getByRole("link", { name: "Edit" })).toHaveCount(0);
+  await expect(details.getByRole("button", { name: "Delete" })).toHaveCount(0);
+  await expect(details.getByRole("button", { name: "Cancel session" })).toHaveCount(0);
+  // Their own session keeps all three.
+  await page.goto(`/admin/collections/training-sessions?calMonth=2030-05&calSession=${own.id}`);
+  await expect(details.getByRole("link", { name: "Edit" })).toBeVisible();
+  await expect(details.getByRole("button", { name: "Cancel session" })).toBeVisible();
+});
+
+test("a trainer whose account is not linked to a Trainers record views the schedule only", async ({ page, request }) => {
+  await request.patch(`/api/users/${trainerUserId}`, { headers: admin, data: { trainer: null } });
+  try {
+    expect((await request.post("/api/training-sessions", { headers: trainer, data: online("2030-06-03") })).status()).toBe(403);
+    expect((await request.get("/api/training-sessions?limit=1", { headers: trainer })).ok()).toBe(true);
+    await login(page, TRAINER);
+    await page.goto("/admin/collections/training-sessions");
+    await expect(page.getByText("Your account is not linked to your record under Trainers")).toBeVisible();
+  } finally {
+    await request.patch(`/api/users/${trainerUserId}`, { headers: admin, data: { trainer: trainerId } });
+  }
+});
+
+test("trainers cannot add a training type another trainer has on that cruise; admins can", async ({ request }) => {
+  const taken = await create(request, admin, { ...online("2030-07-01"), cruise: otherCruiseId, trainer: otherTrainerId });
+  try {
+    const refused = await request.post("/api/training-sessions", { headers: trainer, data: { ...online("2030-07-02"), cruise: otherCruiseId } });
+    expect(refused.status()).toBe(403);
+    expect(await refused.text()).toContain("Another trainer already has this training on this cruise");
+    // Admins are only warned in the form.
+    const allowed = await create(request, admin, { ...online("2030-07-03"), cruise: otherCruiseId });
+    await request.delete(`/api/training-sessions/${allowed.id}`, { headers: admin });
+  } finally {
+    await request.delete(`/api/training-sessions/${taken.id}`, { headers: admin });
+  }
+});
+
+test("a trainer plans only for themself, in a plan of their own", async ({ request }) => {
+  const settings = { from: "2030-03-01", to: "2030-03-31", preset: "balanced", trainers: [otherTrainerId] };
+  const recommended = await request.post("/api/globals/training-plan/recommend", { headers: trainer, data: settings });
+  expect(recommended.ok(), await recommended.text()).toBe(true);
+  const plans = (await (await request.get("/api/training-plans?depth=0", { headers: trainer })).json()) as {
+    docs: { owner: number; current: { settings: { trainers: number[] } } }[];
+  };
+  // Only their own plan is visible, and it covers only their own trainer, whatever was asked.
+  expect(plans.docs).toHaveLength(1);
+  expect(plans.docs[0].owner).toBe(trainerUserId);
+  expect(plans.docs[0].current.settings.trainers).toEqual([trainerId]);
+
+  const edit = await request.post("/api/globals/training-plan/edit", {
+    headers: trainer,
+    data: { index: 0, cruise: cruiseId, trainer: otherTrainerId, type: "online", save: false },
+  });
+  expect(edit.status()).toBe(403);
+  expect((await request.post("/api/globals/training-plan/clear", { headers: trainer })).ok()).toBe(true);
+
+  // Without a linked Trainers record, a trainer cannot plan.
+  await request.patch(`/api/users/${trainerUserId}`, { headers: admin, data: { trainer: null } });
+  try {
+    const unlinked = await request.post("/api/globals/training-plan/recommend", { headers: trainer, data: settings });
+    expect(unlinked.status()).toBe(403);
+  } finally {
+    await request.patch(`/api/users/${trainerUserId}`, { headers: admin, data: { trainer: trainerId } });
+  }
 });

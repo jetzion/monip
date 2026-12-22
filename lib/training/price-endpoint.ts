@@ -21,7 +21,7 @@ export const priceLookupEndpoint: Endpoint = {
   method: "post",
   handler: async (req) => {
     if (!req.user) return fail(401, "Log in to look up travel prices.");
-    if (!isTrainingUser(req)) return fail(403, "Only admins and trainers can look up travel prices.");
+    if (!isTrainingUser(req)) return fail(403, "Only admins, trainers, and supervisors can look up travel prices.");
     const apiKey = process.env.FIRECRAWL_API_KEY;
     if (!apiKey) return fail(503, "Online price lookup is not set up. Use the rates or enter the amounts.");
 

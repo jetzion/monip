@@ -60,3 +60,30 @@ test("the eye button shows the password while typing, hides it again, and sign-i
   await page.getByRole("button", { name: "Login" }).click();
   await expect(page).toHaveURL(/\/admin\/?$/);
 });
+
+test("Change Password on a user page has an eye in both password fields", async ({ page }) => {
+  await page.goto("/admin/login");
+  await page.fill("#field-email", ADMIN);
+  await page.fill("#field-password", PASSWORD);
+  await page.getByRole("button", { name: "Login" }).click();
+  await expect(page).toHaveURL(/\/admin\/?$/);
+
+  await page.goto("/admin/account");
+  await page.getByRole("button", { name: "Change Password" }).click();
+  const password = page.locator("#field-password");
+  const confirm = page.locator("#field-confirm-password");
+  await password.fill("not-saved-1");
+  await confirm.fill("not-saved-1");
+
+  // Each eye shows only its own field.
+  await page.getByRole("button", { name: "Show confirmed password" }).click();
+  await expect(confirm).toHaveAttribute("type", "text");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+
+  // Closing Change Password removes the fields and their eyes; nothing is saved.
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(password).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Show (confirmed )?password/ })).toHaveCount(0);
+});
