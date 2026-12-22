@@ -1,6 +1,6 @@
 import type { Access, CollectionBeforeChangeHook, CollectionConfig } from "payload";
 
-import { claimsExpenses, isAdminUser, receiptsReadableBy } from "../access/roles";
+import { claimsExpenses, expensesReadableBy, isAdminUser } from "../access/roles";
 import { PRIVATE_CACHE_CONTROL } from "../lib/receipts/private-blob";
 
 /** iPhones convert HEIC photos to JPEG when a file field accepts only these. */
@@ -27,7 +27,7 @@ export const Receipts: CollectionConfig = {
   labels: { singular: "Receipt", plural: "Receipts" },
   admin: { hidden: true },
   access: {
-    read: receiptsReadableBy,
+    read: expensesReadableBy("owner"),
     create: ({ req }) => claimsExpenses(req),
     // A receipt is evidence: replace it by deleting it and uploading another.
     update: () => false,

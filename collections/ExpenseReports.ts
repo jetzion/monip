@@ -1,0 +1,104 @@
+import type { Access, CollectionConfig, FieldAccess, Where } from "payload";
+
+import { claimsExpenses, expensesReadableBy, isAdminField, isAdminUser } from "../access/roles";
+import { deleteReceipts, prepareReport } from "../lib/expenses/hooks";
+import { CURRENCIES, EDITABLE_STATUSES, EXPENSE_CATEGORIES, PAID_WITH, REPORT_STATUSES } from "../lib/expenses/options";
+import { amountError, monthError } from "../lib/expenses/report";
+
+const never: FieldAccess = () => false;
+/** Set by the server (lib/expenses/hooks.ts), never by the person saving. */
+const setByServer = { access: { create: never, update: never }, admin: { readOnly: true } };
+const dayOnly = { date: { pickerAppearance: "dayOnly" as const, displayFormat: "d MMM yyyy" } };
+
+/** Admins reach anyone's report in `adminStatuses`; everyone else only their own in `ownStatuses`. */
+const inStatus =
+  (adminStatuses: string[], ownStatuses: string[]): Access =>
+  ({ req }) => {
+    if (isAdminUser(req)) return { status: { in: adminStatuses } };
+    if (!claimsExpenses(req) || !req.user) return false;
+    const own: Where = { and: [{ status: { in: ownStatuses } }, { claimant: { equals: req.user.id } }] };
+    return own;
+  };
+
+/**
+ * Work costs claimed for a trip or a month (docs/briefs/EXPENSES.md). A draft may be
+ * incomplete: only formats and ownership are checked on save. Not in the admin menu yet:
+ * its own screens follow.
+ */
+export const ExpenseReports: CollectionConfig = {
+  slug: "expense-reports",
+  labels: { singular: "Expense report", plural: "Expenses" },
+  admin: { group: "Training", hidden: true, useAsTitle: "number" },
+  defaultSort: "-createdAt",
+  access: {
+    read: expensesReadableBy("claimant"),
+    create: ({ req }) => claimsExpenses(req),
+    update: inStatus(EDITABLE_STATUSES, EDITABLE_STATUSES),
+    delete: inStatus(["draft", "rejected"], ["draft"]),
+  },
+  hooks: { beforeChange: [prepareReport], afterDelete: [deleteReceipts] },
+  fields: [
+    { name: "number", type: "text", unique: true, index: true, ...setByServer },
+    {
+      name: "status",
+      type: "select",
+      required: true,
+      defaultValue: "draft",
+      index: true,
+      options: [...REPORT_STATUSES],
+      ...setByServer,
+    },
+    {
+      // Not required, so a report outlives a deleted account; claimantName stays.
+      name: "claimant",
+      type: "relationship",
+      relationTo: "users",
+      index: true,
+      access: { create: isAdminField, update: never },
+      admin: { description: "Admins can choose someone else; otherwise you." },
+    },
+    { name: "claimantName", label: "Claimant name", type: "text", ...setByServer },
+    { name: "purpose", type: "text", maxLength: 200 },
+    {
+      name: "period",
+      type: "select",
+      required: true,
+      defaultValue: "trip",
+      options: [
+        { label: "Trip", value: "trip" },
+        { label: "Month", value: "month" },
+      ],
+    },
+    { name: "tripFrom", label: "Trip from", type: "date", admin: dayOnly },
+    { name: "tripTo", label: "Trip to", type: "date", admin: dayOnly },
+    { name: "month", type: "text", validate: (value: string | null | undefined) => monthError(value) },
+    { name: "sessions", label: "Training sessions", type: "relationship", relationTo: "training-sessions", hasMany: true },
+    {
+      name: "lines",
+      label: "Expenses",
+      type: "array",
+      maxRows: 200,
+      fields: [
+        { name: "date", type: "date", admin: dayOnly },
+        { name: "category", type: "select", options: EXPENSE_CATEGORIES.map(({ label, value }) => ({ label, value })) },
+        { name: "merchant", type: "text", maxLength: 200 },
+        { name: "description", type: "text", maxLength: 500 },
+        { name: "amount", type: "number", validate: (value: number | null | undefined) => amountError(value) },
+        { name: "currency", type: "select", required: true, defaultValue: "USD", options: [...CURRENCIES] },
+        {
+          name: "usdAmount",
+          label: "Amount in USD",
+          type: "number",
+          validate: (value: number | null | undefined) => amountError(value),
+          admin: { description: "For other currencies: the USD amount on your card statement." },
+        },
+        { name: "paidWith", label: "Paid with", type: "select", required: true, defaultValue: "personalCard", options: [...PAID_WITH] },
+        { name: "receipts", type: "upload", relationTo: "receipts", hasMany: true, maxRows: 10 },
+        { name: "missingReceiptReason", label: "Why is there no receipt?", type: "text", maxLength: 500 },
+      ],
+    },
+    { name: "claimedTotal", label: "Claimed (USD)", type: "number", ...setByServer },
+    { name: "reimbursableTotal", label: "To pay back (USD)", type: "number", ...setByServer },
+    { name: "notes", label: "Notes to approver", type: "textarea", maxLength: 2000 },
+  ],
+};
