@@ -14,13 +14,13 @@ export function MobileNav({ items }: Props) {
   const [open, setOpen] = useState(false);
   const toggle = (next: boolean) => startTransition(() => setOpen(next));
 
+  // Always listening, so Escape pressed while the menu is still opening closes it too.
   useEffect(() => {
-    if (!open) return;
     const onKey = (event: KeyboardEvent) =>
       event.key === "Escape" && startTransition(() => setOpen(false));
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, []);
 
   return (
     <div className="lg:hidden">
