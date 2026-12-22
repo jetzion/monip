@@ -73,12 +73,12 @@ test("only images and PDFs are accepted", async ({ request }) => {
   expect((await upload(request, "employee", pdf)).status()).toBe(201);
 });
 
-test("a receipt opens only for its owner, admins, and the supervisor of its owner", async ({ request }) => {
+test("before its report is submitted, a receipt opens only for its owner and admins", async ({ request }) => {
   const readers: Record<keyof typeof receipts, Role[]> = {
     admin: ["admin"],
     supervisor: ["admin", "supervisor"],
-    trainer: ["admin", "supervisor", "trainer"],
-    employee: ["admin", "supervisor", "employee"],
+    trainer: ["admin", "trainer"],
+    employee: ["admin", "employee"],
   };
   for (const [owner, allowed] of Object.entries(readers) as [keyof typeof receipts, Role[]][]) {
     for (const role of ROLES) {

@@ -7,20 +7,20 @@ const labels = (role: string | undefined) => dashboardTiles(role, now).map((tile
 
 describe("dashboardTiles", () => {
   it("shows admins inquiries, products, and training", () => {
-    expect(labels("admin")).toEqual(["Inquiries, last 30 days", "Published products", "Product drafts", "Training, next 30 days"]);
+    expect(labels("admin")).toEqual(["Inquiries, last 30 days", "Published products", "Product drafts", "Training, next 30 days", "Expenses to review"]);
   });
 
-  it("shows editors products only, never inquiries or training", () => {
+  it("shows editors products only, never inquiries, training, or expenses", () => {
     expect(labels("editor")).toEqual(["Published products", "Product drafts"]);
   });
 
-  it("shows trainers training only, never website content", () => {
-    expect(labels("trainer")).toEqual(["Training, next 30 days"]);
+  it("shows trainers training and their expenses, never website content", () => {
+    expect(labels("trainer")).toEqual(["Training, next 30 days", "Expense reports to finish"]);
   });
 
-  it("shows supervisors training only, and employees nothing", () => {
-    expect(labels("supervisor")).toEqual(["Training, next 30 days"]);
-    expect(labels("employee")).toEqual([]);
+  it("shows supervisors training and expenses to review, and employees their expenses", () => {
+    expect(labels("supervisor")).toEqual(["Training, next 30 days", "Expenses to review"]);
+    expect(labels("employee")).toEqual(["Expense reports to finish"]);
   });
 
   it("shows nothing without a role", () => {
@@ -45,18 +45,18 @@ describe("dashboardTiles", () => {
 
 describe("dashboardActions", () => {
   it("gives each role exactly one primary action", () => {
-    for (const role of ["admin", "editor", "trainer", "supervisor"]) {
+    for (const role of ["admin", "editor", "trainer", "supervisor", "employee"]) {
       expect(dashboardActions(role).filter((action) => action.primary)).toHaveLength(1);
     }
   });
 
-  it("gives trainers training actions only", () => {
-    expect(dashboardActions("trainer").map((action) => action.label)).toEqual(["Schedule training", "Training planner"]);
+  it("gives trainers training and expense actions only", () => {
+    expect(dashboardActions("trainer").map((action) => action.label)).toEqual(["Schedule training", "Training planner", "New expense report"]);
   });
 
-  it("gives supervisors training actions and employees none (no website shortcuts)", () => {
-    expect(dashboardActions("supervisor").map((action) => action.label)).toEqual(["Schedule training", "Training planner"]);
-    expect(dashboardActions("employee")).toEqual([]);
+  it("gives supervisors training and expense actions, and employees expenses only (no website shortcuts)", () => {
+    expect(dashboardActions("supervisor").map((action) => action.label)).toEqual(["Schedule training", "Training planner", "New expense report"]);
+    expect(dashboardActions("employee").map((action) => action.label)).toEqual(["New expense report"]);
   });
 });
 
@@ -83,6 +83,6 @@ describe("timeAgo", () => {
 
 describe("tile sections", () => {
   it("colour each count by its menu group", () => {
-    expect(dashboardTiles("admin", now).map((tile) => tile.section)).toEqual(["inbox", "website", "website", "training"]);
+    expect(dashboardTiles("admin", now).map((tile) => tile.section)).toEqual(["inbox", "website", "website", "training", "expenses"]);
   });
 });

@@ -66,6 +66,7 @@ test("supervisors see the training data, and change sessions and preferences onl
     "/api/trainers",
     "/api/port-time-zones?limit=1",
     "/api/globals/training-costs",
+    "/api/globals/expense-policy",
     PREFS,
     "/api/globals/training-plan",
   ]) {
@@ -125,6 +126,7 @@ test("employees reach nothing but their own account", async ({ request }) => {
     "/api/trainers",
     "/api/port-time-zones?limit=1",
     "/api/globals/training-costs",
+    "/api/globals/expense-policy",
     PREFS,
     "/api/globals/training-plan",
     "/api/inquiries",
@@ -165,6 +167,7 @@ test("the admin shows supervisors the training tools with Costs, and no website"
   await expect(page.getByRole("button", { name: "Save preferences" })).toBeVisible();
   await page.goto("/admin/globals/training-costs");
   await expect(page.getByRole("link", { name: "Costs", exact: true })).toBeVisible();
+  await expect(page.locator(".training-nav").getByRole("link", { name: /Expense/ })).toHaveCount(0);
 });
 
 test("the admin shows employees no website or training pages", async ({ page }) => {

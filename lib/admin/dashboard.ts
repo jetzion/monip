@@ -3,7 +3,7 @@ import type { CollectionSlug, Where } from "payload";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The admin menu group a tile belongs to; it takes that group's colour. */
-export type DashboardSection = "inbox" | "website" | "training";
+export type DashboardSection = "inbox" | "website" | "training" | "expenses";
 
 /** A count shown at the top of the dashboard, linking to the list it counts. */
 export type DashboardTile = {
@@ -24,8 +24,8 @@ export type DashboardAction = {
   site?: boolean;
 };
 
-/** The counts each role sees: content for admins and editors, inquiries for admins, training for admins, trainers, and supervisors. */
-export function dashboardTiles(role: string | undefined, now: Date): DashboardTile[] {
+/** The counts each role sees: content for admins and editors, inquiries for admins, training for admins, trainers, and supervisors, expenses for all but editors. */
+export function dashboardTiles(role: string | undefined, now: Date, userId?: number): DashboardTile[] {
   const tiles: DashboardTile[] = [];
   if (role === "admin") {
     tiles.push({
@@ -69,16 +69,36 @@ export function dashboardTiles(role: string | undefined, now: Date): DashboardTi
       },
     });
   }
+  const expenses = { section: "expenses", collection: "expense-reports" } as const;
+  if (role === "admin" || role === "supervisor") {
+    // Their own reports are reviewed by someone else.
+    tiles.push({
+      ...expenses,
+      label: "Expenses to review",
+      path: "/collections/expense-reports?status=submitted",
+      where: { and: [{ status: { equals: "submitted" } }, { claimant: { not_equals: userId } }] },
+    });
+  }
+  if (role === "trainer" || role === "employee") {
+    tiles.push({
+      ...expenses,
+      label: "Expense reports to finish",
+      path: "/collections/expense-reports",
+      where: { status: { in: ["draft", "returned"] } },
+    });
+  }
   return tiles;
 }
 
 /** Shortcuts to the most common tasks; one primary action per role. */
 export function dashboardActions(role: string | undefined): DashboardAction[] {
-  if (role === "employee") return [];
+  const newReport = { label: "New expense report", path: "/collections/expense-reports/create" };
+  if (role === "employee") return [{ ...newReport, primary: true }];
   if (role === "trainer" || role === "supervisor") {
     return [
       { label: "Schedule training", path: "/collections/training-sessions", primary: true },
       { label: "Training planner", path: "/training-planner" },
+      newReport,
     ];
   }
   return [

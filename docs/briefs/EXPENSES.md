@@ -25,7 +25,7 @@ agreed defaults unless changed.
 | Deadline | Reports within 30 days after the trip or expense (decided 2026-12-21) |
 | Meals | Actual receipts and a daily allowance, with caps that vary by place (decided 2026-12-21; see section 3) |
 | Mileage and per diem rates | US federal rates (decided 2026-12-21; see section 3) |
-| Where it lives | Admin, group **Training**, menu item **Expenses**; never on public pages, search, the sitemap, or the chat |
+| Where it lives | Admin, own menu section **Expenses** (decided 2026-12-22): Expense reports, Expense policy; never on public pages, search, the sitemap, or the chat |
 
 ## 1. Roles and access
 
@@ -71,12 +71,12 @@ Supervisor rights and limits, as decided 2026-12-21:
 | Training preferences | Edit | - | View | - | Edit |
 | Training report and PDF | Yes | - | Yes | - | Yes |
 | Expense reports: own | Edit, submit | - | Edit, submit | Edit, submit | Edit, submit |
-| Expense reports: other people's | All | - | - | - | Trainers' and Employees', view |
+| Expense reports: other people's | All | - | - | - | Trainers' and Employees', view, once submitted (not drafts; decided 2026-12-22) |
 | Approve, return, reject | Trainers', Employees', and Supervisors' | - | - | - | Trainers' and Employees' |
 | Mark as paid | Yes | - | - | - | - |
 | Expense policy settings | Edit | - | - | - | View |
 | Export | All | - | Own | Own | Own, plus Trainers' and Employees' |
-| Delete a report | Drafts and rejected | - | Own drafts | Own drafts | Own drafts |
+| Delete a report | Any status (decided 2026-12-22, for testing; see section 11) | - | Own drafts | Own drafts | Own drafts |
 
 Rules:
 
@@ -286,6 +286,13 @@ policy** global next to **Training planning costs**):
 Warnings never block approval; they are shown to the reviewer next to the
 line.
 
+Built 2026-12-22: the settings page **Expense policy** (receipt amount, days
+around the trip, days to submit) and the checks for receipts, trip dates, late
+reports, and duplicates. On a monthly report, lateness counts from each
+expense's date; time spent in review does not count. One explanation covers all
+of a report's warnings and is kept in its history. Still to build: hotel rate,
+estimate, meal, and mileage checks.
+
 ## 6. Comparison with the estimate
 
 Sessions already hold an estimate (Flight, Hotel, Car rental, Rideshare, in
@@ -313,8 +320,14 @@ Receipts show names, addresses, and partial card numbers, so they are
 - HEIC photos (iPhone): the upload accepts JPEG, PNG, WebP, and PDF only, so
   iPhones convert HEIC themselves. HEIC files sent from a computer are refused.
 - No bank account, card numbers, or government IDs are entered in the site.
-- Expense data is not sent to OpenRouter, Firecrawl, or any outside service
-  (**Proposed:** receipt reading by AI is out of scope; see Later).
+- **Receipts are read by AI** (decided 2026-12-22): shop, date, amount,
+  currency, category, and items. The receipt goes to OpenRouter, only to the
+  model in `OPENROUTER_MODEL`, through providers that do not store or train on
+  it; never to the free models used for product descriptions. No other expense
+  data is sent to an outside service. What AI filled in is marked "Read by AI,
+  not checked" until a person saves the expense.
+- **Scanning with a phone** (decided 2026-12-22): a report's QR code works for
+  30 minutes, without signing in, and only adds receipts to that report.
 - Logs never contain amounts, receipts, or personal details.
 
 ## 8. Screens
@@ -395,6 +408,9 @@ and each report's status to its claimant.
 - Reports and receipts are kept for 7 years after payment, then deleted
   (decided 2026-12-21).
 - Deleting a trainer or a session does not delete its expense reports.
+- Admins can delete a report in any status, with its receipts and history
+  (decided 2026-12-22, mainly for testing). This conflicts with keeping paid
+  reports for 7 years: limit it again before real use.
 
 ## Out of scope
 
@@ -402,7 +418,6 @@ and each report's status to its claimant.
 - Integration with accounting systems (QuickBooks, Xero, NetSuite) or
   corporate card feeds; the export covers this first.
 - Cash advances and per-trip budgets approved in advance.
-- Reading receipts automatically with AI (possible later).
 - Multi-level approval chains or approval limits by amount.
 
 ## Open questions

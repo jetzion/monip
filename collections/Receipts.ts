@@ -1,15 +1,32 @@
-import type { Access, CollectionBeforeChangeHook, CollectionConfig } from "payload";
+import { randomBytes } from "node:crypto";
+import path from "node:path";
 
-import { claimsExpenses, isAdminUser, receiptsReadableBy } from "../access/roles";
+import type { Access, CollectionBeforeChangeHook, CollectionBeforeOperationHook, CollectionConfig, Where } from "payload";
+
+import { claimsExpenses, expensesReadableBy, isAdminUser } from "../access/roles";
+import { EDITABLE_STATUSES, REPORT_STATUSES } from "../lib/expenses/options";
+import { scanEndpoints } from "../lib/expenses/scan-endpoints";
 import { PRIVATE_CACHE_CONTROL } from "../lib/receipts/private-blob";
+import { readReceiptEndpoint } from "../lib/receipts/read";
 
 /** iPhones convert HEIC photos to JPEG when a file field accepts only these. */
 export const RECEIPT_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-/** Admins delete any receipt; others only their own. */
+/** Admins delete any receipt, others only their own, while its report can still be changed. */
 const adminOrOwner: Access = ({ req }) => {
-  if (isAdminUser(req)) return true;
-  return claimsExpenses(req) && req.user ? { owner: { equals: req.user.id } } : false;
+  const unlocked: Where = { reportStatus: { in: EDITABLE_STATUSES } };
+  if (isAdminUser(req)) return unlocked;
+  if (!claimsExpenses(req) || !req.user) return false;
+  return { and: [unlocked, { owner: { equals: req.user.id } }] };
+};
+
+/** Phones name every photo "image.jpg": a random ending keeps receipts saved at the same moment apart. */
+const uniqueName: CollectionBeforeOperationHook = ({ args, operation, req }) => {
+  if (operation === "create" && req.file) {
+    const { name, ext } = path.parse(req.file.name);
+    req.file.name = `${name}-${randomBytes(4).toString("hex")}${ext}`;
+  }
+  return args;
 };
 
 /** The receipt belongs to whoever uploads it. */
@@ -27,13 +44,14 @@ export const Receipts: CollectionConfig = {
   labels: { singular: "Receipt", plural: "Receipts" },
   admin: { hidden: true },
   access: {
-    read: receiptsReadableBy,
+    read: expensesReadableBy("owner", "reportStatus"),
     create: ({ req }) => claimsExpenses(req),
     // A receipt is evidence: replace it by deleting it and uploading another.
     update: () => false,
     delete: adminOrOwner,
   },
-  hooks: { beforeChange: [setOwner] },
+  endpoints: [readReceiptEndpoint, ...scanEndpoints],
+  hooks: { beforeOperation: [uniqueName], beforeChange: [setOwner] },
   upload: {
     mimeTypes: RECEIPT_MIME_TYPES,
     // Legible, but far smaller than a phone photo; also drops the photo's location data.
@@ -46,5 +64,15 @@ export const Receipts: CollectionConfig = {
   fields: [
     // Not required, so receipts outlive a deleted account; only admins see them then.
     { name: "owner", type: "relationship", relationTo: "users", index: true, admin: { readOnly: true } },
+    {
+      // Its report's status, set by the workflow; "draft" until the report is first submitted.
+      name: "reportStatus",
+      type: "select",
+      required: true,
+      defaultValue: "draft",
+      options: [...REPORT_STATUSES],
+      access: { create: () => false },
+      admin: { readOnly: true },
+    },
   ],
 };

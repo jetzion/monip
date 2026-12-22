@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Two root layouts (site, admin) need a dedicated 404 for unmatched URLs.
   experimental: { globalNotFound: true },
+  // Development only: lets a phone on the same Wi-Fi open the receipt scan page.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   // Legacy URLs from www.monip-group.com.
   async redirects() {
     return [{ source: "/project-5", destination: "/about", permanent: true }];

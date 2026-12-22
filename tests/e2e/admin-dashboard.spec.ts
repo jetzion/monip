@@ -38,7 +38,7 @@ test.afterAll(() => {
 test("admins see every count, and a count opens its list", async ({ page }) => {
   await login(page, ADMIN);
   await expect(overview(page).getByRole("heading", { name: "Welcome back, E2E" })).toBeVisible();
-  await expect(tileLabels(page)).toHaveText(["Inquiries, last 30 days", "Published products", "Product drafts", "Training, next 30 days"]);
+  await expect(tileLabels(page)).toHaveText(["Inquiries, last 30 days", "Published products", "Product drafts", "Training, next 30 days", "Expenses to review"]);
 
   const published = (await (await page.request.get("/api/products?where[_status][equals]=published&limit=0")).json()) as { totalDocs: number };
   const tile = overview(page).getByRole("link", { name: /Published products/ });
@@ -60,9 +60,9 @@ test("editors see content counts and recent edits, not inquiries or training", a
   await page.waitForURL(/\/admin\/collections\/[a-z-]+\/\d+/);
 });
 
-test("trainers see training only", async ({ page }) => {
+test("trainers see training and their expenses only", async ({ page }) => {
   await login(page, TRAINER);
-  await expect(tileLabels(page)).toHaveText(["Training, next 30 days"]);
+  await expect(tileLabels(page)).toHaveText(["Training, next 30 days", "Expense reports to finish"]);
   await expect(overview(page).getByRole("link", { name: "Schedule training" })).toBeVisible();
   await expect(overview(page).getByRole("link", { name: "Add product" })).toHaveCount(0);
   await expect(overview(page).getByRole("heading", { name: "Recently edited" })).toHaveCount(0);
@@ -72,8 +72,12 @@ test("the left menu's Dashboard link returns to the dashboard and marks it", asy
   await login(page, EDITOR);
   await page.goto("/admin/collections/products");
   // A new account starts with the menu closed.
+  // Payload also opens it once the saved preference loads, and a click at that moment closes it again.
   const openMenu = page.getByRole("button", { name: "Open Menu" }).first();
-  if (await openMenu.isVisible()) await openMenu.click();
+  await expect(async () => {
+    if (await openMenu.isVisible()) await openMenu.click();
+    await expect(page.locator(".template-default--nav-open")).toBeVisible({ timeout: 1000 });
+  }).toPass();
   const link = page.locator("nav").getByRole("link", { name: "Dashboard" });
   await expect(link).not.toHaveAttribute("aria-current", "page");
   await link.click();

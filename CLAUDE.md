@@ -293,8 +293,10 @@ If credentials, content, access, or a business decision is missing:
     never hard-code product, category, or story slugs.
 -   OpenRouter is called only on the server (`lib/chat/openrouter.ts`):
     the chat (`app/api/chat`), the chat invitation pick, AI product
-    descriptions, and the training planner (`interpret` and `summarize`
-    endpoints, `lib/training/planner/ai.ts`); tests mock it. The model
+    descriptions, receipt reading (`lib/receipts/read.ts`; only
+    `OPENROUTER_MODEL`, never the free models), and the training planner
+    (`interpret` and `summarize` endpoints, `lib/training/planner/ai.ts`);
+    unit tests mock it, and e2e runs use `tests/e2e/fake-openrouter.mjs`. The model
     reasons before it writes and `max_tokens` covers both, so a small
     limit returns no text (the planner summary needs about 700). Never log
     or expose `OPENROUTER_API_KEY`.
@@ -306,7 +308,7 @@ If credentials, content, access, or a business decision is missing:
     `e2e-<name>-admin@example.com` (the Training Schedule spec uses
     `training`, the training report spec `report`, the chat invitation spec
     `invite`, the training preferences spec `prefs`, the trainer role spec
-    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`, the roles spec `roles`). The script also makes `e2e-<name>-trainer@example.com`, `-supervisor`, and `-employee`. Deleting them leaves
+    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`, the roles spec `roles`, the receipts spec `receipts`, the expense reports spec `expenses`, the expense approval spec `approvals`, the expense screens spec `screens`, the receipt scan spec `scan`, the expense policy spec `policy`). The script also makes `e2e-<name>-trainer@example.com`, `-supervisor`, and `-employee`. Deleting them leaves
     their `payload_preferences` rows; remove rows no longer linked to an
     existing user.
 -   In development, `payload run` scripts sync the schema before running,
@@ -334,6 +336,9 @@ If credentials, content, access, or a business decision is missing:
     (store `monip-receipts`), never the Media library or the
     `BLOB_READ_WRITE_TOKEN` store. Always pass the Blob SDK an explicit store
     and credential: without them it falls back to that public store.
+-   An expense report's status changes only through its action endpoints
+    (`lib/expenses/action-endpoint.ts`), never a plain update; saves of one
+    report take turns through `lib/expenses/lock.ts`.
 -   Each person's Training Planner plan is a Training plans record they own
     (endpoints under `/api/globals/training-plan/`); the planner e2e spec
     uses its own admin's plan, so no backup of anyone's plan is needed.

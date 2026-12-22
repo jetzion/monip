@@ -80,10 +80,11 @@ export interface Config {
     'cruise-sailings': CruiseSailing;
     trainers: Trainer;
     'port-time-zones': PortTimeZone;
+    'expense-reports': ExpenseReport;
+    receipts: Receipt;
     users: User;
     'profile-photos': ProfilePhoto;
     'training-plans': TrainingPlan;
-    receipts: Receipt;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -104,10 +105,11 @@ export interface Config {
     'cruise-sailings': CruiseSailingsSelect<false> | CruiseSailingsSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     'port-time-zones': PortTimeZonesSelect<false> | PortTimeZonesSelect<true>;
+    'expense-reports': ExpenseReportsSelect<false> | ExpenseReportsSelect<true>;
+    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'profile-photos': ProfilePhotosSelect<false> | ProfilePhotosSelect<true>;
     'training-plans': TrainingPlansSelect<false> | TrainingPlansSelect<true>;
-    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -123,6 +125,7 @@ export interface Config {
     'training-costs': TrainingCost;
     'training-plan': TrainingPlan1;
     'training-preferences': TrainingPreference;
+    'expense-policy': ExpensePolicy;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
@@ -130,6 +133,7 @@ export interface Config {
     'training-costs': TrainingCostsSelect<false> | TrainingCostsSelect<true>;
     'training-plan': TrainingPlanSelect<false> | TrainingPlanSelect<true>;
     'training-preferences': TrainingPreferencesSelect<false> | TrainingPreferencesSelect<true>;
+    'expense-policy': ExpensePolicySelect<false> | ExpensePolicySelect<true>;
   };
   locale: null;
   widgets: {
@@ -815,6 +819,135 @@ export interface PortTimeZone {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-reports".
+ */
+export interface ExpenseReport {
+  id: number;
+  number?: string | null;
+  status: 'draft' | 'submitted' | 'returned' | 'approved' | 'rejected' | 'paid';
+  /**
+   * Admins can choose someone else; otherwise you.
+   */
+  claimant?: (number | null) | User;
+  claimantName?: string | null;
+  purpose?: string | null;
+  period: 'trip' | 'month';
+  tripFrom?: string | null;
+  tripTo?: string | null;
+  month?: string | null;
+  sessions?: (number | TrainingSession)[] | null;
+  lines?:
+    | {
+        date?: string | null;
+        category?:
+          | (
+              | 'airfare'
+              | 'trainOrBus'
+              | 'taxi'
+              | 'mileage'
+              | 'parking'
+              | 'tolls'
+              | 'carRental'
+              | 'lodging'
+              | 'businessMeal'
+              | 'travelMeal'
+              | 'perDiem'
+              | 'refreshments'
+              | 'stationery'
+              | 'smallEquipment'
+              | 'printing'
+              | 'postage'
+              | 'phone'
+              | 'internet'
+              | 'software'
+              | 'clientEntertainment'
+              | 'eventFee'
+              | 'teamMeal'
+              | 'training'
+              | 'books'
+              | 'certification'
+              | 'membership'
+              | 'courier'
+              | 'freight'
+              | 'deliveryFee'
+              | 'miscellaneous'
+            )
+          | null;
+        merchant?: string | null;
+        description?: string | null;
+        amount?: number | null;
+        currency:
+          | 'USD'
+          | 'AED'
+          | 'AUD'
+          | 'BBD'
+          | 'BRL'
+          | 'BSD'
+          | 'CAD'
+          | 'CHF'
+          | 'CNY'
+          | 'DKK'
+          | 'DOP'
+          | 'EUR'
+          | 'GBP'
+          | 'HKD'
+          | 'ILS'
+          | 'INR'
+          | 'ISK'
+          | 'JMD'
+          | 'JPY'
+          | 'KRW'
+          | 'MXN'
+          | 'NOK'
+          | 'NZD'
+          | 'PLN'
+          | 'SEK'
+          | 'SGD'
+          | 'THB'
+          | 'TRY'
+          | 'ZAR';
+        /**
+         * For other currencies: the USD amount on your card statement.
+         */
+        usdAmount?: number | null;
+        paidWith: 'personalCard' | 'personalCash' | 'companyCard';
+        receipts?: (number | Receipt)[] | null;
+        approvedAmount?: number | null;
+        items?:
+          | {
+              description?: string | null;
+              amount?: number | null;
+              id?: string | null;
+            }[]
+          | null;
+        needsCheck?: boolean | null;
+        missingReceiptReason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  claimedTotal?: number | null;
+  approvedTotal?: number | null;
+  reimbursableTotal?: number | null;
+  notes?: string | null;
+  submittedAt?: string | null;
+  paidOn?: string | null;
+  paidMethod?: string | null;
+  paidReference?: string | null;
+  history?:
+    | {
+        action: 'submit' | 'withdraw' | 'approve' | 'return' | 'reject' | 'reopen' | 'pay';
+        at: string;
+        by?: (number | null) | User;
+        byName?: string | null;
+        comment?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
@@ -904,6 +1037,28 @@ export interface ProfilePhoto {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "receipts".
+ */
+export interface Receipt {
+  id: number;
+  owner?: (number | null) | User;
+  reportStatus: 'draft' | 'submitted' | 'returned' | 'approved' | 'rejected' | 'paid';
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "training-plans".
  */
 export interface TrainingPlan {
@@ -920,27 +1075,6 @@ export interface TrainingPlan {
     | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "receipts".
- */
-export interface Receipt {
-  id: number;
-  owner?: (number | null) | User;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1019,6 +1153,14 @@ export interface PayloadLockedDocument {
         value: number | PortTimeZone;
       } | null)
     | ({
+        relationTo: 'expense-reports';
+        value: number | ExpenseReport;
+      } | null)
+    | ({
+        relationTo: 'receipts';
+        value: number | Receipt;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
       } | null)
@@ -1029,10 +1171,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'training-plans';
         value: number | TrainingPlan;
-      } | null)
-    | ({
-        relationTo: 'receipts';
-        value: number | Receipt;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1395,6 +1533,87 @@ export interface PortTimeZonesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-reports_select".
+ */
+export interface ExpenseReportsSelect<T extends boolean = true> {
+  number?: T;
+  status?: T;
+  claimant?: T;
+  claimantName?: T;
+  purpose?: T;
+  period?: T;
+  tripFrom?: T;
+  tripTo?: T;
+  month?: T;
+  sessions?: T;
+  lines?:
+    | T
+    | {
+        date?: T;
+        category?: T;
+        merchant?: T;
+        description?: T;
+        amount?: T;
+        currency?: T;
+        usdAmount?: T;
+        paidWith?: T;
+        receipts?: T;
+        approvedAmount?: T;
+        items?:
+          | T
+          | {
+              description?: T;
+              amount?: T;
+              id?: T;
+            };
+        needsCheck?: T;
+        missingReceiptReason?: T;
+        id?: T;
+      };
+  claimedTotal?: T;
+  approvedTotal?: T;
+  reimbursableTotal?: T;
+  notes?: T;
+  submittedAt?: T;
+  paidOn?: T;
+  paidMethod?: T;
+  paidReference?: T;
+  history?:
+    | T
+    | {
+        action?: T;
+        at?: T;
+        by?: T;
+        byName?: T;
+        comment?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "receipts_select".
+ */
+export interface ReceiptsSelect<T extends boolean = true> {
+  owner?: T;
+  reportStatus?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -1457,26 +1676,6 @@ export interface TrainingPlansSelect<T extends boolean = true> {
   current?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "receipts_select".
- */
-export interface ReceiptsSelect<T extends boolean = true> {
-  owner?: T;
-  prefix?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1830,6 +2029,29 @@ export interface TrainingPreference {
   createdAt?: string | null;
 }
 /**
+ * The limits expense reports are checked against. A warning does not stop a report: the claimant explains it, and the reviewer sees both.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-policy".
+ */
+export interface ExpensePolicy {
+  id: number;
+  /**
+   * In US dollars. Lodging and airfare always need a receipt, or the reason there is none.
+   */
+  receiptFrom: number;
+  /**
+   * Expenses this many days before or after the trip give no warning.
+   */
+  tripMargin: number;
+  /**
+   * Counted from the end of the trip, or from the expense's date on a monthly report.
+   */
+  submitWithin: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
@@ -2019,6 +2241,18 @@ export interface TrainingPlanSelect<T extends boolean = true> {
 export interface TrainingPreferencesSelect<T extends boolean = true> {
   ships?: T;
   ports?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-policy_select".
+ */
+export interface ExpensePolicySelect<T extends boolean = true> {
+  receiptFrom?: T;
+  tripMargin?: T;
+  submitWithin?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
