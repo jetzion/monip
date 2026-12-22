@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { publishedProducts } from "./published-content";
+
 test("robots.txt keeps admin and API out of search engines", async ({ request }) => {
   const body = await (await request.get("/robots.txt")).text();
   expect(body).toContain("Disallow: /admin");
@@ -9,15 +11,16 @@ test("robots.txt keeps admin and API out of search engines", async ({ request })
 
 test("sitemap lists published products", async ({ request }) => {
   const body = await (await request.get("/sitemap.xml")).text();
-  expect(body).toContain("/products/placeholder-product-1</loc>");
+  for (const { slug } of await publishedProducts(request)) expect(body).toContain(`/products/${slug}</loc>`);
   expect(body).not.toContain("/admin");
 });
 
-test("product pages have a canonical URL and social metadata", async ({ page }) => {
-  await page.goto("/products/placeholder-product-1");
+test("product pages have a canonical URL and social metadata", async ({ page, request }) => {
+  const [{ slug }] = await publishedProducts(request);
+  await page.goto(`/products/${slug}`);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    /\/products\/placeholder-product-1$/,
+    new RegExp(`/products/${slug}$`),
   );
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "MONIP Group");
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/api\/media\/file\/.+\.(png|jpe?g|webp)$/);

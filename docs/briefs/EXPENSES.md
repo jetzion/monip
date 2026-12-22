@@ -444,7 +444,7 @@ and each report's status to its claimant.
 
 ## Suggested phases
 
-1. **Roles** (built 2026-12-21, not deployed; PLAN.md): Employee and Supervisor, trainers editing only their own
+1. **Roles** (built 2026-12-21, deployed 2026-12-22; PLAN.md): Employee and Supervisor, trainers editing only their own
    sessions, the Planner limited to a trainer's own sessions with one plan
    per person, the access table in section 1, and tests proving each refusal,
    before any expense screens.

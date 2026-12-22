@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-/** WCAG 2.x A/AA rules, including 2.2. Requires seeded placeholders. */
+import { publishedProducts, publishedStories } from "./published-content";
+
+/** WCAG 2.x A/AA rules, including 2.2. */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function expectNoViolations(page: Page) {
@@ -32,12 +34,9 @@ async function expectNoViolations(page: Page) {
 const PAGES = [
   "/",
   "/products",
-  "/products?category=placeholder-category-a",
   "/products?q=zzzz-no-match",
-  "/products/placeholder-product-1",
   "/services",
   "/success-stories",
-  "/success-stories/placeholder-story-1",
   "/about",
   "/clients",
   "/privacy",
@@ -49,6 +48,20 @@ const PAGES = [
 for (const path of PAGES) {
   test(`no WCAG violations on ${path}`, async ({ page }) => {
     await page.goto(path);
+    await expectNoViolations(page);
+  });
+}
+
+const CONTENT_PAGES: Record<string, (request: APIRequestContext) => Promise<string>> = {
+  "a product category": async (request) => `/products?category=${(await publishedProducts(request))[0].category.slug}`,
+  "a product": async (request) => `/products/${(await publishedProducts(request))[0].slug}`,
+  "a success story": async (request) => `/success-stories/${(await publishedStories(request))[0].slug}`,
+};
+
+for (const [name, pathOf] of Object.entries(CONTENT_PAGES)) {
+  test(`no WCAG violations on ${name}`, async ({ page, request }) => {
+    const response = await page.goto(await pathOf(request));
+    expect(response?.status()).toBe(200);
     await expectNoViolations(page);
   });
 }

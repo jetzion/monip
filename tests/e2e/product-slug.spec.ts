@@ -14,6 +14,8 @@ const users = (...args: string[]) =>
     env: { ...process.env, E2E_USER_SET: USER_SET },
   });
 
+let productId: string;
+
 test.beforeAll(() => {
   users("create", PASSWORD);
 });
@@ -21,8 +23,7 @@ test.beforeAll(() => {
 test.afterAll(async ({ request }) => {
   const login = await request.post("/api/users/login", { data: { email: ADMIN, password: PASSWORD } });
   const headers = { Authorization: `JWT ${((await login.json()) as { token: string }).token}` };
-  // Autosave may have stored a draft while typing.
-  await request.delete("/api/products?where[slug][like]=e2e-slug&draft=true", { headers });
+  expect((await request.delete(`/api/products/${productId}`, { headers })).ok()).toBe(true);
   users("delete");
 });
 
@@ -33,7 +34,10 @@ test("the product slug follows the name until the editor changes it", async ({ p
   await page.getByRole("button", { name: "Login" }).click();
   await page.waitForURL("**/admin");
 
+  // Opening the page stores a blank draft and moves to its address; it is deleted afterwards.
   await page.goto("/admin/collections/products/create");
+  await page.waitForURL(/\/products\/\d+/);
+  productId = page.url().match(/\/products\/(\d+)/)![1];
   const name = page.locator("#field-name");
   const slug = page.locator("#field-slug");
 
