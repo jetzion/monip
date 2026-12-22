@@ -13,8 +13,10 @@ import { ExpenseReceiptTools } from "./ExpenseReceiptTools";
 export type LineView = LineForm & { approvedAmount: number | null; needsCheck: boolean; warnings: string[] };
 type Props = { reportId: number; version: string; lines: LineView[]; canEdit: boolean; receiptFrom: number };
 
+const counted = (count: number, one: string) => (count === 1 ? `1 ${one}` : `${count} ${one}s`);
+
 function Receipts({ line }: { line: LineView }) {
-  if (!line.receipts.length) return line.missingReceiptReason ? <p>No receipt: {line.missingReceiptReason}</p> : null;
+  if (!line.receipts.length) return null;
   return (
     <ul className="expense-line__receipts" aria-label="Receipts">
       {line.receipts.map((receipt) => (
@@ -56,6 +58,19 @@ function Items({ line }: { line: LineView }) {
   );
 }
 
+/** The expense's receipts and items, which fold away. */
+function LineDetails({ line }: { line: LineView }) {
+  const parts = [line.receipts.length && counted(line.receipts.length, "receipt"), line.items.length && counted(line.items.length, "item")].filter(Boolean);
+  if (!parts.length) return null;
+  return (
+    <details className="expense-fold" open>
+      <summary>{parts.join(", ")}</summary>
+      <Items line={line} />
+      <Receipts line={line} />
+    </details>
+  );
+}
+
 /** The report's expenses; each is added, changed, and removed on its own. */
 export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom }: Props) {
   const router = useRouter();
@@ -87,49 +102,54 @@ export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom }:
 
   return (
     <section className="expense-lines" aria-labelledby="expense-lines-title">
-      <h2 id="expense-lines-title">Expenses</h2>
-      {lines.length === 0 && editing !== "new" && <p className="training-report__empty">No expenses yet.</p>}
-      <ul className="expense-lines__list">
-        {lines.map((line) =>
-          editing === line.id ? (
-            <li key={line.id}>
-              <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} initial={line} onDone={done} />
-            </li>
-          ) : (
-            <li key={line.id} className="expense-line">
-              <div className="expense-line__text">
-                <h3>
-                  {line.merchant || categoryLabel(line.category)}{" "}
-                  {line.needsCheck && <span className="status-pill status-pill--returned">Read by AI, not checked</span>}
-                </h3>
-                <p>{[dayLabel(line.date) || "No date yet", line.merchant && categoryLabel(line.category), paidWithLabel(line.paidWith)].filter(Boolean).join(", ")}</p>
-                {line.warnings.map((warning) => (
-                  <p key={warning} className="training-form__warning">
-                    {warning}
-                  </p>
-                ))}
-                {line.description && <p>{line.description}</p>}
-                <Items line={line} />
-                <Receipts line={line} />
-              </div>
-              <div className="expense-line__amount">
-                <strong>{amountLabel(line)}</strong>
-                {line.approvedAmount !== null && line.approvedAmount !== Number(line.usdAmount) && <span>Approved: {dollars(line.approvedAmount)}</span>}
-              </div>
-              {canEdit && editing === null && (
-                <div className="expense-line__buttons">
-                  <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Edit ${line.merchant || "expense"}`} onClick={() => open(line.id!)}>
-                    Edit
-                  </Button>
-                  <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Remove ${line.merchant || "expense"}`} onClick={() => void remove(line)}>
-                    Remove
-                  </Button>
+      <details className="expense-fold" open>
+        <summary>
+          <h2 id="expense-lines-title">Expenses</h2>
+          {lines.length > 0 && <span>{counted(lines.length, "expense")}</span>}
+        </summary>
+        {lines.length === 0 && editing !== "new" && <p className="training-report__empty">No expenses yet.</p>}
+        <ul className="expense-lines__list">
+          {lines.map((line) =>
+            editing === line.id ? (
+              <li key={line.id}>
+                <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} initial={line} onDone={done} />
+              </li>
+            ) : (
+              <li key={line.id} className="expense-line">
+                <div className="expense-line__text">
+                  <h3>
+                    {line.merchant || categoryLabel(line.category)}{" "}
+                    {line.needsCheck && <span className="status-pill status-pill--returned">Read by AI, not checked</span>}
+                  </h3>
+                  <p>{[dayLabel(line.date) || "No date yet", line.merchant && categoryLabel(line.category), paidWithLabel(line.paidWith)].filter(Boolean).join(", ")}</p>
+                  {line.warnings.map((warning) => (
+                    <p key={warning} className="training-form__warning">
+                      {warning}
+                    </p>
+                  ))}
+                  {line.description && <p>{line.description}</p>}
+                  {!line.receipts.length && line.missingReceiptReason && <p>No receipt: {line.missingReceiptReason}</p>}
+                  <LineDetails line={line} />
                 </div>
-              )}
-            </li>
-          ),
-        )}
-      </ul>
+                <div className="expense-line__amount">
+                  <strong>{amountLabel(line)}</strong>
+                  {line.approvedAmount !== null && line.approvedAmount !== Number(line.usdAmount) && <span>Approved: {dollars(line.approvedAmount)}</span>}
+                </div>
+                {canEdit && editing === null && (
+                  <div className="expense-line__buttons">
+                    <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Edit ${line.merchant || "expense"}`} onClick={() => open(line.id!)}>
+                      Edit
+                    </Button>
+                    <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Remove ${line.merchant || "expense"}`} onClick={() => void remove(line)}>
+                      Remove
+                    </Button>
+                  </div>
+                )}
+              </li>
+            ),
+          )}
+        </ul>
+      </details>
       {error && (
         <p role="alert" className="training-form__error">
           {error}

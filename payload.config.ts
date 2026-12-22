@@ -105,8 +105,8 @@ export default buildConfig({
       ],
     },
   },
-  // Order sets the admin menu: Inbox, Website, Training, then Settings.
-  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users, ProfilePhotos, TrainingPlans, ExpenseReports, Receipts],
+  // Order sets the admin menu: Inbox, Website, Training, Expenses, then Settings.
+  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, ExpenseReports, Receipts, Users, ProfilePhotos, TrainingPlans],
   globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences, ExpensePolicy],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),

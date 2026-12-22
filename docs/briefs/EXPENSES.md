@@ -25,7 +25,7 @@ agreed defaults unless changed.
 | Deadline | Reports within 30 days after the trip or expense (decided 2026-12-21) |
 | Meals | Actual receipts and a daily allowance, with caps that vary by place (decided 2026-12-21; see section 3) |
 | Mileage and per diem rates | US federal rates (decided 2026-12-21; see section 3) |
-| Where it lives | Admin, group **Training**, menu item **Expenses**; never on public pages, search, the sitemap, or the chat |
+| Where it lives | Admin, own menu section **Expenses** (decided 2026-12-22): Expense reports, Expense policy; never on public pages, search, the sitemap, or the chat |
 
 ## 1. Roles and access
 

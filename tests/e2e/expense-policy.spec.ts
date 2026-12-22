@@ -88,6 +88,11 @@ test("warnings are explained to submit, and the reviewer sees both", async ({ br
   await expect(warnings.getByText("Booked early; two cabs that day.")).toBeVisible();
   await expect(review.getByText("The date is outside the trip.")).toBeVisible();
   await expect(review.getByText(other.number)).toHaveCount(0);
+  // Expenses has its own section in the left menu.
+  await review.goto("/admin/globals/expense-policy");
+  const group = review.locator("#nav-group-Expenses");
+  for (const name of ["Expense reports", "Expense policy"]) await expect(group.getByText(name, { exact: true })).toHaveCount(1);
+  await expect(review.locator("#nav-group-Training").getByText(/Expense/)).toHaveCount(0);
   await review.context().close();
 });
 

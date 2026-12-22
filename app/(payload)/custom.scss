@@ -2563,6 +2563,8 @@ button.training-mini__line {
   --section-website-text: var(--monip-indigo);
   --section-training: var(--training-accent);
   --section-training-text: var(--training-accent);
+  --section-expenses: #8b3f8f;
+  --section-expenses-text: #8b3f8f;
   --section-settings: #64748b;
   --section-settings-text: #475569;
 }
@@ -2571,6 +2573,8 @@ html[data-theme="dark"] {
   --section-inbox-text: #f5c26b;
   --section-website: #7f91e0;
   --section-website-text: #9fb0ec;
+  --section-expenses: #c987cd;
+  --section-expenses-text: #dcaadf;
   --section-settings: #94a3b8;
   --section-settings-text: #b6c2d3;
 }
@@ -2585,6 +2589,7 @@ $sections: (
   inbox: (label: Inbox, slugs: (inquiries)),
   website: (label: Website, slugs: (pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation)),
   training: (label: Training, slugs: (training-sessions, cruise-sailings, trainers, port-time-zones, training-costs)),
+  expenses: (label: Expenses, slugs: (expense-reports, expense-policy)),
   settings: (label: Settings, slugs: (users)),
 );
 
@@ -2613,8 +2618,13 @@ body:has(.training-nav) {
   @include section(training);
 }
 
+// After Training: these pages show the training tabs too.
+body:has(.expense-page, .global-edit--expense-policy) {
+  @include section(expenses);
+}
+
 // The stripe across the top takes the page's section colour; elsewhere it stays indigo to azure.
-body:has(.collection-list, .collection-edit, .training-nav)::before {
+body:has(.collection-list, .collection-edit, .training-nav, .expense-page)::before {
   background: var(--section, linear-gradient(90deg, var(--monip-indigo), var(--monip-azure)));
 }
 
@@ -3280,4 +3290,29 @@ html[data-theme="dark"] .dashboard-overview__banner {
 
 .expense-warnings + .expense-actions {
   margin-top: 16px;
+}
+
+// The expense list, and each expense's receipts and items, fold away.
+.expense-fold > summary {
+  width: fit-content;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--monip-azure);
+    outline-offset: 4px;
+  }
+
+  h2 {
+    display: inline;
+    margin-right: 8px;
+  }
+}
+
+.expense-line .expense-fold {
+  margin-top: 6px;
+
+  > summary {
+    padding: 4px 0;
+    font-weight: 600;
+  }
 }

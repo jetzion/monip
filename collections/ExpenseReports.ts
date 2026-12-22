@@ -31,9 +31,9 @@ const inStatus =
  */
 export const ExpenseReports: CollectionConfig = {
   slug: "expense-reports",
-  labels: { singular: "Expense report", plural: "Expenses" },
+  labels: { singular: "Expense report", plural: "Expense reports" },
   admin: {
-    group: "Training",
+    group: "Expenses",
     hidden: ({ user }) => (user as { role?: string } | null)?.role === "editor",
     useAsTitle: "number",
     components: {

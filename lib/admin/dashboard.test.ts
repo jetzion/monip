@@ -83,6 +83,6 @@ describe("timeAgo", () => {
 
 describe("tile sections", () => {
   it("colour each count by its menu group", () => {
-    expect(dashboardTiles("admin", now).map((tile) => tile.section)).toEqual(["inbox", "website", "website", "training", "training"]);
+    expect(dashboardTiles("admin", now).map((tile) => tile.section)).toEqual(["inbox", "website", "website", "training", "expenses"]);
   });
 });

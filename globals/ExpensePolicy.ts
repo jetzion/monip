@@ -21,7 +21,7 @@ export const ExpensePolicy: GlobalConfig = {
   slug: "expense-policy",
   label: "Expense policy",
   admin: {
-    group: "Training",
+    group: "Expenses",
     components: {
       views: { edit: editTabsForAdminsAndEditors },
       elements: { Description: "/components/admin/TrainingNav#TrainingNavDescription" },

@@ -80,11 +80,11 @@ export interface Config {
     'cruise-sailings': CruiseSailing;
     trainers: Trainer;
     'port-time-zones': PortTimeZone;
+    'expense-reports': ExpenseReport;
+    receipts: Receipt;
     users: User;
     'profile-photos': ProfilePhoto;
     'training-plans': TrainingPlan;
-    'expense-reports': ExpenseReport;
-    receipts: Receipt;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -105,11 +105,11 @@ export interface Config {
     'cruise-sailings': CruiseSailingsSelect<false> | CruiseSailingsSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     'port-time-zones': PortTimeZonesSelect<false> | PortTimeZonesSelect<true>;
+    'expense-reports': ExpenseReportsSelect<false> | ExpenseReportsSelect<true>;
+    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'profile-photos': ProfilePhotosSelect<false> | ProfilePhotosSelect<true>;
     'training-plans': TrainingPlansSelect<false> | TrainingPlansSelect<true>;
-    'expense-reports': ExpenseReportsSelect<false> | ExpenseReportsSelect<true>;
-    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -819,114 +819,6 @@ export interface PortTimeZone {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  firstName?: string | null;
-  lastName?: string | null;
-  /**
-   * Job title, for example Training Manager.
-   */
-  title?: string | null;
-  /**
-   * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools. Supervisors schedule all trainers and view the training settings without changing them. Employees see only their own account.
-   */
-  role: 'admin' | 'editor' | 'trainer' | 'supervisor' | 'employee';
-  /**
-   * Work phone, for example +1 305 555 0100. Seen only by admins and this user.
-   */
-  phone?: string | null;
-  /**
-   * The MONIP office this person works from.
-   */
-  office?: (number | null) | Office;
-  /**
-   * Your own time zone. Type a city to find it. Training session details then also show the time in it.
-   */
-  timeZone?: string | null;
-  /**
-   * Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square.
-   */
-  photo?: (number | null) | ProfilePhoto;
-  /**
-   * Turn off to stop this person signing in; they are signed out everywhere. The account and its history stay.
-   */
-  active?: boolean | null;
-  /**
-   * This person's record under Trainers.
-   */
-  trainer?: (number | null) | Trainer;
-  /**
-   * Private: only admins see these notes.
-   */
-  adminNotes?: string | null;
-  name?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "profile-photos".
- */
-export interface ProfilePhoto {
-  id: number;
-  /**
-   * Who uploaded the photo.
-   */
-  owner?: (number | null) | User;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "training-plans".
- */
-export interface TrainingPlan {
-  id: number;
-  owner: number | User;
-  current?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "expense-reports".
  */
 export interface ExpenseReport {
@@ -1056,6 +948,95 @@ export interface ExpenseReport {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  /**
+   * Job title, for example Training Manager.
+   */
+  title?: string | null;
+  /**
+   * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools. Supervisors schedule all trainers and view the training settings without changing them. Employees see only their own account.
+   */
+  role: 'admin' | 'editor' | 'trainer' | 'supervisor' | 'employee';
+  /**
+   * Work phone, for example +1 305 555 0100. Seen only by admins and this user.
+   */
+  phone?: string | null;
+  /**
+   * The MONIP office this person works from.
+   */
+  office?: (number | null) | Office;
+  /**
+   * Your own time zone. Type a city to find it. Training session details then also show the time in it.
+   */
+  timeZone?: string | null;
+  /**
+   * Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square.
+   */
+  photo?: (number | null) | ProfilePhoto;
+  /**
+   * Turn off to stop this person signing in; they are signed out everywhere. The account and its history stay.
+   */
+  active?: boolean | null;
+  /**
+   * This person's record under Trainers.
+   */
+  trainer?: (number | null) | Trainer;
+  /**
+   * Private: only admins see these notes.
+   */
+  adminNotes?: string | null;
+  name?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-photos".
+ */
+export interface ProfilePhoto {
+  id: number;
+  /**
+   * Who uploaded the photo.
+   */
+  owner?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "receipts".
  */
 export interface Receipt {
@@ -1075,6 +1056,25 @@ export interface Receipt {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-plans".
+ */
+export interface TrainingPlan {
+  id: number;
+  owner: number | User;
+  current?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1153,6 +1153,14 @@ export interface PayloadLockedDocument {
         value: number | PortTimeZone;
       } | null)
     | ({
+        relationTo: 'expense-reports';
+        value: number | ExpenseReport;
+      } | null)
+    | ({
+        relationTo: 'receipts';
+        value: number | Receipt;
+      } | null)
+    | ({
         relationTo: 'users';
         value: number | User;
       } | null)
@@ -1163,14 +1171,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'training-plans';
         value: number | TrainingPlan;
-      } | null)
-    | ({
-        relationTo: 'expense-reports';
-        value: number | ExpenseReport;
-      } | null)
-    | ({
-        relationTo: 'receipts';
-        value: number | Receipt;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1533,71 +1533,6 @@ export interface PortTimeZonesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  firstName?: T;
-  lastName?: T;
-  title?: T;
-  role?: T;
-  phone?: T;
-  office?: T;
-  timeZone?: T;
-  photo?: T;
-  active?: T;
-  trainer?: T;
-  adminNotes?: T;
-  name?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "profile-photos_select".
- */
-export interface ProfilePhotosSelect<T extends boolean = true> {
-  owner?: T;
-  prefix?: T;
-  _objectKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "training-plans_select".
- */
-export interface TrainingPlansSelect<T extends boolean = true> {
-  owner?: T;
-  current?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "expense-reports_select".
  */
 export interface ExpenseReportsSelect<T extends boolean = true> {
@@ -1676,6 +1611,71 @@ export interface ReceiptsSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  firstName?: T;
+  lastName?: T;
+  title?: T;
+  role?: T;
+  phone?: T;
+  office?: T;
+  timeZone?: T;
+  photo?: T;
+  active?: T;
+  trainer?: T;
+  adminNotes?: T;
+  name?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-photos_select".
+ */
+export interface ProfilePhotosSelect<T extends boolean = true> {
+  owner?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-plans_select".
+ */
+export interface TrainingPlansSelect<T extends boolean = true> {
+  owner?: T;
+  current?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

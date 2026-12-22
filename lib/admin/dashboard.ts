@@ -3,7 +3,7 @@ import type { CollectionSlug, Where } from "payload";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The admin menu group a tile belongs to; it takes that group's colour. */
-export type DashboardSection = "inbox" | "website" | "training";
+export type DashboardSection = "inbox" | "website" | "training" | "expenses";
 
 /** A count shown at the top of the dashboard, linking to the list it counts. */
 export type DashboardTile = {
@@ -69,7 +69,7 @@ export function dashboardTiles(role: string | undefined, now: Date, userId?: num
       },
     });
   }
-  const expenses = { section: "training", collection: "expense-reports" } as const;
+  const expenses = { section: "expenses", collection: "expense-reports" } as const;
   if (role === "admin" || role === "supervisor") {
     // Their own reports are reviewed by someone else.
     tiles.push({

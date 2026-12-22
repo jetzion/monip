@@ -54,7 +54,7 @@ test.afterAll(() => {
 
 test("on a phone, an employee starts a report and adds an expense with a large photo", async ({ browser }) => {
   const page = await signIn(browser, "employee", PHONE);
-  await page.getByRole("link", { name: "New expense report" }).click();
+  await page.getByRole("link", { name: "New expense report", exact: true }).click();
   await page.getByLabel("From", { exact: true }).fill("2027-01-04");
   await page.getByLabel("To", { exact: true }).fill("2027-01-08");
   await page.getByLabel("Purpose").fill("Client visit in Miami");
@@ -93,6 +93,14 @@ test("on a phone, an employee starts a report and adds an expense with a large p
   await expect(page.getByText("Expense saved.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hilton Miami" })).toBeVisible();
   const thumbnail = page.getByRole("link", { name: /^Open receipt/ }).locator("img");
+  // Receipts, and the whole list, fold away; adding stays possible.
+  await page.getByText("1 receipt", { exact: true }).click();
+  await expect(thumbnail).toBeHidden();
+  await page.getByText("1 receipt", { exact: true }).click();
+  await page.getByText("1 expense", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Hilton Miami" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Add expense" })).toBeVisible();
+  await page.getByText("1 expense", { exact: true }).click();
   await thumbnail.scrollIntoViewIfNeeded();
   await expect.poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await accessible(page);
@@ -245,7 +253,7 @@ test("the list fits a phone, and editors have no Expenses", async ({ browser }) 
   await employee.context().close();
 
   const editor = await signIn(browser, "editor");
-  await expect(editor.locator("nav").getByRole("link", { name: "Expenses" })).toHaveCount(0);
+  await expect(editor.locator("nav").getByRole("link", { name: "Expense reports" })).toHaveCount(0);
   await editor.goto(reportUrl);
   await expect(editor.getByText("Hilton Miami")).toHaveCount(0);
   await editor.goto(LIST);
