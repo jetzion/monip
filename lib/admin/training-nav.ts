@@ -4,6 +4,7 @@ const TABS: TrainingTab[] = [
   { label: "Schedule", path: "/collections/training-sessions" },
   { label: "Planner", path: "/training-planner" },
   { label: "Report", path: "/training-report" },
+  { label: "Expenses", path: "/collections/expense-reports" },
   { label: "Preferences", path: "/training-preferences" },
   { label: "Fleet schedule", path: "/collections/cruise-sailings" },
   { label: "Trainers", path: "/collections/trainers" },

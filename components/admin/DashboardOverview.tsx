@@ -16,7 +16,7 @@ export async function DashboardOverview({ payload, user }: ServerProps) {
   if (!user) return null;
   const admin = payload.config.routes.admin;
   const now = new Date();
-  const tiles = dashboardTiles(user.role, now);
+  const tiles = dashboardTiles(user.role, now, user.id);
   const isContentUser = user.role === "admin" || user.role === "editor";
   const [counts, recent] = await Promise.all([
     Promise.all(

@@ -60,7 +60,8 @@ const RECEIPT_FROM_USD = 75;
 const ALWAYS_RECEIPT = ["lodging", "airfare"];
 const NO_RECEIPT = ["perDiem", "mileage"];
 
-const needsReceipt = (line: Line) =>
+/** Whether this expense needs a receipt, or a reason there is none. */
+export const needsReceipt = (line: Pick<Line, "category" | "usdAmount">) =>
   !NO_RECEIPT.includes(line.category ?? "") && (ALWAYS_RECEIPT.includes(line.category ?? "") || (line.usdAmount ?? 0) >= RECEIPT_FROM_USD);
 
 function lineProblems(line: Line): string[] {

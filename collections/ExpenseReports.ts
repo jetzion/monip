@@ -24,13 +24,23 @@ const inStatus =
 /**
  * Work costs claimed for a trip or a month (docs/briefs/EXPENSES.md). A draft may be
  * incomplete: only formats and ownership are checked on save, the rest on submit. The
- * status changes only through lib/expenses/action-endpoint.ts. Not in the admin menu yet:
- * its own screens follow.
+ * status changes only through lib/expenses/action-endpoint.ts. Its list and page in the admin
+ * are our own (components/admin/Expense*).
  */
 export const ExpenseReports: CollectionConfig = {
   slug: "expense-reports",
   labels: { singular: "Expense report", plural: "Expenses" },
-  admin: { group: "Training", hidden: true, useAsTitle: "number" },
+  admin: {
+    group: "Training",
+    hidden: ({ user }) => (user as { role?: string } | null)?.role === "editor",
+    useAsTitle: "number",
+    components: {
+      views: {
+        list: { Component: "/components/admin/ExpenseListView#ExpenseListView" },
+        edit: { root: { Component: "/components/admin/ExpenseReportView#ExpenseReportView" } },
+      },
+    },
+  },
   defaultSort: "-createdAt",
   access: {
     read: expensesReadableBy("claimant", "status"),
