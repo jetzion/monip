@@ -288,8 +288,9 @@ If credentials, content, access, or a business decision is missing:
 -   Delete any test users, inquiries, or drafts created while verifying
     behavior; the first real account must become the admin.
 -   E2E tests share the development database, which now holds real
-    content; delete `e2e-*@example.com` inquiries after each run, and
-    expect catalog tests to fail where editors replaced placeholders.
+    content; delete `e2e-*@example.com` inquiries after each run. Tests of
+    public pages read whatever is published (`tests/e2e/published-content.ts`);
+    never hard-code product, category, or story slugs.
 -   OpenRouter is called only on the server (`lib/chat/openrouter.ts`):
     the chat (`app/api/chat`), the chat invitation pick, AI product
     descriptions, and the training planner (`interpret` and `summarize`

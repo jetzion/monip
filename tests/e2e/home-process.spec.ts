@@ -1,7 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
+import type { SerializedEditorState } from "@payloadcms/richtext-lexical/lexical";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+
+import { richTextToPlain } from "../../lib/rich-text";
 
 // Its own accounts: other specs that need admins may run in parallel workers.
 const USER_SET = "process";
@@ -163,7 +166,7 @@ test("accepts exactly 4 steps", async ({ request }) => {
 // In this file, not its own: specs in parallel workers writing the Home global overwrite each other's pages.
 test.describe("Success story spotlight", () => {
   const SPOTLIGHT = "E2E success story";
-  type Story = { id: number; title: string; slug: string; summary: string };
+  type Story = { id: number; title: string; slug: string; summary: SerializedEditorState };
   type Spotlight = { heading: string; story: number | null };
   let originalSpotlight: Spotlight;
   let story: Story;
@@ -206,7 +209,7 @@ test.describe("Success story spotlight", () => {
     expect((await choose(request, story.id)).ok()).toBe(true);
     await page.goto("/");
     await expect(spotlight(page).getByRole("heading", { level: 3 })).toHaveText(story.title);
-    await expect(spotlight(page)).toContainText(story.summary);
+    for (const paragraph of richTextToPlain(story.summary).split(/\n+/)) await expect(spotlight(page)).toContainText(paragraph);
     await expect(spotlight(page).locator("img")).toHaveCount(1);
     await expect(spotlight(page)).not.toContainText("Development placeholder");
     await spotlight(page).getByRole("link", { name: "Read the story" }).click();

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { publishedProducts } from "./published-content";
+
 /** Requires published services and the About and Privacy pages (pnpm seed creates placeholders). */
 test("services page lists published services", async ({ page }) => {
   await page.goto("/");
@@ -76,12 +78,13 @@ test.describe("mobile", () => {
   });
 });
 
-test("main navigation marks the current section", async ({ page }) => {
+test("main navigation marks the current section", async ({ page, request }) => {
+  const [{ slug }] = await publishedProducts(request);
   const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
   await page.goto("/");
   await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
 
-  await page.goto("/products/placeholder-product-1");
+  await page.goto(`/products/${slug}`);
   await expect(nav.getByRole("link", { name: "Products" })).toHaveAttribute("aria-current", "page");
   await expect(nav.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current", "page");
 });

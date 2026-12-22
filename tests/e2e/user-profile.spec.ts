@@ -108,7 +108,7 @@ test("a profile photo replaces the initials and is served only when signed in", 
   const avatar = page.locator(".account-menu__photo");
   await expect(avatar).toBeVisible();
   await expect(page.locator(".account-menu__initials")).toHaveCount(0);
-  expect(await avatar.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect.poll(() => avatar.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 });
 
 test("the user page lists names, title and role, then contact details, above Email", async ({ page }) => {

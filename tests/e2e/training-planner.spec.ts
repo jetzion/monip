@@ -237,8 +237,9 @@ test("recommends a plan, accepts part of it, and replaces it on request", async 
   await expect(sessions.getByRole("row", { name: new RegExp(SHIPS[0]) })).toContainText("Accepted");
   await expect(sessions.getByRole("checkbox", { name: `Accept session for ${SHIPS[0]} (E2E Line)` })).toBeDisabled();
   // The accepted session is now a grey scheduled line; Beta's proposal stays a faint one.
+  // Other specs may schedule sessions in these months meanwhile, so count only Alpha's.
   const calendars = page.getByRole("region", { name: "Calendar view" });
-  await expect(calendars.locator("span.training-mini__line.is-scheduled")).toHaveCount(1);
+  await expect(calendars.locator(`span.training-mini__line.is-scheduled[title*="${SHIPS[0]}"]`)).toHaveCount(1);
   await expect(calendars.locator("button.training-mini__line")).toHaveCount(1);
   const saved = await sessionsOf(request);
   expect(saved).toHaveLength(1);
