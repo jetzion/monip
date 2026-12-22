@@ -18,6 +18,8 @@ type Props = {
   ships: string[];
   ports: string[];
   trainers: Option[];
+  /** A trainer plans only for themself: their own trainer, shown instead of the trainer choice. */
+  ownTrainer?: Option;
   hasPlan: boolean;
   /** The instruction behind the current plan, if any. */
   instruction: string;
@@ -47,7 +49,7 @@ export async function errorOf(response: Response, fallback: string) {
  * Settings for a plan, an instruction for the AI, and the buttons that make a
  * plan (replacing the current one): by hand, or from the instruction.
  */
-export function TrainingPlannerSettings({ initial, defaults, ships, ports, trainers, hasPlan, instruction: initialInstruction }: Props) {
+export function TrainingPlannerSettings({ initial, defaults, ships, ports, trainers, ownTrainer, hasPlan, instruction: initialInstruction }: Props) {
   // Open until a plan exists; a new plan remounts this form (its key), closing it again.
   const [open, setOpen] = useState(!hasPlan);
   const router = useRouter();
@@ -178,19 +180,25 @@ export function TrainingPlannerSettings({ initial, defaults, ships, ports, train
               onChange={(option) => set({ ports: valuesOf(option) })}
             />
           </div>
-          <div className="training-form__field">
-            <label htmlFor="planner-trainers">Only these trainers</label>
-            <ReactSelect
-              inputId="planner-trainers"
-              {...colorDotProps}
-              isMulti
-              isClearable
-              placeholder="All trainers"
-              options={trainers}
-              value={trainers.filter((option) => form.trainers.includes(Number(option.value)))}
-              onChange={(option) => set({ trainers: valuesOf(option).map(Number) })}
-            />
-          </div>
+          {ownTrainer ? (
+            <p className="training-form__field training-form__check">
+              Trainer: only your own sessions ({ownTrainer.label}).
+            </p>
+          ) : (
+            <div className="training-form__field">
+              <label htmlFor="planner-trainers">Only these trainers</label>
+              <ReactSelect
+                inputId="planner-trainers"
+                {...colorDotProps}
+                isMulti
+                isClearable
+                placeholder="All trainers"
+                options={trainers}
+                value={trainers.filter((option) => form.trainers.includes(Number(option.value)))}
+                onChange={(option) => set({ trainers: valuesOf(option).map(Number) })}
+              />
+            </div>
+          )}
           <div className="training-form__field">
             <label htmlFor="planner-priority">Priority ships (planned first)</label>
             <ReactSelect

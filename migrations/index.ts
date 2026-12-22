@@ -46,6 +46,8 @@ import * as migration_20261210_202324_product_seo_ai_instructions from './202612
 import * as migration_20261214_000533_story_summary_rich_text from './20261214_000533_story_summary_rich_text';
 import * as migration_20261218_125222_trainer_color from './20261218_125222_trainer_color';
 import * as migration_20261221_173410_users_profile from './20261221_173410_users_profile';
+import * as migration_20261221_222358_roles_employee_supervisor from './20261221_222358_roles_employee_supervisor';
+import * as migration_20261221_223317_training_plans_per_user from './20261221_223317_training_plans_per_user';
 
 export const migrations = [
   {
@@ -286,6 +288,16 @@ export const migrations = [
   {
     up: migration_20261221_173410_users_profile.up,
     down: migration_20261221_173410_users_profile.down,
-    name: '20261221_173410_users_profile'
+    name: '20261221_173410_users_profile',
+  },
+  {
+    up: migration_20261221_222358_roles_employee_supervisor.up,
+    down: migration_20261221_222358_roles_employee_supervisor.down,
+    name: '20261221_222358_roles_employee_supervisor',
+  },
+  {
+    up: migration_20261221_223317_training_plans_per_user.up,
+    down: migration_20261221_223317_training_plans_per_user.down,
+    name: '20261221_223317_training_plans_per_user'
   },
 ];

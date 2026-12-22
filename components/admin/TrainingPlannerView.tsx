@@ -3,12 +3,14 @@ import { Gutter } from "@payloadcms/ui";
 import Link from "next/link";
 import type { AdminViewServerProps } from "payload";
 
+import { TRAINING_ROLES } from "@/access/roles";
 import { sessionDays, shiftMonth } from "@/lib/training/calendar";
 import { upcomingCruiseCombos } from "@/lib/training/cruise-options";
 import { cruiseOptions } from "@/lib/training/planner/cruise-options";
 import { monthsFrom, type CalendarMark } from "@/lib/training/planner/mini-calendar";
 import { planRows } from "@/lib/training/planner/rows";
-import { readStoredPlan } from "@/lib/training/planner/stored";
+import { loadOwnPlan } from "@/lib/training/planner/stored";
+import { changesAllSessions, ownTrainerId } from "@/lib/training/session-rules";
 import { NO_RULES } from "@/lib/training/planner/types";
 import { describeSession } from "@/lib/training/schedule";
 import { addDays } from "@/lib/training/time";
@@ -108,7 +110,8 @@ async function calendarData(
 
 /**
  * Training planner at /admin/training-planner: settings, the current plan with
- * reasons and totals, and Accept selected. Admins and trainers only.
+ * reasons and totals, and Accept selected. Each person has their own plan; Admins and
+ * Supervisors plan for any trainers, a trainer only for themself.
  */
 export async function TrainingPlannerView({ initPageResult, params, searchParams }: AdminViewServerProps) {
   const { req, locale, permissions, visibleEntities } = initPageResult;
@@ -116,28 +119,47 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
   const template = { i18n: req.i18n, locale, params, payload, permissions, searchParams, user: user ?? undefined, visibleEntities };
   const admin = payload.config.routes.admin;
 
-  if (user?.collection !== "users" || !["admin", "trainer"].includes(user.role ?? "")) {
+  if (user?.collection !== "users" || !TRAINING_ROLES.includes(user.role ?? "")) {
     return (
       <DefaultTemplate {...template}>
         <Gutter>
           <h1>Training planner</h1>
-          <p>Only admins and trainers can use the training planner.</p>
+          <p>Only admins, trainers, and supervisors can use the training planner.</p>
         </Gutter>
+      </DefaultTemplate>
+    );
+  }
+
+  // A trainer plans only for themself, so needs their account linked to their record under Trainers.
+  const ownTrainer = ownTrainerId(user);
+  if (!changesAllSessions(user) && ownTrainer === null) {
+    return (
+      <DefaultTemplate {...template}>
+        <div className="training-schedule training-planner">
+          <Gutter>
+            <TrainingNav />
+            <h1>Training planner</h1>
+            <p>
+              Your account is not linked to your record under Trainers, so you cannot plan. Ask an admin to set Trainer
+              record on your account.
+            </p>
+          </Gutter>
+        </div>
       </DefaultTemplate>
     );
   }
 
   const today = new Date().toISOString().slice(0, 10);
   const access = { req, user, overrideAccess: false } as const;
-  const [{ current }, trainers, combos, preferences] = await Promise.all([
-    payload.findGlobal({ slug: "training-plan", ...access }),
+  const [stored, trainers, combos, preferences] = await Promise.all([
+    loadOwnPlan(req),
     payload.find({ collection: "trainers", ...access, depth: 0, limit: 0, pagination: false, select: { name: true, color: true } }),
     upcomingCruiseCombos(payload, today),
     payload.findGlobal({ slug: "training-preferences", ...access }),
   ]);
-  const stored = readStoredPlan(current);
   const cruises = stored ? await cruiseOptions(req, stored) : {};
   const trainerOptions = trainers.docs.map(trainerOption);
+  const plannable = ownTrainer === null ? trainerOptions : trainerOptions.filter((option) => Number(option.value) === ownTrainer);
   const rows = stored ? planRows(stored, new Map(trainers.docs.map((trainer) => [trainer.id, trainer.name ?? ""]))) : null;
   const calendar = rows && stored ? await calendarData(req, stored.settings, rows, new Map(trainers.docs.map((t) => [t.id, t.name ?? ""]))) : null;
   const ships = [...new Set(combos.map((combo) => combo.ship))].sort((a, b) => a.localeCompare(b));
@@ -181,6 +203,7 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
             ships={ships}
             ports={ports}
             trainers={trainerOptions}
+            ownTrainer={ownTrainer === null ? undefined : plannable[0]}
             hasPlan={Boolean(stored)}
             instruction={stored?.instruction ?? ""}
           />
@@ -245,6 +268,7 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
                 moves={rows.moves}
                 cruises={cruises}
                 trainers={trainerOptions}
+                plannable={plannable}
                 {...calendar!}
               />
               <ShipList title="Ships not planned" items={rows.unscheduled} />

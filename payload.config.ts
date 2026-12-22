@@ -21,6 +21,7 @@ import { SuccessStories } from "./collections/SuccessStories";
 import { Trainers } from "./collections/Trainers";
 import { TrainingSessions } from "./collections/TrainingSessions";
 import { ProfilePhotos } from "./collections/ProfilePhotos";
+import { TrainingPlans } from "./collections/TrainingPlans";
 import { Users } from "./collections/Users";
 import { ChatInvitation } from "./globals/ChatInvitation";
 import { TrainingCosts } from "./globals/TrainingCosts";
@@ -94,7 +95,7 @@ export default buildConfig({
     },
   },
   // Order sets the admin menu: Inbox, Website, Training, then Settings.
-  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users, ProfilePhotos],
+  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users, ProfilePhotos, TrainingPlans],
   globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),

@@ -20,6 +20,8 @@ type Props = {
   /** Each planned ship's cruises in the plan's dates, for editing. */
   cruises: Record<string, Option[]>;
   trainers: TrainerOption[];
+  /** Trainers a proposal may be changed to (a trainer: only themself). */
+  plannable: TrainerOption[];
   /** Months of the plan, its first and last day, and sessions already scheduled then. */
   months: string[];
   from: string;
@@ -45,7 +47,7 @@ const toggle = (set: Set<number>, index: number) => {
  * Proposed sessions and moves with tick boxes; Accept selected saves the ticked ones.
  * The Trainer dropdown shows one trainer's proposed sessions; ticks on hidden rows are kept.
  */
-export function TrainingPlannerResults({ proposals, moves, cruises, trainers, months, from, to, scheduled }: Props) {
+export function TrainingPlannerResults({ proposals, moves, cruises, trainers, plannable, months, from, to, scheduled }: Props) {
   const router = useRouter();
   const open = (rows: { index: number; status: ItemStatus | null }[]) =>
     rows.filter((row) => row.status?.status !== "accepted").map((row) => row.index);
@@ -134,12 +136,7 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers, mo
     if (!window.confirm("Clear the proposed sessions? Sessions you already accepted stay in the schedule.")) return;
     setBusy(true);
     setError("");
-    const response = await fetch("/api/globals/training-plan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ current: null }),
-    }).catch(() => null);
+    const response = await fetch("/api/globals/training-plan/clear", { method: "POST", credentials: "include" }).catch(() => null);
     setBusy(false);
     if (!response) return setError("The server could not be reached. Try again.");
     if (!response.ok) return setError(await errorOf(response, "The proposed sessions could not be cleared. Try again."));
@@ -336,7 +333,7 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers, mo
                           ship={row.ship}
                           values={row.values}
                           cruises={cruises[row.shipName] ?? []}
-                          trainers={trainers}
+                          trainers={plannable}
                           onClose={() => setEditing(null)}
                         />
                       </td>

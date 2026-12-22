@@ -252,9 +252,15 @@ pages.
 
 ### Users
 
-Payload auth collection for admin panel logins, with `admin` and
-`editor` roles. The first account becomes admin; only admins can set
-roles.
+Payload auth collection for admin panel logins, with five roles (one per
+user): `admin`, `editor` (website content), `trainer` (Training Schedule and
+its tools; changes only their own sessions, through **Trainer record**),
+`supervisor` (schedules and plans for all trainers, views fleet, trainers,
+ports, and costs; approves expenses once built), and `employee` (own account;
+expenses once built). Roles and access are listed in
+`docs/briefs/EXPENSES.md` section 1. The first account becomes admin; only
+admins can set roles. Profile fields, Active, and Profile photos: see the
+progress checklist.
 
 ### Access control
 
@@ -267,6 +273,9 @@ roles.
     handler creates them via the Local API on the server.
 -   Editors manage content; only admins manage users and read inquiries
     (open question in the editor guide: should editors see inquiries?).
+-   Training data (sessions, sailings, trainers, ports, costs, plans) is for
+    admins, trainers, and supervisors only (`access/roles.ts`); each person's
+    Training Planner plan is theirs alone (Training plans collection).
 
 Avoid making every text fragment editable through the CMS. Make business
 content editable while keeping structural layout and reusable UI
@@ -691,6 +700,7 @@ Update this section as decisions are confirmed.
 | Privacy policy | Text supplied in `PRIVACY-POLICY.md`, published as the Privacy policy page. The CMS page is the master copy once published; the file is the original supplied text | Confirmed (privacy email and chat section missing) |
 | Domain and account ownership | TBD | Requires decision |
 | Brand assets | Logo received (`public/monip-logo.png`, used in header, footer, 404). Palette and favicon derived from the logo (favicon: indigo tile with bold white M at 16-48px; original mark at 180/512px); font (Archivo) provisional | Partly confirmed |
+| Roles and expenses | Employee and Supervisor roles, trainers changing only their own sessions, a Training Planner plan per person (phase 1, deployed 2026-12-22); expense submissions to follow in phases 2-5 (`docs/briefs/EXPENSES.md`, approved 2026-12-21) | Confirmed |
 | E-commerce | Excluded from initial release | Out of scope |
 | Client accounts/private catalogs | Future phase | Out of scope |
 
@@ -1164,3 +1174,6 @@ Review 2026-11-30: the dashboard was a grid of identical cards under "Collection
 - [ ] Show-password eye everywhere (2026-12-21, not deployed; no schema change): the eye button that showed the login password now appears in every Payload password field on any admin page: login, a user's **Change Password** (New Password and Confirm Password, each with its own eye: "Show password" / "Show confirmed password"), a new user, password reset, and first-user setup. `PasswordReveal.tsx` is mounted in `admin.components.providers` (was `afterLogin`), watches the page for `#field-password` and `#field-confirm-password`, and portals an eye into each one present; the style applies to whatever element directly holds the input. e2e `login-password.spec.ts` (new: "Change Password on a user page has an eye in both password fields")
 - [ ] Time zone dropdown on users (2026-12-21, not deployed; no schema change): a user's **Time zone** is a searchable dropdown of every zone (`components/admin/TimeZoneField.tsx`, Payload's select), each shown as "(UTC+5:30) Kolkata, Delhi, Mumbai, Bangalore · Asia/Kolkata", west to east by today's offset. Typing a major city finds its zone even when the zone is named after another city (`MAJOR_CITIES` in `lib/time-zones.ts`). The runtime lists some zones under old names (Asia/Calcutta, Europe/Kiev); they appear under today's names (`RENAMED`). The stored value is still the zone name, validated as before. Tests: `lib/time-zones.test.ts`, e2e `user-profile.spec.ts` ("Time zone is a searchable list").
 - [ ] Port time zone dropdown (2026-12-21, not deployed; no schema change): **Port time zones → Time zone** uses the same searchable dropdown as a user's Time zone (`TimeZoneField`); the list column still shows the zone with its offset. Admins pick it; trainers see it locked. e2e `trainer-role.spec.ts` ("a port's time zone is picked from the searchable list").
+- [ ] Roles: Employee and Supervisor (2026-12-21, phase 1 step 1 of docs/briefs/EXPENSES.md, not deployed): new roles on Users (migration `20261221_222358_roles_employee_supervisor`, verified on a fresh database). Training access splits in `access/roles.ts`: **see** the Training Schedule and its tools = Admin, Trainer, Supervisor (`isTrainingUser`, `TRAINING_ROLES`); **change** Cruise Fleet Schedule Arrival/Departure, port travel rates, and planning cost rates = Admin and Trainer (`isAdminOrTrainer`; Supervisors view); **change** Training preferences = Admin and Supervisor (`isAdminOrSupervisor`; trainers now view them read-only, a change). Supervisors schedule sessions, use the Planner and Report, and see the Costs tab read-only; Employees reach only their own account. Website content, Users, and drafts stay with Admins and Editors (`hiddenUnlessContentUser`, `editTabsForAdminsAndEditors`, preview and draft checks now name admin and editor). Training planning costs stays hidden from trainers only (Payload's `hidden` also blocks the page). e2e `roles.spec.ts` (accounts `e2e-roles-*`; `scripts/e2e-users.ts` now also makes `-supervisor` and `-employee`).
+- [ ] Trainers change only their own sessions (2026-12-21, phase 1 step 2, not deployed; a change): trainers still see every session, but create, edit, cancel, and delete only sessions of the Trainers record linked to their account (Users **Trainer record**); a trainer without that link views the schedule only and sees why. Admins and Supervisors change any session (Supervisors, like trainers, cannot change a started session except to cancel or restore it, nor delete it). Server: `canScheduleSession`, `canUpdateSession`, `canDeleteSession`, and the `guardOwnSession` hook (refuses scheduling for, or moving a session to, another trainer) in `lib/training/session-rules.ts`. The schedule's form lists only the trainer's own name; session details hide Edit, Delete, and Cancel on others' sessions. e2e `trainer-role.spec.ts` (its trainer account is now linked).
+- [ ] Planner per person, trainers plan for themself, clash checks (2026-12-21, phase 1 step 3, not deployed): each person has their own plan in a new hidden collection **Training plans** (one per user, read and changed only by its owner; deleted with the user), so planners no longer replace each other's plans; the endpoints stay at `/api/globals/training-plan/...` (new `/clear`), and the global's old `current` field is read-only and unused. Migration `20261221_223317_training_plans_per_user` (verified on a fresh database: same definitions as dev) gives the shared plan to the person who made it (matched by `createdBy` email); done by hand in dev (owner 13, 43 proposals). Trainers plan only for their own linked trainer (settings and the proposal editor fixed to them; the server forces it; unlinked trainers cannot plan); Admins and Supervisors plan for any. Accepting a proposal is refused if another trainer was scheduled on that ship in the plan's range since the plan was made. Scheduling by hand: the form warns "Already scheduled on this cruise" for everyone; the server refuses a trainer's session of a type another trainer already has on that cruise (`guardTakenCruise`). The planner e2e spec now uses its own admin's plan and no longer touches anyone else's. e2e `roles.spec.ts`, `trainer-role.spec.ts` (its own sailings now), `training-planner.spec.ts`.

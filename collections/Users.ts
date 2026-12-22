@@ -1,6 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, TextFieldSingleValidation } from "payload";
 
-import { editTabsHiddenFromTrainers, hiddenFromTrainers, isAdmin, isAdminField, isAdminOrSelf } from "../access/roles";
+import { editTabsForAdminsAndEditors, hiddenUnlessContentUser, isAdmin, isAdminField, isAdminOrSelf } from "../access/roles";
 import { isTimeZone } from "../lib/training/time";
 import { blockInactiveLogin, phoneError, signOutWhenTurnedOff } from "../lib/users/account";
 
@@ -31,8 +31,8 @@ export const Users: CollectionConfig = {
   admin: {
     group: "Settings",
     // Trainers reach their own account from the avatar menu, not the navigation.
-    hidden: hiddenFromTrainers,
-    components: { views: { edit: editTabsHiddenFromTrainers } },
+    hidden: hiddenUnlessContentUser,
+    components: { views: { edit: editTabsForAdminsAndEditors } },
     useAsTitle: "email",
     defaultColumns: ["email", "firstName", "lastName", "role"],
   },
@@ -46,6 +46,12 @@ export const Users: CollectionConfig = {
   hooks: {
     beforeChange: [ensureFirstUserIsAdmin, setName, signOutWhenTurnedOff],
     beforeLogin: [blockInactiveLogin],
+    // A person's Training Planner plan goes with them (its owner is required).
+    beforeDelete: [
+      async ({ id, req }) => {
+        await req.payload.delete({ collection: "training-plans", where: { owner: { equals: id } }, req, overrideAccess: true });
+      },
+    ],
   },
   fields: [
     // Shown above Email and password on the user page (custom.scss, `.collection-edit--users`).
@@ -75,10 +81,13 @@ export const Users: CollectionConfig = {
             { label: "Admin", value: "admin" },
             { label: "Editor", value: "editor" },
             { label: "Trainer", value: "trainer" },
+            { label: "Supervisor", value: "supervisor" },
+            { label: "Employee", value: "employee" },
           ],
           admin: {
             width: "50%",
-            description: "Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools.",
+            description:
+              "Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools. Supervisors schedule all trainers and view the training settings without changing them. Employees see only their own account.",
           },
           access: {
             create: isAdminField,

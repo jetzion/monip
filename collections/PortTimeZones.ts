@@ -1,6 +1,6 @@
 import type { CollectionConfig, NumberField, TextFieldSingleValidation } from "payload";
 
-import { editTabsHiddenFromTrainers, isAdmin, isAdminField, isTraining } from "../access/roles";
+import { editTabsForAdminsAndEditors, isAdmin, isAdminField, isAdminOrTrainer, isTraining } from "../access/roles";
 import { isTimeZone } from "../lib/training/time";
 
 const validTimeZone: TextFieldSingleValidation = (value) =>
@@ -26,7 +26,7 @@ export const PortTimeZones: CollectionConfig = {
   labels: { singular: "Port time zone", plural: "Port time zones" },
   admin: {
     group: "Training",
-    components: { views: { edit: editTabsHiddenFromTrainers }, beforeList: ["/components/admin/TrainingNav#TrainingNavBeforeList"] },
+    components: { views: { edit: editTabsForAdminsAndEditors }, beforeList: ["/components/admin/TrainingNav#TrainingNavBeforeList"] },
     useAsTitle: "port",
     defaultColumns: ["port", "timeZone", "flightFare", "hotelPerNight", "rideshareFare"],
     description:
@@ -37,7 +37,8 @@ export const PortTimeZones: CollectionConfig = {
     read: isTraining,
     create: isAdmin,
     // Trainers update the rates only; the port and time zone are admin fields.
-    update: isTraining,
+    // Trainers change travel rates only (port and zone are admin-only); Supervisors view.
+    update: isAdminOrTrainer,
     delete: isAdmin,
   },
   fields: [

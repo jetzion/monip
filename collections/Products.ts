@@ -2,7 +2,7 @@ import { statusCell } from "../fields/statusCell";
 import type { CollectionBeforeChangeHook, CollectionConfig, FieldHook, TextareaField, TextField, Where } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
-import { hiddenFromTrainers, isContentUser } from "../access/roles";
+import { hiddenUnlessContentUser, isContentUser } from "../access/roles";
 import { invitationQuestionField } from "../fields/invitationQuestion";
 import { slugField } from "../fields/slug";
 import { pickProductQuestion } from "../lib/invitation/hooks";
@@ -59,7 +59,7 @@ export const Products: CollectionConfig = {
   admin: {
     group: "Website",
     components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
-    hidden: hiddenFromTrainers,
+    hidden: hiddenUnlessContentUser,
     useAsTitle: "name",
     defaultColumns: ["name", "primaryImage", "category", "featured", "_status", "updatedAt"],
     description:

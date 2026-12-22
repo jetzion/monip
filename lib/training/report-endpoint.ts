@@ -17,7 +17,7 @@ export const reportEndpoint: Endpoint = {
   method: "get",
   handler: async (req) => {
     if (!req.user) return fail(401, "Log in to download the report.");
-    if (!isTrainingUser(req)) return fail(403, "Only admins and trainers can download the report.");
+    if (!isTrainingUser(req)) return fail(403, "Only admins, trainers, and supervisors can download the report.");
     const now = new Date();
     const params = readReportParams(Object.fromEntries(new URL(req.url!).searchParams), now.toISOString().slice(0, 10));
     if ("error" in params) return fail(400, params.error);

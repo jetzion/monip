@@ -1,6 +1,7 @@
 import type { PayloadRequest } from "payload";
 
 import type { ItemStatus, StoredPlan } from "./stored";
+import type { Proposal } from "./types";
 
 export type Selection = { proposals: number[]; moves: number[] };
 
@@ -11,6 +12,29 @@ export const readSelection = (body: unknown): Selection => {
   const input = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
   return { proposals: indexes(input.proposals), moves: indexes(input.moves) };
 };
+
+/**
+ * Another trainer's session on the proposal's ship in the plan's date range, scheduled
+ * since the plan was made (the planner skips ships that already have one), or undefined.
+ */
+async function takenByOther(req: PayloadRequest, stored: StoredPlan, proposal: Proposal) {
+  const found = await req.payload.find({
+    collection: "training-sessions",
+    where: {
+      "cruiseCopy.ship": { equals: proposal.sailing.ship },
+      trainer: { not_equals: proposal.trainerId },
+      canceled: { not_equals: true },
+      startsAt: { less_than: `${stored.settings.to}T23:59:59.999Z` },
+      endsAt: { greater_than: `${stored.settings.from}T00:00:00.000Z` },
+    },
+    limit: 1,
+    depth: 0,
+    req,
+    user: req.user,
+    overrideAccess: false,
+  });
+  return found.docs[0];
+}
 
 /**
  * Applies the chosen moves, then creates the chosen sessions, each through the
@@ -38,6 +62,14 @@ export async function acceptItems(req: PayloadRequest, stored: StoredPlan, selec
   for (const index of selection.proposals) {
     const proposal = stored.plan.proposals[index];
     if (!proposal || proposalStatus[index]?.status === "accepted") continue;
+    const taken = await takenByOther(req, stored, proposal);
+    if (taken) {
+      proposalStatus[index] = {
+        status: "failed",
+        message: `Another trainer was scheduled on ${proposal.sailing.ship} in this date range since the plan was made (${taken.title ?? "a session"}). Recommend a new plan.`,
+      };
+      continue;
+    }
     try {
       await req.payload.create({ collection: "training-sessions", data: proposal.fields, ...access });
       proposalStatus[index] = { status: "accepted" };

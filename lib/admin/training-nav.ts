@@ -10,12 +10,12 @@ const TABS: TrainingTab[] = [
   { label: "Port time zones", path: "/collections/port-time-zones" },
 ];
 
-/** Admin only: Training planning costs is not in trainers' navigation. */
+/** Training planning costs: Admins change it, Supervisors view it; not in trainers' navigation. */
 const COSTS: TrainingTab = { label: "Costs", path: "/globals/training-costs" };
 
 /** The training pages a role sees in the training tab bar, in order. */
 export function trainingTabs(role: string | null | undefined): TrainingTab[] {
-  return role === "admin" ? [...TABS, COSTS] : TABS;
+  return role === "admin" || role === "supervisor" ? [...TABS, COSTS] : TABS;
 }
 
 /** The tab whose page (or a page under it) is open, if any. */

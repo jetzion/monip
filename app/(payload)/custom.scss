@@ -840,6 +840,12 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
   color: var(--theme-elevation-650);
 }
 
+// Sessions already on the chosen cruise: a warning, in the same amber as a full month in the planner.
+.training-form__warning {
+  margin: 6px 0 0;
+  color: var(--theme-warning-650, #b45309);
+}
+
 .training-form__saved {
   margin-top: 12px;
   color: var(--theme-success-650, var(--theme-text));

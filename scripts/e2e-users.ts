@@ -1,6 +1,7 @@
 /**
- * Creates or deletes the e2e test accounts (e2e-admin@example.com,
- * e2e-editor@example.com, and e2e-trainer@example.com). Used by the e2e tests; local only.
+ * Creates or deletes the e2e test accounts (e2e-admin@example.com, e2e-editor@example.com,
+ * e2e-trainer@example.com, e2e-supervisor@example.com, and e2e-employee@example.com).
+ * Used by the e2e tests; local only.
  * Run with: pnpm payload run scripts/e2e-users.ts create <password>
  *           pnpm payload run scripts/e2e-users.ts delete
  * E2E_USER_SET=<name> uses e2e-<name>-admin@example.com and
@@ -19,6 +20,8 @@ const E2E_USERS = {
   admin: `e2e-${set}admin@example.com`,
   editor: `e2e-${set}editor@example.com`,
   trainer: `e2e-${set}trainer@example.com`,
+  supervisor: `e2e-${set}supervisor@example.com`,
+  employee: `e2e-${set}employee@example.com`,
 } as const;
 
 const [action, password] = process.argv.slice(2);

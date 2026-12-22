@@ -20,6 +20,8 @@ type Props = {
   changes: string[];
   /** False for trainers once the session has started: they can only cancel or restore it. */
   canEdit: boolean;
+  /** Cancel and restore: the session's own trainer, Admins, and Supervisors (also once started). */
+  canCancel: boolean;
   /** Travel details or estimate still needed, the current estimate lines, and the acknowledged estimate. */
   travel: Omit<ComponentProps<typeof TrainingEstimatePanel>, "id" | "canEdit">;
   editHref: string;
@@ -29,7 +31,7 @@ type Props = {
 };
 
 /** Full details of the selected session, with Edit, Delete, and Cancel or Restore. */
-export function TrainingSessionDetails({ session, trainer, changes, canEdit, travel: travelInfo, editHref, closeHref, ownTimeZone }: Props) {
+export function TrainingSessionDetails({ session, trainer, changes, canEdit, canCancel, travel: travelInfo, editHref, closeHref, ownTimeZone }: Props) {
   const live = typeof session.cruise === "object" ? (session.cruise as CruiseSailing | null) : null;
   const copy = session.cruiseCopy;
   const cruise = live
@@ -106,7 +108,7 @@ export function TrainingSessionDetails({ session, trainer, changes, canEdit, tra
             <TrainingSessionDelete id={session.id} closeHref={closeHref} />
           </>
         )}
-        <TrainingSessionCancel id={session.id} canceled={Boolean(session.canceled)} />
+        {canCancel && <TrainingSessionCancel id={session.id} canceled={Boolean(session.canceled)} />}
         <Link href={closeHref}>Close</Link>
       </div>
     </section>

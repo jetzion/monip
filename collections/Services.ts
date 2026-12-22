@@ -2,7 +2,7 @@ import { statusCell } from "../fields/statusCell";
 import type { CollectionConfig } from "payload";
 
 import { isContentEditor, publishedOrContentEditor } from "../access/content";
-import { hiddenFromTrainers } from "../access/roles";
+import { hiddenUnlessContentUser } from "../access/roles";
 import { slugField } from "../fields/slug";
 import { autosaveDrafts, livePreview } from "../lib/live-preview";
 import { revalidateSite, revalidateSiteOnDelete } from "../hooks/revalidate";
@@ -12,7 +12,7 @@ export const Services: CollectionConfig = {
   admin: {
     group: "Website",
     components: { beforeListTable: ["/components/admin/EmptyListHint#EmptyListHint"] },
-    hidden: hiddenFromTrainers,
+    hidden: hiddenUnlessContentUser,
     useAsTitle: "title",
     defaultColumns: ["title", "sortOrder", "_status", "updatedAt"],
     description:

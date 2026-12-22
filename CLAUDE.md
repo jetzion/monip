@@ -305,7 +305,7 @@ If credentials, content, access, or a business decision is missing:
     `e2e-<name>-admin@example.com` (the Training Schedule spec uses
     `training`, the training report spec `report`, the chat invitation spec
     `invite`, the training preferences spec `prefs`, the trainer role spec
-    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`). The script also makes `e2e-<name>-trainer@example.com`. Deleting them leaves
+    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`, the roles spec `roles`). The script also makes `e2e-<name>-trainer@example.com`, `-supervisor`, and `-employee`. Deleting them leaves
     their `payload_preferences` rows; remove rows no longer linked to an
     existing user.
 -   In development, `payload run` scripts sync the schema before running,
@@ -318,12 +318,20 @@ If credentials, content, access, or a business decision is missing:
     the working one in `.env` went unused; restart `pnpm dev` after a change.
 -   Cruise sailings and the Training Schedule (sessions, trainers, port
     time zones, the training report and its PDF) are commercially
-    sensitive: keep them to admins and trainers (role `trainer`: view-only
-    sailings except Arrival and Departure, trainers, and port time zones
-    except travel rates; no website content) and out of
-    public pages, search, the sitemap, and the chat. Content access uses
-    `isContentEditor` (admins and editors), never "any logged-in user", and
-    content collections are `hidden` from trainers in the admin menu.
+    sensitive: keep them to admins, trainers, and supervisors (role
+    `trainer`: view-only sailings except Arrival and Departure, trainers,
+    and port time zones except travel rates, Training preferences; changes
+    only sessions of the Trainers record linked to their account, through
+    `lib/training/session-rules.ts`; role `supervisor`: changes sessions,
+    plans, and preferences, views the rest; role `employee`: none; no
+    website content for any of them) and out of public pages, search, the
+    sitemap, and the chat. Content access uses `isContentEditor` (admins and
+    editors), never "any logged-in user", and content collections are
+    `hidden` from everyone but admins and editors in the admin menu
+    (`hiddenUnlessContentUser`; Payload's `hidden` also blocks the page).
+-   Each person's Training Planner plan is a Training plans record they own
+    (endpoints under `/api/globals/training-plan/`); the planner e2e spec
+    uses its own admin's plan, so no backup of anyone's plan is needed.
 -   Custom admin root views (such as `/admin/training-report`, registered
     in `payload.config.ts` under `admin.components.views`) get no admin
     layout or access check from Payload: wrap them in `DefaultTemplate`

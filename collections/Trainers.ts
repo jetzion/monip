@@ -1,6 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 
-import { editTabsHiddenFromTrainers, isAdmin, isTraining } from "../access/roles";
+import { editTabsForAdminsAndEditors, isAdmin, isTraining } from "../access/roles";
 import { TRAINER_COLOR_OPTIONS } from "../lib/admin/initials";
 import { keepBookedTrainer } from "../lib/training/hooks";
 
@@ -17,7 +17,7 @@ export const Trainers: CollectionConfig = {
   labels: { singular: "Trainer", plural: "Trainers" },
   admin: {
     group: "Training",
-    components: { views: { edit: editTabsHiddenFromTrainers }, beforeList: ["/components/admin/TrainingNav#TrainingNavBeforeList"] },
+    components: { views: { edit: editTabsForAdminsAndEditors }, beforeList: ["/components/admin/TrainingNav#TrainingNavBeforeList"] },
     useAsTitle: "name",
     defaultColumns: ["firstName", "lastName", "homeBase", "maxDaysPerMonth", "canJoinCruises"],
     description: "Trainers available in the Training Schedule. Admins manage them; trainers can view them.",

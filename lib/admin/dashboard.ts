@@ -24,7 +24,7 @@ export type DashboardAction = {
   site?: boolean;
 };
 
-/** The counts each role sees: content for admins and editors, inquiries for admins, training for admins and trainers. */
+/** The counts each role sees: content for admins and editors, inquiries for admins, training for admins, trainers, and supervisors. */
 export function dashboardTiles(role: string | undefined, now: Date): DashboardTile[] {
   const tiles: DashboardTile[] = [];
   if (role === "admin") {
@@ -54,7 +54,7 @@ export function dashboardTiles(role: string | undefined, now: Date): DashboardTi
       },
     );
   }
-  if (role === "admin" || role === "trainer") {
+  if (role === "admin" || role === "trainer" || role === "supervisor") {
     tiles.push({
       label: "Training, next 30 days",
       section: "training",
@@ -74,7 +74,8 @@ export function dashboardTiles(role: string | undefined, now: Date): DashboardTi
 
 /** Shortcuts to the most common tasks; one primary action per role. */
 export function dashboardActions(role: string | undefined): DashboardAction[] {
-  if (role === "trainer") {
+  if (role === "employee") return [];
+  if (role === "trainer" || role === "supervisor") {
     return [
       { label: "Schedule training", path: "/collections/training-sessions", primary: true },
       { label: "Training planner", path: "/training-planner" },

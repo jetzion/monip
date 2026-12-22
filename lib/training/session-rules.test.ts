@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { changedFields, hasStarted, isCancelOnly } from "./session-rules";
+import { canChangeTrainer, changedFields, hasStarted, isCancelOnly, ownTrainerId } from "./session-rules";
 
 const original = {
   cruise: 7,
@@ -51,5 +51,30 @@ describe("isCancelOnly", () => {
     expect(isCancelOnly({ canceled: false }, { ...original, canceled: true })).toBe(false);
     expect(isCancelOnly({ canceled: true, trainer: 4 }, original)).toBe(false);
     expect(isCancelOnly({ canceled: true }, undefined)).toBe(false);
+  });
+});
+
+describe("ownTrainerId and canChangeTrainer", () => {
+  const trainer = { role: "trainer", trainer: 7 };
+
+  it("reads a trainer's linked Trainers record, populated or not", () => {
+    expect(ownTrainerId(trainer)).toBe(7);
+    expect(ownTrainerId({ role: "trainer", trainer: { id: 7 } })).toBe(7);
+    expect(ownTrainerId({ role: "trainer" })).toBeNull();
+    expect(ownTrainerId({ role: "supervisor", trainer: 7 })).toBeNull();
+  });
+
+  it("lets trainers change only their own trainer's sessions", () => {
+    expect(canChangeTrainer(trainer, 7)).toBe(true);
+    expect(canChangeTrainer(trainer, { id: 7 })).toBe(true);
+    expect(canChangeTrainer(trainer, 8)).toBe(false);
+    expect(canChangeTrainer({ role: "trainer" }, 7)).toBe(false);
+  });
+
+  it("lets admins and supervisors change every trainer's sessions, and nobody else", () => {
+    expect(canChangeTrainer({ role: "admin" }, 8)).toBe(true);
+    expect(canChangeTrainer({ role: "supervisor" }, 8)).toBe(true);
+    expect(canChangeTrainer({ role: "employee" }, 8)).toBe(false);
+    expect(canChangeTrainer(null, 8)).toBe(false);
   });
 });

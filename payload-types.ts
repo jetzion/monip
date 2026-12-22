@@ -82,6 +82,7 @@ export interface Config {
     'port-time-zones': PortTimeZone;
     users: User;
     'profile-photos': ProfilePhoto;
+    'training-plans': TrainingPlan;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -104,6 +105,7 @@ export interface Config {
     'port-time-zones': PortTimeZonesSelect<false> | PortTimeZonesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'profile-photos': ProfilePhotosSelect<false> | ProfilePhotosSelect<true>;
+    'training-plans': TrainingPlansSelect<false> | TrainingPlansSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -117,7 +119,7 @@ export interface Config {
     home: Home;
     'chat-invitation': ChatInvitation;
     'training-costs': TrainingCost;
-    'training-plan': TrainingPlan;
+    'training-plan': TrainingPlan1;
     'training-preferences': TrainingPreference;
   };
   globalsSelect: {
@@ -822,9 +824,9 @@ export interface User {
    */
   title?: string | null;
   /**
-   * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools.
+   * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools. Supervisors schedule all trainers and view the training settings without changing them. Employees see only their own account.
    */
-  role: 'admin' | 'editor' | 'trainer';
+  role: 'admin' | 'editor' | 'trainer' | 'supervisor' | 'employee';
   /**
    * Work phone, for example +1 305 555 0100. Seen only by admins and this user.
    */
@@ -897,6 +899,25 @@ export interface ProfilePhoto {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-plans".
+ */
+export interface TrainingPlan {
+  id: number;
+  owner: number | User;
+  current?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -981,6 +1002,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'profile-photos';
         value: number | ProfilePhoto;
+      } | null)
+    | ({
+        relationTo: 'training-plans';
+        value: number | TrainingPlan;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1398,6 +1423,16 @@ export interface ProfilePhotosSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "training-plans_select".
+ */
+export interface TrainingPlansSelect<T extends boolean = true> {
+  owner?: T;
+  current?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1722,7 +1757,7 @@ export interface TrainingCost {
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "training-plan".
  */
-export interface TrainingPlan {
+export interface TrainingPlan1 {
   id: number;
   current?:
     | {

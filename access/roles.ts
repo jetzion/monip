@@ -1,26 +1,39 @@
 import type { Access, FieldAccess, PayloadRequest } from "payload";
 
-export type Role = "admin" | "editor" | "trainer";
+export type Role = "admin" | "editor" | "trainer" | "employee" | "supervisor";
 
 const roleOf = (req: PayloadRequest): Role | null => (req.user?.collection === "users" ? (req.user.role as Role) : null);
+
+const userRole = (user: unknown) => (user as { role?: string } | null)?.role;
 
 /** True when the request comes from a logged-in admin. */
 export const isAdminUser = (req: PayloadRequest): boolean => roleOf(req) === "admin";
 
-/** True for admins and trainers: the Training Schedule and its tools. */
-export const isTrainingUser = (req: PayloadRequest): boolean => roleOf(req) === "admin" || roleOf(req) === "trainer";
+/** Roles that see the Training Schedule and its tools (Supervisors view some of them only). */
+export const TRAINING_ROLES: readonly string[] = ["admin", "trainer", "supervisor"];
 
-/** True for admins and editors: website content. Trainers have no content access. */
+/** True for admins, trainers, and supervisors: the Training Schedule and its tools. */
+export const isTrainingUser = (req: PayloadRequest): boolean => TRAINING_ROLES.includes(roleOf(req) ?? "");
+
+/** True for admins and trainers: sailing Arrival and Departure, port travel rates, planning cost rates. Supervisors only view these. */
+export const isAdminOrTrainerUser = (req: PayloadRequest): boolean => roleOf(req) === "admin" || roleOf(req) === "trainer";
+
+/** True for admins and editors: website content. No other role has content access. */
 export const isContentUser = (req: PayloadRequest): boolean => roleOf(req) === "admin" || roleOf(req) === "editor";
 
 export const isAdmin: Access = ({ req }) => isAdminUser(req);
 
 export const isTraining: Access = ({ req }) => isTrainingUser(req);
 
+export const isAdminOrTrainer: Access = ({ req }) => isAdminOrTrainerUser(req);
+
+/** Admins and supervisors: Training preferences (trainers view them). */
+export const isAdminOrSupervisor: Access = ({ req }) => roleOf(req) === "admin" || roleOf(req) === "supervisor";
+
 export const isAdminField: FieldAccess = ({ req }) => isAdminUser(req);
 
-/** Hides website content from trainers in the admin menu. */
-export const hiddenFromTrainers = ({ user }: { user: unknown }) => (user as { role?: string } | null)?.role === "trainer";
+/** Hides website content (and Users) in the admin menu from everyone but admins and editors. */
+export const hiddenUnlessContentUser = ({ user }: { user: unknown }) => !["admin", "editor"].includes(userRole(user) ?? "");
 
 /** Admins see every user; everyone else sees only themselves. */
 export const isAdminOrSelf: Access = ({ req }) => {
@@ -29,11 +42,11 @@ export const isAdminOrSelf: Access = ({ req }) => {
   return { id: { equals: req.user.id } };
 };
 
-/** Hides a document tab (such as Edit or API) from trainers. */
-export const notForTrainers = ({ req }: { req: PayloadRequest }) => roleOf(req) !== "trainer";
+/** Shows a document tab (such as Edit or API) to admins and editors only. */
+export const forAdminsAndEditors = ({ req }: { req: PayloadRequest }) => isContentUser(req);
 
-/** A record page's Edit and API tabs, hidden from trainers (admin.components.views.edit). */
-export const editTabsHiddenFromTrainers = {
-  default: { tab: { condition: notForTrainers } },
-  api: { tab: { condition: notForTrainers } },
+/** A record page's Edit and API tabs, for admins and editors only (admin.components.views.edit). */
+export const editTabsForAdminsAndEditors = {
+  default: { tab: { condition: forAdminsAndEditors } },
+  api: { tab: { condition: forAdminsAndEditors } },
 };

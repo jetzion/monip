@@ -11,6 +11,18 @@ const PASSWORD = randomBytes(12).toString("hex");
 const RUN = randomBytes(3).toString("hex");
 const SHIPS = [`E2E Planner Alpha ${RUN}`, `E2E Planner Beta ${RUN}`];
 const PLAN = "/api/globals/training-plan";
+// Each person's plan is a Training plans record they own; this spec's admin has its own.
+const PLANS = "/api/training-plans";
+
+/** The admin's own stored plan record (Training plans). */
+const ownPlan = async (request: APIRequestContext) =>
+  ((await (await request.get(`${PLANS}?depth=0`, { headers: admin })).json()) as { docs: { id: number; current: Record<string, unknown> | null }[] }).docs[0];
+
+/** Replaces the admin's own stored plan. */
+const storePlan = async (request: APIRequestContext, current: Record<string, unknown>) => {
+  const record = await ownPlan(request);
+  expect((await request.patch(`${PLANS}/${record.id}`, { headers: admin, data: { current } })).ok()).toBe(true);
+};
 
 const users = (...args: string[]) =>
   execFileSync("pnpm", ["-s", "payload", "run", "scripts/e2e-users.ts", ...args], {
@@ -74,7 +86,7 @@ test.afterAll(async ({ request }) => {
   for (const session of await sessionsOf(request)) await request.delete(`/api/training-sessions/${session.id}`, { headers: admin });
   for (const id of sailingIds) await request.delete(`/api/cruise-sailings/${id}`, { headers: admin });
   for (const id of trainerIds) await request.delete(`/api/trainers/${id}`, { headers: admin });
-  await request.post(PLAN, { headers: admin, data: { current: null } });
+  await request.post(`${PLAN}/clear`, { headers: admin });
   users("delete");
 });
 
@@ -109,7 +121,7 @@ test("editors cannot plan or accept", async ({ page, request, playwright, baseUR
   expect((await request.get(PLAN, { headers: editor })).status()).toBe(403);
   await login(page, EDITOR);
   await page.goto("/admin/training-planner");
-  await expect(page.getByText("Only admins and trainers can use the training planner.")).toBeVisible();
+  await expect(page.getByText("Only admins, trainers, and supervisors can use the training planner.")).toBeVisible();
 });
 
 test("explains invalid settings", async ({ request }) => {
@@ -326,8 +338,8 @@ test("asks the AI for a plan from an instruction and shows what it applied", asy
 });
 
 test("shows the stored AI summary", async ({ page, request }) => {
-  const { current } = (await (await request.get(PLAN, { headers: admin })).json()) as { current: Record<string, unknown> };
-  await request.post(PLAN, { headers: admin, data: { current: { ...current, aiSummary: "One ship is planned in person." } } });
+  const { current } = await ownPlan(request);
+  await storePlan(request, { ...current, aiSummary: "One ship is planned in person." });
   await login(page, ADMIN);
   await page.goto("/admin/training-planner");
   await expect(page.getByText("AI summary: One ship is planned in person.")).toBeVisible();
@@ -335,12 +347,12 @@ test("shows the stored AI summary", async ({ page, request }) => {
 
 test("applies an accepted move to the existing session", async ({ request }) => {
   const [session] = await sessionsOf(request);
-  const { current } = (await (await request.get(PLAN, { headers: admin })).json()) as { current: Record<string, unknown> };
+  const current = (await ownPlan(request)).current!;
   const plan = current.plan as { proposals: { fields: Record<string, unknown> }[]; moves: unknown[] };
   // A move of Alpha's session to its 17 March sailing, with Trainer One.
   const to = { ...plan.proposals[0], fields: { cruise: sailingIds[2], trainer: trainerIds[0], type: "departureDay" } };
   const move = { session: { id: session.id }, to, reason: "Test" };
-  await request.post(PLAN, { headers: admin, data: { current: { ...current, plan: { ...plan, moves: [move] }, moveStatus: {} } } });
+  await storePlan(request, { ...current, plan: { ...plan, moves: [move] }, moveStatus: {} });
 
   const accepted = await request.post(`${PLAN}/accept`, { headers: admin, data: { proposals: [], moves: [0] } });
   expect(await accepted.json()).toEqual({ failed: 0 });
@@ -362,7 +374,6 @@ test("clears the proposed sessions but keeps accepted ones", async ({ page, requ
   await page.getByRole("button", { name: "Clear proposed sessions" }).click();
   await expect(sessions).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Recommend with these settings" })).toBeVisible();
-  const { current } = (await (await request.get(PLAN, { headers: admin })).json()) as { current: unknown };
-  expect(current).toBeNull();
+  expect((await ownPlan(request))?.current ?? null).toBeNull();
   expect(await sessionsOf(request)).toHaveLength(1);
 });

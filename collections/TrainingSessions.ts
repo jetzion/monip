@@ -1,8 +1,8 @@
 import type { CollectionConfig, Condition } from "payload";
 
-import { editTabsHiddenFromTrainers, isTraining } from "../access/roles";
+import { editTabsForAdminsAndEditors, isTraining } from "../access/roles";
 import { scheduleSession } from "../lib/training/hooks";
-import { canDeleteSession, guardStartedSession } from "../lib/training/session-rules";
+import { canDeleteSession, canScheduleSession, canUpdateSession, guardOwnSession, guardStartedSession, guardTakenCruise } from "../lib/training/session-rules";
 import { reportEndpoint } from "../lib/training/report-endpoint";
 import { priceLookupEndpoint } from "../lib/training/price-endpoint";
 import { DURATIONS, TRAINING_TYPES } from "../lib/training/schedule";
@@ -35,19 +35,19 @@ export const TrainingSessions: CollectionConfig = {
     defaultColumns: ["title", "startsAt", "endsAt", "timeZone"],
     description: "Product training scheduled on cruises. Admins and trainers only.",
     components: {
-      views: { list: { Component: "/components/admin/TrainingListView#TrainingListView" }, edit: editTabsHiddenFromTrainers },
+      views: { list: { Component: "/components/admin/TrainingListView#TrainingListView" }, edit: editTabsForAdminsAndEditors },
     },
   },
   defaultSort: "startsAt",
   endpoints: [reportEndpoint, priceLookupEndpoint],
   access: {
     read: isTraining,
-    create: isTraining,
-    update: isTraining,
+    create: canScheduleSession,
+    update: canUpdateSession,
     delete: canDeleteSession,
   },
   hooks: {
-    beforeValidate: [guardStartedSession, scheduleSession],
+    beforeValidate: [guardOwnSession, guardStartedSession, guardTakenCruise, scheduleSession],
   },
   fields: [
     { name: "title", type: "text", admin: { hidden: true } },

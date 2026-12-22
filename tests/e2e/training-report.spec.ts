@@ -89,7 +89,7 @@ test("the PDF requires an admin and valid months", async ({ request }) => {
 test("editors cannot see the report page", async ({ page }) => {
   await logIn(page, EDITOR);
   await page.goto(REPORT);
-  await expect(page.getByText("Only admins and trainers can see the training report.")).toBeVisible();
+  await expect(page.getByText("Only admins, trainers, and supervisors can see the training report.")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 });
 

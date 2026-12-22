@@ -1,6 +1,7 @@
 import type { Endpoint, PayloadRequest } from "payload";
 
 import { isTrainingUser } from "../../../access/roles";
+import { changesAllSessions, ownTrainerId } from "../session-rules";
 
 import { acceptItems, readSelection } from "./accept";
 import { applyEdit, checkEdit, type Change } from "./edit";
@@ -8,12 +9,24 @@ import { loadPlanInput } from "./load";
 import { buildPlan } from "./plan";
 import { costText, travelText, whenText } from "./rows";
 import { readPlanSettings } from "./settings";
-import { readStoredPlan, type StoredPlan } from "./stored";
+import { loadOwnPlan, saveOwnPlan, type StoredPlan } from "./stored";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
+const UNLINKED = "Your account is not linked to your record under Trainers, so you cannot plan. Ask an admin to set Trainer record on your account.";
+
+/** Refuses people who may not plan: not signed in, not a training role, or a trainer without a linked Trainers record. */
 export const denied = (req: PayloadRequest) =>
-  !req.user ? fail(401, "Log in to use the training planner.") : !isTrainingUser(req) ? fail(403, "Only admins and trainers can use the training planner.") : null;
+  !req.user
+    ? fail(401, "Log in to use the training planner.")
+    : !isTrainingUser(req)
+      ? fail(403, "Only admins, trainers, and supervisors can use the training planner.")
+      : !changesAllSessions(req.user) && ownTrainerId(req.user) === null
+        ? fail(403, UNLINKED)
+        : null;
+
+/** The trainers a plan may cover: a trainer plans only for themself; Admins and Supervisors choose (empty: all). */
+const plannableTrainers = (req: PayloadRequest, chosen: number[]) => (changesAllSessions(req.user) ? chosen : [ownTrainerId(req.user)!]);
 
 /** The instruction, what the AI applied, and what it could not, sent with a plan made from an instruction. */
 function readAiNote(body: unknown): Pick<StoredPlan, "instruction" | "understood" | "notApplied"> {
@@ -23,10 +36,8 @@ function readAiNote(body: unknown): Pick<StoredPlan, "instruction" | "understood
   return { instruction: text(input.instruction), understood: text(input.understood), notApplied };
 }
 
-const save = (req: PayloadRequest, current: StoredPlan) =>
-  req.payload.updateGlobal({ slug: "training-plan", data: { current }, req, user: req.user, overrideAccess: false });
 
-/** POST /api/globals/training-plan/recommend: builds a plan and replaces the stored one (admins and trainers only). */
+/** POST /api/globals/training-plan/recommend: builds a plan and replaces the caller's own stored plan. */
 export const recommendEndpoint: Endpoint = {
   path: "/recommend",
   method: "post",
@@ -37,7 +48,7 @@ export const recommendEndpoint: Endpoint = {
     const read = readPlanSettings(body, new Date());
     if ("error" in read) return fail(400, read.error);
     const preferences = await req.payload.findGlobal({ slug: "training-preferences", req, user: req.user, overrideAccess: false });
-    const settings = { ...read.settings, preferredPorts: preferences.ports ?? [] };
+    const settings = { ...read.settings, trainers: plannableTrainers(req, read.settings.trainers), preferredPorts: preferences.ports ?? [] };
     const plan = buildPlan(await loadPlanInput(req, settings));
     const ai = readAiNote(body);
     const current: StoredPlan = {
@@ -49,24 +60,24 @@ export const recommendEndpoint: Endpoint = {
       proposalStatus: {},
       moveStatus: {},
     };
-    await save(req, current);
+    await saveOwnPlan(req, current);
     return Response.json({ proposals: plan.proposals.length, moves: plan.moves.length });
   },
 };
 
-/** POST /api/globals/training-plan/accept { proposals: number[], moves: number[] } (admins and trainers only). */
+/** POST /api/globals/training-plan/accept { proposals: number[], moves: number[] }: from the caller's own plan. */
 export const acceptEndpoint: Endpoint = {
   path: "/accept",
   method: "post",
   handler: async (req) => {
     const refused = denied(req);
     if (refused) return refused;
-    const current = readStoredPlan((await req.payload.findGlobal({ slug: "training-plan", req, user: req.user, overrideAccess: false })).current);
+    const current = await loadOwnPlan(req);
     if (!current) return fail(400, "There is no plan to accept. Recommend one first.");
     const selection = readSelection(await req.json?.());
     if (selection.proposals.length + selection.moves.length === 0) return fail(400, "Tick at least one session or move.");
     const updated = await acceptItems(req, current, selection);
-    await save(req, updated);
+    await saveOwnPlan(req, updated);
     const failed = [...Object.values(updated.proposalStatus), ...Object.values(updated.moveStatus)].filter((item) => item.status === "failed");
     return Response.json({ failed: failed.length });
   },
@@ -97,17 +108,30 @@ export const editEndpoint: Endpoint = {
   handler: async (req) => {
     const refused = denied(req);
     if (refused) return refused;
-    const current = readStoredPlan((await req.payload.findGlobal({ slug: "training-plan", req, user: req.user, overrideAccess: false })).current);
+    const current = await loadOwnPlan(req);
     if (!current) return fail(400, "There is no plan to edit. Recommend one first.");
     const request = readChange(await req.json?.());
     if (!request) return fail(400, "Choose a cruise, trainer, and training type.");
+    if (!changesAllSessions(req.user) && request.change.trainer !== ownTrainerId(req.user)) return fail(403, "You can plan only your own sessions.");
     if (current.proposalStatus[request.index]?.status === "accepted") {
       return fail(400, "This session was already accepted. Change it in the Training Schedule.");
     }
     const input = await loadPlanInput(req, { ...current.settings, now: new Date().toISOString() });
     const result = checkEdit(input, current, request.index, request.change);
     if ("error" in result) return fail(400, result.error);
-    if (request.save) await save(req, applyEdit(input, current, request.index, result.slot));
+    if (request.save) await saveOwnPlan(req, applyEdit(input, current, request.index, result.slot));
     return Response.json({ when: whenText(result.slot), travel: travelText(result.slot), cost: costText(result.slot), warnings: result.warnings });
+  },
+};
+
+/** POST /api/globals/training-plan/clear: removes the caller's own plan; accepted sessions stay in the schedule. */
+export const clearEndpoint: Endpoint = {
+  path: "/clear",
+  method: "post",
+  handler: async (req) => {
+    const refused = denied(req);
+    if (refused) return refused;
+    await saveOwnPlan(req, null);
+    return Response.json({ cleared: true });
   },
 };
