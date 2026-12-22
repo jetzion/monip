@@ -302,10 +302,13 @@ Receipts show names, addresses, and partial card numbers, so they are
 - Stored outside the public Media library, in their own upload collection.
 - Served only through a signed-in, access-checked route: the submitter of
   the report and admins.
-- **Private Blob store** (approved 2026-12-21): Payload and the Vercel Blob
-  adapter are upgraded so receipts use a private store; the installed
-  adapter (Payload 3.91) supports only public stores. Profile photos can move
-  to it too.
+- **Private Blob store** (approved 2026-12-21): Payload was upgraded to
+  3.97.0 on 2026-12-22, but its Vercel Blob adapter still supports only
+  public stores. The Vercel Blob SDK does support private files.
+  **Proposed:** a small adapter of our own, on Payload's
+  `@payloadcms/plugin-cloud-storage`, writes receipts to a separate private
+  store and reads them back only through the access-checked route. Profile
+  photos can move to it too.
 - Phone photos are often larger than the 4.5 MB request limit of Vercel
   Functions: **Proposed:** the browser shrinks images before upload (keeping
   them legible), and PDFs above the limit upload directly to Blob.
@@ -416,8 +419,9 @@ and each report's status to its claimant.
    and airfare always), 30 days.
 6. ~~Company cards~~ Not everyone has one (2026-12-21). **Proposed:**
    company-card lines are recorded but not reimbursed.
-7. ~~Private storage~~ Approved 2026-12-21: upgrade Payload and the Blob
-   adapter.
+7. Private storage: approved 2026-12-21, but the upgraded adapter does not
+   support it (found 2026-12-22); our own small adapter is proposed, see
+   section 7.
 8. ~~Mileage~~ Decided 2026-12-21: IRS standard mileage rate.
 9. ~~Retention~~ Decided 2026-12-21: 7 years after payment.
 10. ~~Exports~~ Recommended tax categories in section 10 (2026-12-21), for

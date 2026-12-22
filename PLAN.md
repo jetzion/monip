@@ -25,7 +25,7 @@ requirements.
 -   **Next.js 16.4** with App Router; `cacheComponents` disabled because
     Payload does not guarantee full compatibility.
 -   **TypeScript** with strict type checking.
--   **Payload CMS 3.91** running inside the Next.js app, admin panel at
+-   **Payload CMS 3.97** running inside the Next.js app, admin panel at
     `/admin`. Content is read through Payload's Local API on the server
     with `overrideAccess: false`, so collection access rules always apply.
 -   **Postgres**: Docker locally, Neon in production. Schema changes ship
@@ -521,9 +521,8 @@ Inquiry tests leave Inquiry records behind (delete
 `e2e-*@example.com` inquiries afterwards). Tests of public
 pages read whatever is published (`tests/e2e/published-content.ts`), so
 content edits do not break them; a separate seeded test database is
-planned (section 13). Last full run (2026-12-22): 211 passed, 2 skipped,
-1 failed on a timing race in the profile photo test, 2 not run after it;
-the race was fixed and that file then passed 5 times in a row.
+planned (section 13). Last full run (2026-12-22, Payload 3.97.0): 214
+passed, 2 skipped.
 Spec files run in parallel workers, so specs that need admin
 accounts use their own (`E2E_USER_SET`, see CLAUDE.md).
 
@@ -646,7 +645,7 @@ Update this section as decisions are confirmed.
 | Decision | Baseline | Status |
 |---|---|---|
 | Frontend | Next.js 16.4 + TypeScript; `cacheComponents` disabled for Payload; experimental `globalNotFound` for unmatched URLs | Confirmed |
-| CMS | Payload CMS 3.91 inside the Next.js app, admin at `/admin` (replaced Sanity). Pinned below the newest release when it is inside pnpm's minimum release age | Confirmed |
+| CMS | Payload CMS 3.97 inside the Next.js app, admin at `/admin` (replaced Sanity). Pinned below the newest release when it is inside pnpm's minimum release age | Confirmed |
 | Hosting | Vercel | Confirmed |
 | Styling | Tailwind CSS v4 + shadcn/ui; "Indigo Signature" palette from the logo (indigo #3d4ea0, navy #141b3a, azure #1767ad). One vivid accent, warm gold `--gold` #f5a524 (2026-11-12): primary buttons (gold with navy text, 8.4:1), links (navy text with a gold underline on light backgrounds via `link-accent`; gold text on navy), and small highlights (section bars, active nav underline, footer and form top borders, map dots, card hover, selected thumbnail). Never gold text or focus rings on white (2:1). Buttons follow REQUIREMENTS.md 8.1 (2026-11-25): one gold Primary per screen area and a gold call to action below each page band's intro (none on Contact and Privacy), outlined navy Secondary (the header CTA, catalog Search, the homepage's Explore products), deeper gold on hover (`--gold-hover` #e9961a), one azure focus ring (white on navy); the chat Send button is gold. Tinted page background #e6ebf4 with white cards (visible shadow-card), navy header-band page headers, white header and footer panels | Confirmed |
 | Package manager | pnpm | Confirmed |
@@ -1179,3 +1178,4 @@ Review 2026-11-30: the dashboard was a grid of identical cards under "Collection
 - [x] Roles: Employee and Supervisor (2026-12-21, phase 1 step 1 of docs/briefs/EXPENSES.md, deployed 2026-12-22): new roles on Users (migration `20261221_222358_roles_employee_supervisor`, verified on a fresh database). Training access splits in `access/roles.ts`: **see** the Training Schedule and its tools = Admin, Trainer, Supervisor (`isTrainingUser`, `TRAINING_ROLES`); **change** Cruise Fleet Schedule Arrival/Departure, port travel rates, and planning cost rates = Admin and Trainer (`isAdminOrTrainer`; Supervisors view); **change** Training preferences = Admin and Supervisor (`isAdminOrSupervisor`; trainers now view them read-only, a change). Supervisors schedule sessions, use the Planner and Report, and see the Costs tab read-only; Employees reach only their own account. Website content, Users, and drafts stay with Admins and Editors (`hiddenUnlessContentUser`, `editTabsForAdminsAndEditors`, preview and draft checks now name admin and editor). Training planning costs stays hidden from trainers only (Payload's `hidden` also blocks the page). e2e `roles.spec.ts` (accounts `e2e-roles-*`; `scripts/e2e-users.ts` now also makes `-supervisor` and `-employee`).
 - [x] Trainers change only their own sessions (2026-12-21, phase 1 step 2, deployed 2026-12-22; a change): trainers still see every session, but create, edit, cancel, and delete only sessions of the Trainers record linked to their account (Users **Trainer record**); a trainer without that link views the schedule only and sees why. Admins and Supervisors change any session (Supervisors, like trainers, cannot change a started session except to cancel or restore it, nor delete it). Server: `canScheduleSession`, `canUpdateSession`, `canDeleteSession`, and the `guardOwnSession` hook (refuses scheduling for, or moving a session to, another trainer) in `lib/training/session-rules.ts`. The schedule's form lists only the trainer's own name; session details hide Edit, Delete, and Cancel on others' sessions. e2e `trainer-role.spec.ts` (its trainer account is now linked).
 - [x] Planner per person, trainers plan for themself, clash checks (2026-12-21, phase 1 step 3, deployed 2026-12-22): each person has their own plan in a new hidden collection **Training plans** (one per user, read and changed only by its owner; deleted with the user), so planners no longer replace each other's plans; the endpoints stay at `/api/globals/training-plan/...` (new `/clear`), and the global's old `current` field is read-only and unused. Migration `20261221_223317_training_plans_per_user` (verified on a fresh database: same definitions as dev) gives the shared plan to the person who made it (matched by `createdBy` email); done by hand in dev (owner 13, 43 proposals). Trainers plan only for their own linked trainer (settings and the proposal editor fixed to them; the server forces it; unlinked trainers cannot plan); Admins and Supervisors plan for any. Accepting a proposal is refused if another trainer was scheduled on that ship in the plan's range since the plan was made. Scheduling by hand: the form warns "Already scheduled on this cruise" for everyone; the server refuses a trainer's session of a type another trainer already has on that cruise (`guardTakenCruise`). The planner e2e spec now uses its own admin's plan and no longer touches anyone else's. e2e `roles.spec.ts`, `trainer-role.spec.ts` (its own sailings now), `training-planner.spec.ts`.
+- [x] Payload 3.91.0 to 3.97.0 (2026-12-22, not deployed; no schema change): security fixes in 3.93 and 3.97. The Blob patch (uploads never overwrite) was carried over unchanged. Its Blob adapter still supports only public stores (docs/briefs/EXPENSES.md section 7). Uploads to the real Blob store can only be checked after a deploy

@@ -3,4 +3,4 @@ allowBuilds:
   sharp: true
   unrs-resolver: false
 patchedDependencies:
-  '@payloadcms/storage-vercel-blob@3.91.0': patches/@payloadcms__storage-vercel-blob@3.91.0.patch
+  '@payloadcms/storage-vercel-blob@3.97.0': patches/@payloadcms__storage-vercel-blob@3.97.0.patch
