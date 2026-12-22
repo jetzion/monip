@@ -3,6 +3,9 @@ import { defineConfig } from "@playwright/test";
 
 const PORT = 3100;
 
+// Both save the one Home record; side by side, one can write back the other's old values.
+const HOME_SPECS = /(hero-background|home-process)\.spec\.ts/;
+
 /**
  * E2E tests run against a production build and the local Docker database.
  * A production server can run alongside a developer's `pnpm dev`.
@@ -17,7 +20,8 @@ export default defineConfig({
   // Training preferences are one shared setting that Schedule training and the
   // planner read, so that spec runs alone after the others.
   projects: [
-    { name: "main", testIgnore: /training-preferences\.spec\.ts/, teardown: "preferences" },
+    { name: "main", testIgnore: [/training-preferences\.spec\.ts/, HOME_SPECS], teardown: "preferences" },
+    { name: "home", testMatch: HOME_SPECS, workers: 1 },
     { name: "preferences", testMatch: /training-preferences\.spec\.ts/ },
   ],
   webServer: {

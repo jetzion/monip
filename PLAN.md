@@ -473,6 +473,7 @@ Names and placeholders are in `.env.example`. All are server-only.
 | `DATABASE_URL` | Postgres connection string | Always (startup fails without it) |
 | `PAYLOAD_SECRET` | Signs admin sessions | Always (startup fails without it) |
 | `SITE_URL` | Canonical, sitemap, email, and Live Preview URLs; must match the serving origin | Production (build fails without it) |
+| `RECEIPTS_STORE_ID` | Private Blob store for expense receipts (set by the store connection, Production only) | In production |
 | `INQUIRY_NOTIFY_EMAIL` | Receives inquiry notifications (placeholder) | For notifications |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob media storage | On Vercel (startup fails without it) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email delivery; without a key, emails print to the console and production inquiries record `emailStatus: failed` | For email delivery |
@@ -492,7 +493,7 @@ Rules:
 
 ## 7. Testing Strategy
 
-### Unit tests (`pnpm test`, Vitest, 426 tests)
+### Unit tests (`pnpm test`, Vitest, 431 tests)
 
 Slugs, catalog URL params (including LIKE wildcard stripping), inquiry
 validation, email composition, site URL and indexability, preview path
@@ -513,7 +514,7 @@ grid and session placement, calendar URLs, and cruise change detection),
 and the training report (URL parameters, month overlap in each session's
 time zone, rows, totals, grouping, month choices).
 
-### End-to-end tests (`pnpm test:e2e`, Playwright, 216 tests)
+### End-to-end tests (`pnpm test:e2e`, Playwright, 221 tests)
 
 Run against a production build on port 3100 (can run alongside
 `pnpm dev`), using system Chrome and the local development database.
@@ -523,7 +524,8 @@ pages read whatever is published (`tests/e2e/published-content.ts`), so
 content edits do not break them; a separate seeded test database is
 planned (section 13). Last full run (2026-12-22, Payload 3.97.0): 214
 passed, 2 skipped.
-Spec files run in parallel workers, so specs that need admin
+Spec files run in parallel workers, except the two that save the Home
+record (project `home`, one at a time), so specs that need admin
 accounts use their own (`E2E_USER_SET`, see CLAUDE.md).
 
 -   Catalog browsing, search, category/subcategory filters, empty states.
@@ -1178,4 +1180,5 @@ Review 2026-11-30: the dashboard was a grid of identical cards under "Collection
 - [x] Roles: Employee and Supervisor (2026-12-21, phase 1 step 1 of docs/briefs/EXPENSES.md, deployed 2026-12-22): new roles on Users (migration `20261221_222358_roles_employee_supervisor`, verified on a fresh database). Training access splits in `access/roles.ts`: **see** the Training Schedule and its tools = Admin, Trainer, Supervisor (`isTrainingUser`, `TRAINING_ROLES`); **change** Cruise Fleet Schedule Arrival/Departure, port travel rates, and planning cost rates = Admin and Trainer (`isAdminOrTrainer`; Supervisors view); **change** Training preferences = Admin and Supervisor (`isAdminOrSupervisor`; trainers now view them read-only, a change). Supervisors schedule sessions, use the Planner and Report, and see the Costs tab read-only; Employees reach only their own account. Website content, Users, and drafts stay with Admins and Editors (`hiddenUnlessContentUser`, `editTabsForAdminsAndEditors`, preview and draft checks now name admin and editor). Training planning costs stays hidden from trainers only (Payload's `hidden` also blocks the page). e2e `roles.spec.ts` (accounts `e2e-roles-*`; `scripts/e2e-users.ts` now also makes `-supervisor` and `-employee`).
 - [x] Trainers change only their own sessions (2026-12-21, phase 1 step 2, deployed 2026-12-22; a change): trainers still see every session, but create, edit, cancel, and delete only sessions of the Trainers record linked to their account (Users **Trainer record**); a trainer without that link views the schedule only and sees why. Admins and Supervisors change any session (Supervisors, like trainers, cannot change a started session except to cancel or restore it, nor delete it). Server: `canScheduleSession`, `canUpdateSession`, `canDeleteSession`, and the `guardOwnSession` hook (refuses scheduling for, or moving a session to, another trainer) in `lib/training/session-rules.ts`. The schedule's form lists only the trainer's own name; session details hide Edit, Delete, and Cancel on others' sessions. e2e `trainer-role.spec.ts` (its trainer account is now linked).
 - [x] Planner per person, trainers plan for themself, clash checks (2026-12-21, phase 1 step 3, deployed 2026-12-22): each person has their own plan in a new hidden collection **Training plans** (one per user, read and changed only by its owner; deleted with the user), so planners no longer replace each other's plans; the endpoints stay at `/api/globals/training-plan/...` (new `/clear`), and the global's old `current` field is read-only and unused. Migration `20261221_223317_training_plans_per_user` (verified on a fresh database: same definitions as dev) gives the shared plan to the person who made it (matched by `createdBy` email); done by hand in dev (owner 13, 43 proposals). Trainers plan only for their own linked trainer (settings and the proposal editor fixed to them; the server forces it; unlinked trainers cannot plan); Admins and Supervisors plan for any. Accepting a proposal is refused if another trainer was scheduled on that ship in the plan's range since the plan was made. Scheduling by hand: the form warns "Already scheduled on this cruise" for everyone; the server refuses a trainer's session of a type another trainer already has on that cruise (`guardTakenCruise`). The planner e2e spec now uses its own admin's plan and no longer touches anyone else's. e2e `roles.spec.ts`, `trainer-role.spec.ts` (its own sailings now), `training-planner.spec.ts`.
-- [x] Payload 3.91.0 to 3.97.0 (2026-12-22, not deployed; no schema change): security fixes in 3.93 and 3.97. The Blob patch (uploads never overwrite) was carried over unchanged. Its Blob adapter still supports only public stores (docs/briefs/EXPENSES.md section 7). Uploads to the real Blob store can only be checked after a deploy
+- [x] Payload 3.91.0 to 3.97.0 and sharp 0.35.5 (2026-12-22, deployed 2026-12-22; no schema change): security fixes in 3.93 and 3.97. The Blob patch (uploads never overwrite) was carried over unchanged. Its Blob adapter still supports only public stores (docs/briefs/EXPENSES.md section 7). Uploads to the real Blob store can only be checked after a deploy
+- [ ] Expenses phase 2, step 1: private receipts (2026-12-22, not deployed; migration `20261222_163108_receipts`, verified on a fresh database): hidden collection **Receipts** (JPEG, PNG, WebP, PDF; photos turned upright, at most 2400 px, camera and location data removed). Everyone but editors uploads; a receipt opens only for its owner, admins, and, for trainers' and employees' receipts, supervisors (`receiptsReadableBy` in `access/roles.ts`); it cannot be changed, only deleted by its owner or an admin. Files go to the private Blob store `monip-receipts` through `lib/receipts/private-blob.ts` with the deployment's OIDC credential (`RECEIPTS_STORE_ID`, Production only; local disk otherwise). Unit tests and `tests/e2e/receipts.spec.ts`. To check after deploying: one upload, view, and delete against the real store. Next: expense reports and lines; receipts then lock with their report; browser-side shrinking for photos above 4.5 MB

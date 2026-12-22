@@ -1,4 +1,4 @@
-import type { Access, FieldAccess, PayloadRequest } from "payload";
+import type { Access, FieldAccess, PayloadRequest, Where } from "payload";
 
 export type Role = "admin" | "editor" | "trainer" | "employee" | "supervisor";
 
@@ -31,6 +31,20 @@ export const isAdminOrTrainer: Access = ({ req }) => isAdminOrTrainerUser(req);
 export const isAdminOrSupervisor: Access = ({ req }) => roleOf(req) === "admin" || roleOf(req) === "supervisor";
 
 export const isAdminField: FieldAccess = ({ req }) => isAdminUser(req);
+
+/** Everyone but editors claims expenses. */
+export const claimsExpenses = (req: PayloadRequest): boolean => {
+  const role = roleOf(req);
+  return role !== null && role !== "editor";
+};
+
+/** Admins see every receipt; supervisors also trainers' and employees'; everyone else only their own. */
+export const receiptsReadableBy: Access = ({ req }) => {
+  if (isAdminUser(req)) return true;
+  if (!claimsExpenses(req) || !req.user) return false;
+  const own: Where = { owner: { equals: req.user.id } };
+  return roleOf(req) === "supervisor" ? { or: [own, { "owner.role": { in: ["trainer", "employee"] } }] } : own;
+};
 
 /** Hides website content (and Users) in the admin menu from everyone but admins and editors. */
 export const hiddenUnlessContentUser = ({ user }: { user: unknown }) => !["admin", "editor"].includes(userRole(user) ?? "");

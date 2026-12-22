@@ -1,0 +1,45 @@
+import type { Adapter } from "@payloadcms/plugin-cloud-storage/types";
+import { getStorageFilePath } from "@payloadcms/plugin-cloud-storage/utilities";
+import { del, get, put } from "@vercel/blob";
+import { getVercelOidcToken } from "@vercel/oidc";
+
+/** Keeps receipts out of browser and CDN caches. */
+export const PRIVATE_CACHE_CONTROL = "private, no-store";
+
+/**
+ * Stores uploads in a private Vercel Blob store; Payload's own adapter supports only
+ * public ones. Files have no public address: they are read back only through Payload's
+ * file route, which checks the collection's read access first.
+ *
+ * The store and its short-lived credential are always passed explicitly. Without them
+ * the SDK would fall back to BLOB_READ_WRITE_TOKEN, the public Media store.
+ */
+export function privateBlobAdapter(storeId: string): Adapter {
+  const credentials = async () => ({ storeId, oidcToken: await getVercelOidcToken() });
+
+  return ({ collection, prefix = "" }) => ({
+    name: "vercel-blob-private",
+    async handleUpload({ file, storageFilePath }) {
+      await put(storageFilePath, file.buffer, {
+        ...(await credentials()),
+        access: "private",
+        addRandomSuffix: false,
+        contentType: file.mimeType,
+      });
+    },
+    async handleDelete({ storageFilePath }) {
+      await del(storageFilePath, await credentials());
+    },
+    async staticHandler(req, { doc, headers: incoming, params: { filename } }) {
+      const key = await getStorageFilePath({ collection, collectionPrefix: prefix, doc, filename, req });
+      const file = await get(key, { ...(await credentials()), access: "private", useCache: false });
+      if (file?.statusCode !== 200) return new Response(null, { status: 404 });
+      const headers = new Headers(incoming);
+      headers.set("Content-Type", file.blob.contentType);
+      headers.set("Content-Length", String(file.blob.size));
+      headers.set("Cache-Control", PRIVATE_CACHE_CONTROL);
+      headers.set("X-Content-Type-Options", "nosniff");
+      return new Response(file.stream, { headers });
+    },
+  });
+}

@@ -1,6 +1,7 @@
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { resendAdapter } from "@payloadcms/email-resend";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import path from "path";
 import { buildConfig } from "payload";
@@ -21,6 +22,7 @@ import { SuccessStories } from "./collections/SuccessStories";
 import { Trainers } from "./collections/Trainers";
 import { TrainingSessions } from "./collections/TrainingSessions";
 import { ProfilePhotos } from "./collections/ProfilePhotos";
+import { Receipts } from "./collections/Receipts";
 import { TrainingPlans } from "./collections/TrainingPlans";
 import { Users } from "./collections/Users";
 import { ChatInvitation } from "./globals/ChatInvitation";
@@ -28,6 +30,7 @@ import { TrainingCosts } from "./globals/TrainingCosts";
 import { TrainingPlan } from "./globals/TrainingPlan";
 import { TrainingPreferences } from "./globals/TrainingPreferences";
 import { Home } from "./globals/Home";
+import { privateBlobAdapter } from "./lib/receipts/private-blob";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,6 +43,12 @@ const requireEnv = (name: string): string => {
 // Vercel's filesystem is not persistent, so deployed media must use Blob.
 if (process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) {
   throw new Error("BLOB_READ_WRITE_TOKEN is required on Vercel.");
+}
+
+// The private Blob store for expense receipts; connected to Production only.
+const receiptsStoreId = process.env.RECEIPTS_STORE_ID;
+if (process.env.VERCEL_ENV === "production" && !receiptsStoreId) {
+  throw new Error("RECEIPTS_STORE_ID is required in production.");
 }
 
 const resendKey = process.env.RESEND_API_KEY;
@@ -95,7 +104,7 @@ export default buildConfig({
     },
   },
   // Order sets the admin menu: Inbox, Website, Training, then Settings.
-  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users, ProfilePhotos, TrainingPlans],
+  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users, ProfilePhotos, TrainingPlans, Receipts],
   globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),
@@ -137,6 +146,12 @@ export default buildConfig({
       collections: { "profile-photos": true },
       alwaysInsertFields: true,
       addRandomSuffix: true,
+    }),
+    // Expense receipts: a separate private store (local disk without one).
+    cloudStoragePlugin({
+      enabled: Boolean(receiptsStoreId),
+      alwaysInsertFields: true,
+      collections: { receipts: { adapter: receiptsStoreId ? privateBlobAdapter(receiptsStoreId) : null } },
     }),
   ],
 });

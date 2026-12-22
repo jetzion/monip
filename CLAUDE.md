@@ -330,6 +330,10 @@ If credentials, content, access, or a business decision is missing:
     editors), never "any logged-in user", and content collections are
     `hidden` from everyone but admins and editors in the admin menu
     (`hiddenUnlessContentUser`; Payload's `hidden` also blocks the page).
+-   Expense receipts are private: only through `lib/receipts/private-blob.ts`
+    (store `monip-receipts`), never the Media library or the
+    `BLOB_READ_WRITE_TOKEN` store. Always pass the Blob SDK an explicit store
+    and credential: without them it falls back to that public store.
 -   Each person's Training Planner plan is a Training plans record they own
     (endpoints under `/api/globals/training-plan/`); the planner e2e spec
     uses its own admin's plan, so no backup of anyone's plan is needed.
