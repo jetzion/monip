@@ -125,6 +125,7 @@ export interface Config {
     'training-costs': TrainingCost;
     'training-plan': TrainingPlan1;
     'training-preferences': TrainingPreference;
+    'expense-policy': ExpensePolicy;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
@@ -132,6 +133,7 @@ export interface Config {
     'training-costs': TrainingCostsSelect<false> | TrainingCostsSelect<true>;
     'training-plan': TrainingPlanSelect<false> | TrainingPlanSelect<true>;
     'training-preferences': TrainingPreferencesSelect<false> | TrainingPreferencesSelect<true>;
+    'expense-policy': ExpensePolicySelect<false> | ExpensePolicySelect<true>;
   };
   locale: null;
   widgets: {
@@ -2027,6 +2029,29 @@ export interface TrainingPreference {
   createdAt?: string | null;
 }
 /**
+ * The limits expense reports are checked against. A warning does not stop a report: the claimant explains it, and the reviewer sees both.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-policy".
+ */
+export interface ExpensePolicy {
+  id: number;
+  /**
+   * In US dollars. Lodging and airfare always need a receipt, or the reason there is none.
+   */
+  receiptFrom: number;
+  /**
+   * Expenses this many days before or after the trip give no warning.
+   */
+  tripMargin: number;
+  /**
+   * Counted from the end of the trip, or from the expense's date on a monthly report.
+   */
+  submitWithin: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
@@ -2216,6 +2241,18 @@ export interface TrainingPlanSelect<T extends boolean = true> {
 export interface TrainingPreferencesSelect<T extends boolean = true> {
   ships?: T;
   ports?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "expense-policy_select".
+ */
+export interface ExpensePolicySelect<T extends boolean = true> {
+  receiptFrom?: T;
+  tripMargin?: T;
+  submitWithin?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -10,8 +10,8 @@ import { amountLabel, categoryLabel, dayLabel, dollars, emptyLine, paidWithLabel
 import { ExpenseLineForm } from "./ExpenseLineForm";
 import { ExpenseReceiptTools } from "./ExpenseReceiptTools";
 
-export type LineView = LineForm & { approvedAmount: number | null; needsCheck: boolean };
-type Props = { reportId: number; version: string; lines: LineView[]; canEdit: boolean };
+export type LineView = LineForm & { approvedAmount: number | null; needsCheck: boolean; warnings: string[] };
+type Props = { reportId: number; version: string; lines: LineView[]; canEdit: boolean; receiptFrom: number };
 
 function Receipts({ line }: { line: LineView }) {
   if (!line.receipts.length) return line.missingReceiptReason ? <p>No receipt: {line.missingReceiptReason}</p> : null;
@@ -57,7 +57,7 @@ function Items({ line }: { line: LineView }) {
 }
 
 /** The report's expenses; each is added, changed, and removed on its own. */
-export function ExpenseLines({ reportId, version, lines, canEdit }: Props) {
+export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom }: Props) {
   const router = useRouter();
   /** The expense being edited: its id, "new", or none. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -93,7 +93,7 @@ export function ExpenseLines({ reportId, version, lines, canEdit }: Props) {
         {lines.map((line) =>
           editing === line.id ? (
             <li key={line.id}>
-              <ExpenseLineForm reportId={reportId} initial={line} onDone={done} />
+              <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} initial={line} onDone={done} />
             </li>
           ) : (
             <li key={line.id} className="expense-line">
@@ -103,6 +103,11 @@ export function ExpenseLines({ reportId, version, lines, canEdit }: Props) {
                   {line.needsCheck && <span className="status-pill status-pill--returned">Read by AI, not checked</span>}
                 </h3>
                 <p>{[dayLabel(line.date) || "No date yet", line.merchant && categoryLabel(line.category), paidWithLabel(line.paidWith)].filter(Boolean).join(", ")}</p>
+                {line.warnings.map((warning) => (
+                  <p key={warning} className="training-form__warning">
+                    {warning}
+                  </p>
+                ))}
                 {line.description && <p>{line.description}</p>}
                 <Items line={line} />
                 <Receipts line={line} />
@@ -133,7 +138,7 @@ export function ExpenseLines({ reportId, version, lines, canEdit }: Props) {
       <p role="status" className="training-form__saved">
         {message}
       </p>
-      {editing === "new" && <ExpenseLineForm reportId={reportId} initial={emptyLine()} onDone={done} />}
+      {editing === "new" && <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} initial={emptyLine()} onDone={done} />}
       {canEdit && editing === null && (
         <ExpenseReceiptTools reportId={reportId} version={version}>
           <Button buttonStyle="secondary" margin={false} onClick={() => open("new")}>

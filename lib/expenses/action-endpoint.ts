@@ -2,6 +2,7 @@ import type { Endpoint, PayloadRequest } from "payload";
 
 import { claimsExpenses } from "../../access/roles";
 import type { ExpenseReport } from "../../payload-types";
+import { expensePolicy, warningsFor } from "./check-policy";
 import { idOf, receiptIds, refusal } from "./hooks";
 import { lockUntilSaved } from "./lock";
 import { approvedTotals, reportTotals } from "./report";
@@ -34,11 +35,18 @@ function approval(report: ExpenseReport, amounts: unknown, comment: string | nul
   return { lines: result.lines, ...approvedTotals(result.lines) };
 }
 
+/** Refuses to submit what is incomplete, or has a warning nobody explained. */
+async function checkSubmit(report: ExpenseReport, comment: string | null, req: PayloadRequest) {
+  const policy = await expensePolicy(req.payload, req);
+  const problems = submitProblems(report, policy.receiptFrom);
+  if (problems.length) throw refusal(problems.join(" "), 400);
+  const warnings = await warningsFor(report, policy, req.user!, req.payload, req);
+  if (warnings.length && !comment) throw refusal("Explain the warnings on this report, then submit it.", 400);
+}
+
 /** The fields each action sets, besides the status and history. */
 function changes(action: ReportAction, report: ExpenseReport, to: string, body: Body, comment: string | null): Partial<ExpenseReport> {
   if (action === "submit") {
-    const problems = submitProblems(report);
-    if (problems.length) throw refusal(problems.join(" "), 400);
     return { submittedAt: new Date().toISOString(), ...(to === "approved" ? approval(report, {}, null) : {}) };
   }
   if (action === "approve") return approval(report, body.amounts, comment);
@@ -67,6 +75,8 @@ async function act(action: ReportAction, id: number, req: PayloadRequest) {
   const next = nextStatus(action, { status: report.status, claimant }, user);
   if ("error" in next) throw refusal(next.error, next.code);
   if (NEEDS_COMMENT.includes(action) && !comment) throw refusal("Add a comment saying why.", 400);
+
+  if (action === "submit") await checkSubmit(report, comment, req);
 
   const event = (name: Event["action"], note: string | null): Event => ({
     action: name,

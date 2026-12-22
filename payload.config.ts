@@ -27,6 +27,7 @@ import { Receipts } from "./collections/Receipts";
 import { TrainingPlans } from "./collections/TrainingPlans";
 import { Users } from "./collections/Users";
 import { ChatInvitation } from "./globals/ChatInvitation";
+import { ExpensePolicy } from "./globals/ExpensePolicy";
 import { TrainingCosts } from "./globals/TrainingCosts";
 import { TrainingPlan } from "./globals/TrainingPlan";
 import { TrainingPreferences } from "./globals/TrainingPreferences";
@@ -106,7 +107,7 @@ export default buildConfig({
   },
   // Order sets the admin menu: Inbox, Website, Training, then Settings.
   collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, Users, ProfilePhotos, TrainingPlans, ExpenseReports, Receipts],
-  globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences],
+  globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences, ExpensePolicy],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),
   typescript: {

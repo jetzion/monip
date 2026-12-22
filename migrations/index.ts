@@ -52,6 +52,7 @@ import * as migration_20261222_163108_receipts from './20261222_163108_receipts'
 import * as migration_20261222_164813_expense_reports from './20261222_164813_expense_reports';
 import * as migration_20261222_165921_expense_workflow from './20261222_165921_expense_workflow';
 import * as migration_20261222_173948_expense_items from './20261222_173948_expense_items';
+import * as migration_20261222_181125_expense_policy from './20261222_181125_expense_policy';
 
 export const migrations = [
   {
@@ -322,6 +323,11 @@ export const migrations = [
   {
     up: migration_20261222_173948_expense_items.up,
     down: migration_20261222_173948_expense_items.down,
-    name: '20261222_173948_expense_items'
+    name: '20261222_173948_expense_items',
+  },
+  {
+    up: migration_20261222_181125_expense_policy.up,
+    down: migration_20261222_181125_expense_policy.down,
+    name: '20261222_181125_expense_policy'
   },
 ];

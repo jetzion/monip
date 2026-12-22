@@ -11,10 +11,10 @@ import { needsReceipt } from "@/lib/expenses/workflow";
 
 import { ExpenseItemFields } from "./ExpenseItemFields";
 
-type Props = { reportId: number; initial: LineForm; onDone: (saved: boolean) => void };
+type Props = { reportId: number; /** In USD, from the policy. */ receiptFrom: number; initial: LineForm; onDone: (saved: boolean) => void };
 
 /** One expense with its receipts, saved on its own. It may be incomplete until the report is submitted. */
-export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
+export function ExpenseLineForm({ reportId, receiptFrom, initial, onDone }: Props) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const [form, setForm] = useState(initial);
@@ -31,7 +31,7 @@ export function ExpenseLineForm({ reportId, initial, onDone }: Props) {
 
   const isUsd = form.currency === "USD";
   const usdAmount = Number(isUsd ? form.amount : form.usdAmount);
-  const wantsReceipt = needsReceipt({ category: (form.category || null) as never, usdAmount });
+  const wantsReceipt = needsReceipt({ category: (form.category || null) as never, usdAmount }, receiptFrom);
   const hasReceipt = form.receipts.length > 0;
 
   /** Fills the form from a receipt already uploaded. */

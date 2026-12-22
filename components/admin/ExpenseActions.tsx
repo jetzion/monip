@@ -13,6 +13,8 @@ type Props = {
   /** The actions this person can take now (lib/expenses/workflow.ts). */
   actions: ReportAction[];
   canDelete: boolean;
+  /** Warnings must be explained to submit. */
+  hasWarnings: boolean;
   status: string;
   /** The expenses, for approving less than claimed. */
   lines: { id: string; label: string; claimed: number }[];
@@ -28,7 +30,7 @@ const CONFIRM: Partial<Record<ReportAction, string>> = {
 const today = () => new Date().toLocaleDateString("en-CA");
 
 /** The buttons that move a report on: submit or withdraw, review, reopen, and payment. */
-export function ExpenseActions({ reportId, actions, canDelete, status, lines, reimbursable, reportsPath }: Props) {
+export function ExpenseActions({ reportId, actions, canDelete, hasWarnings, status, lines, reimbursable, reportsPath }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -46,6 +48,8 @@ export function ExpenseActions({ reportId, actions, canDelete, status, lines, re
       after();
     } catch (failure) {
       setError(messageOf(failure));
+      // The report may have changed, or have a new warning.
+      router.refresh();
     }
     setBusy(false);
   }
@@ -147,13 +151,14 @@ export function ExpenseActions({ reportId, actions, canDelete, status, lines, re
           )}
         </section>
       )}
+      {can("submit") && hasWarnings && <div className="training-form__fields">{commentField("Explain the warnings")}</div>}
       {error && (
         <p role="alert" className="training-form__error">
           {error}
         </p>
       )}
       <div className="training-form__submit">
-        {can("submit") && button("submit", "Submit report", "primary")}
+        {can("submit") && button("submit", "Submit report", "primary", () => ({ comment }))}
         {can("withdraw") && button("withdraw", "Withdraw", "secondary")}
         {canDelete && (
           <Button buttonStyle="secondary" margin={false} disabled={busy} onClick={remove}>

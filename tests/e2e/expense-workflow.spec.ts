@@ -37,11 +37,18 @@ const COMPLETE = {
   ],
 };
 
+/** Its own shops: the same purchase on two reports is a warning to explain. */
+let drafts = 0;
+const ownLines = () => {
+  drafts += 1;
+  return COMPLETE.lines.map((line) => ({ ...line, merchant: `${line.merchant} ${drafts}` }));
+};
+
 const act = (request: APIRequestContext, role: Role, id: number, action: string, data: object = {}) =>
   request.post(`${REPORTS}/${id}/${action}`, { headers: headers[role], data });
 const docOf = async (response: { json(): Promise<unknown> }) => ((await response.json()) as { doc: Report }).doc;
 const draft = async (request: APIRequestContext, role: Role, data: object = {}) => {
-  const response = await request.post(`${REPORTS}?depth=0`, { headers: headers[role], data: { ...COMPLETE, ...data } });
+  const response = await request.post(`${REPORTS}?depth=0`, { headers: headers[role], data: { ...COMPLETE, lines: ownLines(), ...data } });
   expect(response.status()).toBe(201);
   return docOf(response);
 };
@@ -90,7 +97,7 @@ test("a submitted report is locked, and can be withdrawn by its claimant", async
 test("an edit saved while the report is submitted never changes a locked report", async ({ request }) => {
   for (let round = 0; round < 8; round++) {
     const { id } = await draft(request, "employee");
-    const lines = [{ ...COMPLETE.lines[0], amount: 60 }];
+    const lines = [{ ...ownLines()[0], amount: 60 }];
     const [edit, submit] = await Promise.all([
       request.patch(`${REPORTS}/${id}`, { headers: headers.employee, data: { lines } }),
       act(request, "employee", id, "submit"),
@@ -204,7 +211,7 @@ test("receipts follow their report: supervisors see them once submitted, and nob
   expect(receipt.reportStatus).toBe("draft");
   const record = `/api/receipts/${receipt.id}`;
 
-  const report = await draft(request, "employee", { lines: [{ ...COMPLETE.lines[0], receipts: [receipt.id] }] });
+  const report = await draft(request, "employee", { lines: [{ ...ownLines()[0], receipts: [receipt.id] }] });
   expect(await canRead(request, "supervisor", receipt.url)).toBe(false);
   expect((await act(request, "employee", report.id, "submit")).ok()).toBe(true);
   expect(await canRead(request, "supervisor", receipt.url)).toBe(true);

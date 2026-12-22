@@ -59,18 +59,18 @@ describe("submitting", () => {
   const line = { id: "a", date: "2027-01-02", category: "taxi", merchant: "Cab", amount: 20, usdAmount: 20, currency: "USD", paidWith: "personalCard" };
   const report = (over: object) => ({ purpose: "Trip", period: "trip", tripFrom: "2027-01-01", tripTo: "2027-01-03", lines: [line], ...over }) as unknown as ExpenseReport;
 
-  it("accepts a complete report", () => expect(submitProblems(report({}))).toEqual([]));
+  it("accepts a complete report", () => expect(submitProblems(report({}), 75)).toEqual([]));
 
   it("names what is missing", () => {
-    expect(submitProblems(report({ purpose: " ", tripTo: null, lines: [] }))).toHaveLength(3);
-    expect(submitProblems(report({ period: "month" }))).toEqual(["Add the month."]);
-    expect(submitProblems(report({ lines: [line, { ...line, merchant: "", currency: "EUR", usdAmount: null }] }))).toEqual([
+    expect(submitProblems(report({ purpose: " ", tripTo: null, lines: [] }), 75)).toHaveLength(3);
+    expect(submitProblems(report({ period: "month" }), 75)).toEqual(["Add the month."]);
+    expect(submitProblems(report({ lines: [line, { ...line, merchant: "", currency: "EUR", usdAmount: null }] }), 75)).toEqual([
       "Expense 2: add the merchant, amount in USD.",
     ]);
   });
 
   it("needs a receipt for lodging, airfare, and USD 75 or more, or a reason", () => {
-    const missing = (over: object) => submitProblems(report({ lines: [{ ...line, ...over }] })).length;
+    const missing = (over: object) => submitProblems(report({ lines: [{ ...line, ...over }] }), 75).length;
     expect(missing({ usdAmount: 74.99 })).toBe(0);
     expect(missing({ usdAmount: 75 })).toBe(1);
     expect(missing({ category: "lodging" })).toBe(1);

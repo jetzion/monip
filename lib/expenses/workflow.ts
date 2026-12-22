@@ -55,16 +55,14 @@ export function nextStatus(action: ReportAction, { status, claimant }: ReportSta
   return { to: TO[action] };
 }
 
-/** Receipts are required from this amount, and always for lodging and airfare (the IRS minimum). */
-const RECEIPT_FROM_USD = 75;
 const ALWAYS_RECEIPT = ["lodging", "airfare"];
 const NO_RECEIPT = ["perDiem", "mileage"];
 
-/** Whether this expense needs a receipt, or a reason there is none. */
-export const needsReceipt = (line: Pick<Line, "category" | "usdAmount">) =>
-  !NO_RECEIPT.includes(line.category ?? "") && (ALWAYS_RECEIPT.includes(line.category ?? "") || (line.usdAmount ?? 0) >= RECEIPT_FROM_USD);
+/** Whether this expense needs a receipt, or a reason there is none: from the policy's amount in USD, and always for lodging and airfare. */
+export const needsReceipt = (line: Pick<Line, "category" | "usdAmount">, receiptFrom: number) =>
+  !NO_RECEIPT.includes(line.category ?? "") && (ALWAYS_RECEIPT.includes(line.category ?? "") || (line.usdAmount ?? 0) >= receiptFrom);
 
-function lineProblems(line: Line): string[] {
+function lineProblems(line: Line, receiptFrom: number): string[] {
   const missing = [
     !line.date && "date",
     !line.category && "category",
@@ -72,13 +70,13 @@ function lineProblems(line: Line): string[] {
     !line.amount && "amount",
     line.amount && !line.usdAmount && "amount in USD",
     line.category === "miscellaneous" && !line.description?.trim() && "description",
-    needsReceipt(line) && !line.receipts?.length && !line.missingReceiptReason?.trim() && "receipt, or the reason there is none",
+    needsReceipt(line, receiptFrom) && !line.receipts?.length && !line.missingReceiptReason?.trim() && "receipt, or the reason there is none",
   ];
   return missing.filter((item) => typeof item === "string");
 }
 
 /** What is still missing before the report can be submitted; empty when it is complete. */
-export function submitProblems(report: ExpenseReport): string[] {
+export function submitProblems(report: ExpenseReport, receiptFrom: number): string[] {
   const lines = report.lines ?? [];
   return [
     ...(report.purpose?.trim() ? [] : ["Add the purpose."]),
@@ -86,7 +84,7 @@ export function submitProblems(report: ExpenseReport): string[] {
     ...(report.period === "month" && !report.month ? ["Add the month."] : []),
     ...(lines.length ? [] : ["Add at least one expense."]),
     ...lines.flatMap((line, index) => {
-      const missing = lineProblems(line);
+      const missing = lineProblems(line, receiptFrom);
       return missing.length ? [`Expense ${index + 1}: add the ${missing.join(", ")}.`] : [];
     }),
   ];

@@ -164,7 +164,7 @@ test("a code stops working once the report is submitted, and nothing is left beh
   const { id } = await newReport(request, "employee");
   const token = await tokenFor(request, "employee", id);
   expect((await send(request, token)).status()).toBe(201);
-  expect((await request.post(`${REPORTS}/${id}/submit`, { headers: headers.employee })).ok()).toBe(true);
+  expect((await request.post(`${REPORTS}/${id}/submit`, { headers: headers.employee, data: { comment: "Same meal as in the other tests" } })).ok()).toBe(true);
   const count = async () => ((await (await request.get("/api/receipts?limit=0", { headers: headers.employee })).json()) as { totalDocs: number }).totalDocs;
   const before = await count();
   expect((await send(request, token)).status()).toBe(400);
