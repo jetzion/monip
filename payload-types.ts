@@ -2048,6 +2048,10 @@ export interface ExpensePolicy {
    * Counted from the end of the trip, or from the expense's date on a monthly report.
    */
   submitWithin: number;
+  /**
+   * A trip's flight, hotel, car rental, or taxi and rideshare costs above the training session's estimate by more than this give a warning.
+   */
+  overEstimate: number;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2253,6 +2257,7 @@ export interface ExpensePolicySelect<T extends boolean = true> {
   receiptFrom?: T;
   tripMargin?: T;
   submitWithin?: T;
+  overEstimate?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

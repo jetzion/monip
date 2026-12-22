@@ -53,6 +53,7 @@ import * as migration_20261222_164813_expense_reports from './20261222_164813_ex
 import * as migration_20261222_165921_expense_workflow from './20261222_165921_expense_workflow';
 import * as migration_20261222_173948_expense_items from './20261222_173948_expense_items';
 import * as migration_20261222_181125_expense_policy from './20261222_181125_expense_policy';
+import * as migration_20261222_201454_expense_over_estimate from './20261222_201454_expense_over_estimate';
 
 export const migrations = [
   {
@@ -328,6 +329,11 @@ export const migrations = [
   {
     up: migration_20261222_181125_expense_policy.up,
     down: migration_20261222_181125_expense_policy.down,
-    name: '20261222_181125_expense_policy'
+    name: '20261222_181125_expense_policy',
+  },
+  {
+    up: migration_20261222_201454_expense_over_estimate.up,
+    down: migration_20261222_201454_expense_over_estimate.down,
+    name: '20261222_201454_expense_over_estimate'
   },
 ];

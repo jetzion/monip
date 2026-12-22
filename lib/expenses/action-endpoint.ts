@@ -2,7 +2,7 @@ import type { Endpoint, PayloadRequest } from "payload";
 
 import { claimsExpenses } from "../../access/roles";
 import type { ExpenseReport } from "../../payload-types";
-import { expensePolicy, warningsFor } from "./check-policy";
+import { checkReport, expensePolicy } from "./check-policy";
 import { idOf, receiptIds, refusal } from "./hooks";
 import { lockUntilSaved } from "./lock";
 import { approvedTotals, reportTotals } from "./report";
@@ -40,7 +40,7 @@ async function checkSubmit(report: ExpenseReport, comment: string | null, req: P
   const policy = await expensePolicy(req.payload, req);
   const problems = submitProblems(report, policy.receiptFrom);
   if (problems.length) throw refusal(problems.join(" "), 400);
-  const warnings = await warningsFor(report, policy, req.user!, req.payload, req);
+  const { warnings } = await checkReport(report, policy, req.user!, req.payload, req);
   if (warnings.length && !comment) throw refusal("Explain the warnings on this report, then submit it.", 400);
 }
 

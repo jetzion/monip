@@ -3315,3 +3315,48 @@ html[data-theme="dark"] .dashboard-overview__banner {
     font-weight: 600;
   }
 }
+
+// Expenses: estimated and actual cost of the trip.
+.expense-compare {
+  margin: 28px 0 0;
+
+  p {
+    margin: 8px 0 0;
+    color: var(--theme-elevation-650);
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    width: 100%;
+    max-width: 760px;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--theme-elevation-150);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th:first-child {
+    text-align: left;
+    white-space: normal;
+  }
+
+  td:last-child {
+    padding-right: 0;
+    white-space: normal;
+  }
+
+  thead th:last-child {
+    padding-right: 0;
+  }
+}
+
+.expense-compare__scroll {
+  margin-top: 12px;
+  overflow-x: auto;
+}

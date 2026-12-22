@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { DocumentViewServerProps, Payload } from "payload";
 
 import { claimsExpenses } from "@/access/roles";
-import { expensePolicy, warningsFor } from "@/lib/expenses/check-policy";
+import { checkReport, expensePolicy } from "@/lib/expenses/check-policy";
 import { EDITABLE_STATUSES, HISTORY_ACTIONS } from "@/lib/expenses/options";
 import { claimantSessions } from "@/lib/expenses/sessions";
 import { categoryLabel, dayLabel, dayValue, dollars, lineForm, periodLabel, statusLabel } from "@/lib/expenses/view";
@@ -12,6 +12,7 @@ import { nextStatus, REPORT_ACTIONS } from "@/lib/expenses/workflow";
 import type { ExpenseReport, User } from "@/payload-types";
 
 import { ExpenseActions } from "./ExpenseActions";
+import { ExpenseComparison } from "./ExpenseComparison";
 import { ExpenseDetails } from "./ExpenseDetails";
 import { ExpenseDetailsForm, type DetailsForm } from "./ExpenseDetailsForm";
 import { ExpenseLines } from "./ExpenseLines";
@@ -132,8 +133,9 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
   const form = detailsForm(report);
   const sessions = canEdit && claimant ? await claimantSessions(payload, claimant, form.sessions, new Date()) : [];
   const policy = await expensePolicy(payload);
+  const checks = await checkReport(report, policy, user, payload);
   // Of use until the report is decided on.
-  const warnings = canEdit || report.status === "submitted" ? await warningsFor(report, policy, user, payload) : [];
+  const warnings = canEdit || report.status === "submitted" ? checks.warnings : [];
   const explanation = report.status === "submitted" ? report.history?.findLast(({ action }) => action === "submit")?.comment : null;
   const lines = (report.lines ?? []).map((line) => ({ ...lineForm(line), approvedAmount: line.approvedAmount ?? null, needsCheck: Boolean(line.needsCheck), warnings: warnings.filter((warning) => warning.line === line.id).map(({ text }) => text) }));
   const titles = (report.sessions ?? []).flatMap((session) => (typeof session === "object" ? [session.title ?? "Training session"] : []));
@@ -177,6 +179,10 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
         </dl>
       </ExpenseDetails>
       <ExpenseLines reportId={report.id} version={report.updatedAt} lines={lines} canEdit={canEdit} receiptFrom={policy.receiptFrom} />
+      {checks.comparison && <ExpenseComparison comparison={checks.comparison} shared={checks.shared} />}
+      {canEdit && report.period === "trip" && !form.sessions.length && sessions.length > 0 && (
+        <p className="expense-form__hint">To compare this trip with its estimated cost, choose its training sessions under Edit details.</p>
+      )}
       <Warnings warnings={warnings} explanation={explanation} />
       <ExpenseActions
         key={report.status}
