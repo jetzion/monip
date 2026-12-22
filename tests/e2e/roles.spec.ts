@@ -167,7 +167,7 @@ test("the admin shows supervisors the training tools with Costs, and no website"
   await expect(page.getByRole("button", { name: "Save preferences" })).toBeVisible();
   await page.goto("/admin/globals/training-costs");
   await expect(page.getByRole("link", { name: "Costs", exact: true })).toBeVisible();
-  await expect(page.locator(".training-nav, main").getByRole("link", { name: "Expense policy" }).first()).toBeVisible();
+  await expect(page.locator(".training-nav").getByRole("link", { name: /Expense/ })).toHaveCount(0);
 });
 
 test("the admin shows employees no website or training pages", async ({ page }) => {

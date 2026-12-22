@@ -7,8 +7,6 @@ describe("trainingTabs", () => {
     expect(trainingTabs("admin").map((tab) => tab.label)).toContain("Costs");
     expect(trainingTabs("supervisor").map((tab) => tab.label)).toContain("Costs");
     expect(trainingTabs("trainer").map((tab) => tab.label)).not.toContain("Costs");
-    expect(trainingTabs("supervisor").map((tab) => tab.label)).toContain("Expense policy");
-    expect(trainingTabs("trainer").map((tab) => tab.label)).not.toContain("Expense policy");
     expect(trainingTabs("trainer")[0].label).toBe("Schedule");
   });
 });

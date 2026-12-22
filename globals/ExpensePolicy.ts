@@ -24,7 +24,6 @@ export const ExpensePolicy: GlobalConfig = {
     group: "Expenses",
     components: {
       views: { edit: editTabsForAdminsAndEditors },
-      elements: { Description: "/components/admin/TrainingNav#TrainingNavDescription" },
     },
     description: "The limits expense reports are checked against. A warning does not stop a report: the claimant explains it, and the reviewer sees both.",
   },

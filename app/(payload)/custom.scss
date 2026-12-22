@@ -2618,13 +2618,12 @@ body:has(.training-nav) {
   @include section(training);
 }
 
-// After Training: these pages show the training tabs too.
 body:has(.expense-page, .global-edit--expense-policy) {
   @include section(expenses);
 }
 
 // The stripe across the top takes the page's section colour; elsewhere it stays indigo to azure.
-body:has(.collection-list, .collection-edit, .training-nav, .expense-page)::before {
+body:has(.collection-list, .collection-edit, .training-nav, .expense-page, .global-edit--expense-policy)::before {
   background: var(--section, linear-gradient(90deg, var(--monip-indigo), var(--monip-azure)));
 }
 

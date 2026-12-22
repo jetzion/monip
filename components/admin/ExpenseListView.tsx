@@ -2,13 +2,11 @@ import { Button, Gutter } from "@payloadcms/ui";
 import Link from "next/link";
 import type { ListViewServerProps, Payload } from "payload";
 
-import { TRAINING_ROLES } from "@/access/roles";
 import { listWhere, pageHref, readListParams } from "@/lib/expenses/list";
 import { dayLabel, dollars, periodLabel, statusLabel } from "@/lib/expenses/view";
 import type { User } from "@/payload-types";
 
 import { ExpenseFilters } from "./ExpenseFilters";
-import { TrainingNav } from "./TrainingNav";
 
 const PER_PAGE = 25;
 
@@ -50,7 +48,6 @@ export async function ExpenseListView({ payload, user, searchParams }: ListViewS
 
   return (
     <Gutter className="expense-page">
-      {TRAINING_ROLES.includes(user.role) && <TrainingNav />}
       <div className="training-schedule__header expense-page__header">
         <div>
           <h1>Expenses</h1>

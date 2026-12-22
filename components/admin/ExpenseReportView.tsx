@@ -2,7 +2,7 @@ import { Gutter } from "@payloadcms/ui";
 import Link from "next/link";
 import type { DocumentViewServerProps, Payload } from "payload";
 
-import { claimsExpenses, TRAINING_ROLES } from "@/access/roles";
+import { claimsExpenses } from "@/access/roles";
 import { expensePolicy, warningsFor } from "@/lib/expenses/check-policy";
 import { EDITABLE_STATUSES, HISTORY_ACTIONS } from "@/lib/expenses/options";
 import { claimantSessions } from "@/lib/expenses/sessions";
@@ -15,7 +15,6 @@ import { ExpenseActions } from "./ExpenseActions";
 import { ExpenseDetails } from "./ExpenseDetails";
 import { ExpenseDetailsForm, type DetailsForm } from "./ExpenseDetailsForm";
 import { ExpenseLines } from "./ExpenseLines";
-import { TrainingNav } from "./TrainingNav";
 
 const idOf = (value: number | { id: number }) => (typeof value === "object" ? value.id : value);
 
@@ -109,13 +108,11 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
   if (!claimsExpenses(req) || req.user?.collection !== "users") return null;
   const user = req.user;
   const reportsPath = `${payload.config.routes.admin}/collections/expense-reports`;
-  const nav = TRAINING_ROLES.includes(user.role) ? <TrainingNav /> : null;
 
   if (!doc?.id) {
     const [sessions, claimants] = await Promise.all([claimantSessions(payload, user, [], new Date()), claimantsFor(payload, user)]);
     return (
       <Gutter className="expense-page">
-        {nav}
         <div className="training-schedule__header">
           <h1>New expense report</h1>
           <p>Say what it is for, then add the expenses. You can fill in the rest later: it stays a draft until you submit it.</p>
@@ -143,7 +140,6 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
 
   return (
     <Gutter className="expense-page">
-      {nav}
       <p className="expense-page__back">
         <Link href={reportsPath}>All expense reports</Link>
       </p>
