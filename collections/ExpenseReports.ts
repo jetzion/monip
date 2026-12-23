@@ -3,6 +3,7 @@ import type { Access, CollectionConfig, FieldAccess, Where } from "payload";
 import { claimsExpenses, expensesReadableBy, isAdminField, isAdminUser } from "../access/roles";
 import { reportActionEndpoints } from "../lib/expenses/action-endpoint";
 import { deleteReceipts, prepareReport } from "../lib/expenses/hooks";
+import { exportEndpoints } from "../lib/expenses/export-endpoints";
 import { lineEndpoints } from "../lib/expenses/lines";
 import { CURRENCIES, EDITABLE_STATUSES, EXPENSE_CATEGORIES, HISTORY_ACTIONS, PAID_WITH, REPORT_STATUSES } from "../lib/expenses/options";
 import { scanLinkEndpoint } from "../lib/expenses/scan-endpoints";
@@ -50,7 +51,7 @@ export const ExpenseReports: CollectionConfig = {
     update: inStatus(EDITABLE_STATUSES, EDITABLE_STATUSES),
     delete: inStatus(REPORT_STATUSES.map(({ value }) => value), ["draft"]),
   },
-  endpoints: [...reportActionEndpoints, ...lineEndpoints, scanLinkEndpoint],
+  endpoints: [...reportActionEndpoints, ...lineEndpoints, scanLinkEndpoint, ...exportEndpoints],
   hooks: { beforeChange: [prepareReport], afterDelete: [deleteReceipts] },
   fields: [
     { name: "number", type: "text", unique: true, index: true, ...setByServer },

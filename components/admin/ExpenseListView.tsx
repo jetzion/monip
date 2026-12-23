@@ -6,6 +6,7 @@ import { listWhere, pageHref, readListParams } from "@/lib/expenses/list";
 import { dayLabel, dollars, periodLabel, statusLabel } from "@/lib/expenses/view";
 import type { User } from "@/payload-types";
 
+import { ExpenseExport } from "./ExpenseExport";
 import { ExpenseFilters } from "./ExpenseFilters";
 
 const PER_PAGE = 25;
@@ -57,6 +58,7 @@ export async function ExpenseListView({ payload, user, searchParams }: ListViewS
           New report
         </Button>
       </div>
+      <ExpenseExport today={new Date().toISOString().slice(0, 10)} api={payload.config.routes.api} />
       <ExpenseFilters params={params} claimants={claimants} />
       {reports.docs.length === 0 ? (
         <p className="training-report__empty">{isFiltered ? "No reports match these filters." : "No expense reports yet. Start one with New report."}</p>

@@ -3331,6 +3331,29 @@ html[data-theme="dark"] .dashboard-overview__banner {
   }
 }
 
+// Links that look like buttons: centred when made taller on phones.
+.expense-page a.btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.expense-export {
+  margin: 0 0 20px;
+
+  > summary {
+    padding: 4px 0;
+    font-weight: 600;
+  }
+
+  > p {
+    margin: 4px 0 12px;
+  }
+
+  .training-calendar__filters {
+    margin-bottom: 12px;
+  }
+}
+
 // Expenses: estimated and actual cost of the trip.
 .expense-compare {
   margin: 28px 0 0;

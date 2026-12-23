@@ -423,6 +423,14 @@ and each report's status to its claimant.
   deadline, receipts, and business purpose fields meet the first two; there
   are no advances (out of scope).
 - **PDF** of a single report with its receipts, for records.
+
+Built 2026-12-23: **Export to Excel** on the expenses list (by the expense's
+date, or the day it was paid back; a second sheet totals the tax categories,
+`lib/expenses/tax.ts`) and **Download PDF** on a report once submitted. Both
+include only reports the person can open. Every team meal counts as Meals at
+50%; the accountant corrects whole-staff parties. A password-protected PDF
+receipt gets a page saying it is not included. The PDF's font has Western
+European letters only: others lose their accents or become "?".
 - **Summary**: totals by trainer, by category, and by month, and estimate vs
   actual by ship or port (**Proposed:** a section on the Training report).
 
