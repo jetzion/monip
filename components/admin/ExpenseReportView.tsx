@@ -148,11 +148,18 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
       <p className="expense-page__back">
         <Link href={reportsPath}>All expense reports</Link>
       </p>
-      <div className="training-schedule__header">
-        <h1>
-          {report.number} <span className={`status-pill status-pill--${report.status}`}>{statusLabel(report.status)}</span>
-        </h1>
-        <p>{report.claimantName}</p>
+      <div className="training-schedule__header expense-page__header">
+        <div>
+          <h1>
+            {report.number} <span className={`status-pill status-pill--${report.status}`}>{statusLabel(report.status)}</span>
+          </h1>
+          <p>{report.claimantName}</p>
+        </div>
+        {report.status !== "draft" && (
+          <a className="btn btn--style-secondary btn--size-medium btn--no-margin" href={`${payload.config.routes.api}/expense-reports/${report.id}/pdf`} download>
+            Download PDF
+          </a>
+        )}
       </div>
       <Stats report={report} />
       <ExpenseDetails reportId={report.id} form={form} sessions={sessions} canEdit={canEdit} reportsPath={reportsPath}>

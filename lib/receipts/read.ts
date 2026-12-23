@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 import type { Endpoint, PayloadRequest } from "payload";
 import sharp from "sharp";
 
@@ -9,6 +6,7 @@ import type { Receipt } from "../../payload-types";
 import { completeChat, type ContentPart } from "../chat/openrouter";
 import { createRateLimiter } from "../chat/rate-limit";
 import { siteUrl } from "../site";
+import { receiptBytes } from "./file";
 import { isEmptyReading, parseReading, READING_SCHEMA, readingPrompt, type ReceiptReading } from "./reading";
 
 /** Covers the model's reasoning and a long hotel bill. */
@@ -18,20 +16,6 @@ const TIMEOUT_MS = 60_000;
 const MAX_SIDE = 2000;
 
 const allow = createRateLimiter({ limit: 60, windowMs: 10 * 60 * 1000 });
-
-/** The stored file: from the private store, or the local folder in development (as Payload's file route does). */
-async function receiptBytes(receipt: Receipt, req: PayloadRequest): Promise<Buffer> {
-  const { upload } = req.payload.collections.receipts.config;
-  const filename = receipt.filename!;
-  for (const handler of upload.handlers ?? []) {
-    const response = await handler(req, { doc: receipt, params: { collection: "receipts", filename } });
-    if (response instanceof Response) {
-      if (!response.ok) throw new Error(`Receipt file returned HTTP ${response.status}`);
-      return Buffer.from(await response.arrayBuffer());
-    }
-  }
-  return readFile(path.join(upload.staticDir || "receipts", path.basename(filename)));
-}
 
 async function contentPart(receipt: Receipt, req: PayloadRequest): Promise<ContentPart> {
   const bytes = await receiptBytes(receipt, req);
