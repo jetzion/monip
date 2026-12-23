@@ -85,7 +85,7 @@ export function submitProblems(report: ExpenseReport, receiptFrom: number): stri
     ...(lines.length ? [] : ["Add at least one expense."]),
     ...lines.flatMap((line, index) => {
       const missing = lineProblems(line, receiptFrom);
-      return missing.length ? [`Expense ${index + 1}: add the ${missing.join(", ")}.`] : [];
+      return missing.length ? [`${line.merchant?.trim() || `Expense ${index + 1}`}: add the ${missing.join(", ")}.`] : [];
     }),
   ];
 }

@@ -1,7 +1,8 @@
 import type { ExpensePolicy, ExpenseReport } from "../../payload-types";
-import { dayValue } from "./view";
+import { type Comparison, overEstimate } from "./compare";
+import { dayValue, dollars } from "./view";
 
-export type Policy = Pick<ExpensePolicy, "receiptFrom" | "tripMargin" | "submitWithin">;
+export type Policy = Pick<ExpensePolicy, "receiptFrom" | "tripMargin" | "submitWithin" | "overEstimate">;
 /** Something to explain when submitting; on one expense, or on the whole report. */
 export type Warning = { line?: string; text: string };
 
@@ -16,7 +17,7 @@ const purchase = (line: Line) =>
   line.date && line.merchant?.trim() && line.amount ? [dayValue(line.date), line.merchant.trim().toLowerCase(), line.amount, line.currency].join("|") : undefined;
 
 /** What the policy asks the claimant to explain (docs/briefs/EXPENSES.md section 5). */
-export function reportWarnings(report: ExpenseReport, others: OtherReport[], policy: Policy, now: Date): Warning[] {
+export function reportWarnings(report: ExpenseReport, others: OtherReport[], comparison: Comparison | null, policy: Policy, now: Date): Warning[] {
   const lines = report.lines ?? [];
   // A report sent back for changes is not late because of the review.
   const submitted = (report.history?.find(({ action }) => action === "submit")?.at ?? now.toISOString()).slice(0, 10);
@@ -39,6 +40,9 @@ export function reportWarnings(report: ExpenseReport, others: OtherReport[], pol
 
   return [
     ...(to && isLate(to) ? [{ text: `Submitted more than ${policy.submitWithin} days after the trip ended.` }] : []),
+    ...overEstimate(comparison, policy.overEstimate).map(({ label, estimated, claimed }) => ({
+      text: `${label}: ${dollars(claimed)} claimed, more than ${policy.overEstimate}% above the estimate of ${dollars(estimated)}.`,
+    })),
     ...lines.flatMap((line) => lineWarnings(line).map((text) => ({ line: line.id!, text }))),
   ];
 }

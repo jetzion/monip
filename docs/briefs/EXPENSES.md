@@ -290,8 +290,10 @@ Built 2026-12-22: the settings page **Expense policy** (receipt amount, days
 around the trip, days to submit) and the checks for receipts, trip dates, late
 reports, and duplicates. On a monthly report, lateness counts from each
 expense's date; time spent in review does not count. One explanation covers all
-of a report's warnings and is kept in its history. Still to build: hotel rate,
-estimate, meal, and mileage checks.
+of a report's warnings and is kept in its history. A cost above its
+estimate by more than 20% (**Percent over the estimate**) also warns, unless
+one of the trips has no estimate. Still to build: hotel rate per night (needs
+the number of nights on the expense), meal, and mileage checks.
 
 ## 6. Comparison with the estimate
 
@@ -300,6 +302,12 @@ USD). The report shows, per category, estimated vs claimed vs approved, and
 the difference, so admins can see trips that cost more than planned. Other
 categories (Meals, Parking, ...) show claimed and approved only. Sessions
 without an estimate show "No estimate".
+
+Built 2026-12-22 (`lib/expenses/compare.ts`): Flight with Airfare, Hotel with
+Hotel or lodging, Car rental, and Rideshare with Taxi or rideshare; everything
+else in one row. Company card expenses count. The estimates of all the report's
+sessions are added up; trips without one are named, and so are other reports
+with the same training.
 
 ## 7. Receipts and privacy
 

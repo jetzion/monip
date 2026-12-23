@@ -10,6 +10,8 @@ import type { ReportAction } from "@/lib/expenses/workflow";
 
 type Props = {
   reportId: number;
+  /** When the report shown was last saved. */
+  version: string;
   /** The actions this person can take now (lib/expenses/workflow.ts). */
   actions: ReportAction[];
   canDelete: boolean;
@@ -30,10 +32,11 @@ const CONFIRM: Partial<Record<ReportAction, string>> = {
 const today = () => new Date().toLocaleDateString("en-CA");
 
 /** The buttons that move a report on: submit or withdraw, review, reopen, and payment. */
-export function ExpenseActions({ reportId, actions, canDelete, hasWarnings, status, lines, reimbursable, reportsPath }: Props) {
+export function ExpenseActions({ reportId, version, actions, canDelete, hasWarnings, status, lines, reimbursable, reportsPath }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  /** Shown until the report changes: what it asks for may be done by then. */
+  const [error, setError] = useState({ text: "", version });
   const [comment, setComment] = useState("");
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [payment, setPayment] = useState({ paidOn: today(), method: "", reference: "" });
@@ -41,13 +44,13 @@ export function ExpenseActions({ reportId, actions, canDelete, hasWarnings, stat
 
   async function run(work: () => Promise<unknown>, after: () => void) {
     setBusy(true);
-    setError("");
+    setError({ text: "", version });
     try {
       await work();
       setComment("");
       after();
     } catch (failure) {
-      setError(messageOf(failure));
+      setError({ text: messageOf(failure), version });
       // The report may have changed, or have a new warning.
       router.refresh();
     }
@@ -152,9 +155,9 @@ export function ExpenseActions({ reportId, actions, canDelete, hasWarnings, stat
         </section>
       )}
       {can("submit") && hasWarnings && <div className="training-form__fields">{commentField("Explain the warnings")}</div>}
-      {error && (
+      {error.text && error.version === version && (
         <p role="alert" className="training-form__error">
-          {error}
+          {error.text}
         </p>
       )}
       <div className="training-form__submit">

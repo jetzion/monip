@@ -105,3 +105,80 @@ test("a report without warnings needs no explanation", async ({ browser, request
   await page.context().close();
   expect((await request.post(`${REPORTS}/${doc.id}/submit`, { headers: headers.trainer, data: {} })).ok()).toBe(true);
 });
+
+test("a message about what is missing names the expense, and goes once it is fixed", async ({ browser, request }) => {
+  const data = { purpose: "E2E policy", period: "month", month: "2026-12", lines: [{ ...cab, merchant: "Gift shop", date: "2026-12-20", category: null }] };
+  const { doc } = (await (await request.post(`${REPORTS}?depth=0`, { headers: headers.employee, data })).json()) as { doc: { id: number } };
+  const page = await signIn(browser, "employee", `/admin/collections/expense-reports/${doc.id}`);
+  const problem = page.locator(".expense-actions").getByRole("alert");
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(problem).toHaveText("Gift shop: add the category.");
+  await page.getByRole("button", { name: "Edit Gift shop" }).click();
+  await page.getByLabel("Category").selectOption({ label: "Stationery" });
+  await page.getByRole("button", { name: "Save expense" }).click();
+  await expect(page.getByText(/Stationery/)).toBeVisible();
+  await expect(problem).toHaveCount(0);
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /Submitted$/ })).toBeVisible();
+  await page.context().close();
+});
+
+test("a trip is compared with its training's estimate; well above it is a warning", async ({ browser, request }) => {
+  const idOf = async (response: { json(): Promise<unknown> }) => ((await response.json()) as { doc: { id: number } }).doc.id;
+  const found = await request.get("/api/cruise-sailings?limit=1&depth=0&sort=-startDate&where[startPort][equals]=Miami, Florida&where[arrival][exists]=true&where[departure][exists]=true", { headers: headers.admin });
+  const cruise = ((await found.json()) as { docs: { id: number; startDate: string }[] }).docs[0];
+  const day = cruise.startDate.slice(0, 10);
+  const account = ((await (await request.get("/api/users/me", { headers: headers.trainer })).json()) as { user: { id: number } }).user.id;
+  const trainer = await idOf(await request.post("/api/trainers", { headers: headers.admin, data: { firstName: "E2E", lastName: "Policy" } }));
+  let session: number | undefined;
+  try {
+    expect((await request.patch(`/api/users/${account}`, { headers: headers.admin, data: { trainer } })).ok()).toBe(true);
+    const created = await request.post("/api/training-sessions", {
+      headers: headers.admin,
+      data: {
+        cruise: cruise.id,
+        trainer,
+        type: "departureDay",
+        travel: { departureCity: "Orlando, Florida", departureDate: `${day}T12:00:00.000Z`, returnDate: `${day}T12:00:00.000Z`, rideshare: true },
+        estimate: { lines: [{ item: "rideshare", label: "Rideshare", detail: "2 trips", amount: 80, source: "Entered" }], acknowledgedAt: new Date().toISOString() },
+      },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+    session = await idOf(created);
+
+    const lines = [
+      { ...cab, date: day, merchant: "Airport cab", amount: 100, paidWith: "companyCard", missingReceiptReason: "Lost" },
+      { ...cab, date: day, merchant: "Garage", category: "parking", amount: 12 },
+    ];
+    const trip = { purpose: "E2E policy", period: "trip", tripFrom: day, tripTo: day, lines };
+    const id = await idOf(await request.post(`${REPORTS}?depth=0`, { headers: headers.trainer, data: trip }));
+    const path = `/admin/collections/expense-reports/${id}`;
+    const page = await signIn(browser, "trainer", path);
+    await expect(page.getByText("To compare this trip with its estimated cost")).toBeVisible();
+    await page.getByRole("button", { name: "Edit details" }).click();
+    await page.locator(".expense-page").getByRole("checkbox").first().check();
+    await page.getByRole("button", { name: "Save details" }).click();
+
+    const table = page.getByRole("table", { name: "Compared with the estimate" });
+    await expect(table.getByRole("row", { name: "Taxi or rideshare" })).toContainText("$80.00$100.00+$20.00 (25% over)");
+    await expect(table.getByRole("row", { name: "Everything else" })).toContainText("No estimate$12.00");
+    await expect(page.getByText("Taxi or rideshare: $100.00 claimed, more than 20% above the estimate of $80.00.")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    const { violations } = await new AxeBuilder({ page }).include(".expense-page").analyze();
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+    await page.context().close();
+
+    const refused = await request.post(`${REPORTS}/${id}/submit`, { headers: headers.trainer, data: {} });
+    expect(await refused.text()).toContain("Explain the warnings");
+    expect((await request.post(`${REPORTS}/${id}/submit`, { headers: headers.trainer, data: { comment: "Storm" } })).ok()).toBe(true);
+    expect((await request.post(`${REPORTS}/${id}/approve`, { headers: headers.supervisor, data: {} })).ok()).toBe(true);
+    const review = await signIn(browser, "supervisor", path);
+    await expect(review.getByRole("columnheader", { name: "Approved" })).toBeVisible();
+    await review.context().close();
+  } finally {
+    if (session) await request.delete(`/api/training-sessions/${session}`, { headers: headers.admin });
+    await request.patch(`/api/users/${account}`, { headers: headers.admin, data: { trainer: null } });
+    await request.delete(`/api/trainers/${trainer}`, { headers: headers.admin });
+  }
+});

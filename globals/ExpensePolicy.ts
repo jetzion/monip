@@ -50,5 +50,19 @@ export const ExpensePolicy: GlobalConfig = {
         days("submitWithin", "Days to submit", 30, "Counted from the end of the trip, or from the expense's date on a monthly report."),
       ],
     },
+    {
+      name: "overEstimate",
+      label: "Percent over the estimate",
+      type: "number",
+      required: true,
+      min: 0,
+      max: 1000,
+      defaultValue: 20,
+      admin: {
+        step: 1,
+        width: "33%",
+        description: "A trip's flight, hotel, car rental, or taxi and rideshare costs above the training session's estimate by more than this give a warning.",
+      },
+    },
   ],
 };
