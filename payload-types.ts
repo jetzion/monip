@@ -2091,6 +2091,22 @@ export interface ExpensePolicy {
         id?: string | null;
       }[]
     | null;
+  /**
+   * To every supervisor and admin, when a trainer or employee submits a report.
+   */
+  emailApprovers?: boolean | null;
+  /**
+   * To every admin, when a supervisor submits a report.
+   */
+  emailSupervisorReports?: boolean | null;
+  /**
+   * To the person whose report was returned, approved, rejected, or paid.
+   */
+  emailClaimants?: boolean | null;
+  /**
+   * To a trainer whose trip has no report, 5 days before the end of Days to submit (25 days after the trip when that is 30).
+   */
+  emailTrainers?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2313,6 +2329,10 @@ export interface ExpensePolicySelect<T extends boolean = true> {
         daily?: T;
         id?: T;
       };
+  emailApprovers?: T;
+  emailSupervisorReports?: T;
+  emailClaimants?: T;
+  emailTrainers?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

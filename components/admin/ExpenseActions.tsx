@@ -4,7 +4,7 @@ import { Button } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { actOnReport, deleteReport, messageOf } from "@/lib/expenses/client";
+import { actOnReport, deleteReport, messageOf, reportVersion } from "@/lib/expenses/client";
 import { dollars, statusLabel } from "@/lib/expenses/view";
 import type { ReportAction } from "@/lib/expenses/workflow";
 
@@ -50,7 +50,8 @@ export function ExpenseActions({ reportId, version, actions, canDelete, hasWarni
       setComment("");
       after();
     } catch (failure) {
-      setError({ text: messageOf(failure), version });
+      // The page may still be catching up with a save made just before this.
+      setError({ text: messageOf(failure), version: await reportVersion(reportId).catch(() => version) });
       // The report may have changed, or have a new warning.
       router.refresh();
     }

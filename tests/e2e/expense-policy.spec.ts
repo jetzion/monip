@@ -236,9 +236,16 @@ test("mileage and meal allowances are worked out from the policy's rates", async
   await add("Business meal");
   await page.getByLabel("Paid to").fill("Bistro");
   await page.getByLabel("Amount", { exact: true }).fill("40");
+  // The page refreshes only after Submit is refused: the reason must still be shown.
+  await page.route(`**/expense-reports/${doc.id}?_rsc=*`, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
   await page.getByRole("button", { name: "Save expense" }).click();
   await page.getByRole("button", { name: "Submit report" }).click();
   await expect(page.locator(".expense-actions").getByRole("alert")).toHaveText("Bistro: add the people present, business purpose.");
+  await expect(expense).toHaveCount(4);
+  await expect(page.locator(".expense-actions").getByRole("alert")).toBeVisible();
   await page.getByRole("button", { name: "Edit Bistro" }).click();
   await page.getByLabel("Who was there").fill("Ana, Acme");
   await page.getByLabel("Business purpose").fill("Contract");
@@ -247,4 +254,14 @@ test("mileage and meal allowances are worked out from the policy's rates", async
   await page.context().close();
   // This trip may be long past; the reason it is late is all that is left to say.
   expect((await request.post(`${REPORTS}/${doc.id}/submit`, { headers: headers.employee, data: { comment: "Late" } })).ok()).toBe(true);
+});
+
+test("who is emailed is set on the policy, and only the scheduler starts reminders", async ({ browser, request }) => {
+  expect((await request.post("/api/expense-reminders", { headers: headers.admin, data: {} })).status()).toBe(400);
+  expect((await request.get("/api/expense-reminders", { headers: headers.admin })).status()).toBe(405);
+  const page = await signIn(browser, "supervisor", "/admin/globals/expense-policy");
+  for (const name of ["Reports to review", "Supervisors' reports to review", "Decisions and payments", "Reminder after a trip"]) {
+    await expect(page.getByRole("checkbox", { name, exact: true }), name).toBeDisabled();
+  }
+  await page.context().close();
 });
