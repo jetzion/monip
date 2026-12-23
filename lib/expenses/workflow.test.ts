@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExpenseReport } from "../../payload-types";
+import type { Policy } from "./policy";
 import { approveLines, nextStatus, REPORT_ACTIONS, submitProblems, type ReportAction } from "./workflow";
 
 const person = (role: string, id: number) => ({ id, role });
@@ -56,27 +57,55 @@ it("never leaves paid or rejected", () => {
 });
 
 describe("submitting", () => {
+  const POLICY = {
+    receiptFrom: 75,
+    mileageRates: [{ from: "2026-07-01", rate: 0.76 }],
+    mealRates: [{ place: "Miami", from: "2026-10-01", daily: 92 }],
+  } as Policy;
   const line = { id: "a", date: "2027-01-02", category: "taxi", merchant: "Cab", amount: 20, usdAmount: 20, currency: "USD", paidWith: "personalCard" };
   const report = (over: object) => ({ purpose: "Trip", period: "trip", tripFrom: "2027-01-01", tripTo: "2027-01-03", lines: [line], ...over }) as unknown as ExpenseReport;
 
-  it("accepts a complete report", () => expect(submitProblems(report({}), 75)).toEqual([]));
+  it("accepts a complete report", () => expect(submitProblems(report({}), POLICY)).toEqual([]));
 
   it("names what is missing", () => {
-    expect(submitProblems(report({ purpose: " ", tripTo: null, lines: [] }), 75)).toHaveLength(3);
-    expect(submitProblems(report({ period: "month" }), 75)).toEqual(["Add the month."]);
-    expect(submitProblems(report({ lines: [line, { ...line, merchant: "", currency: "EUR", usdAmount: null }] }), 75)).toEqual([
+    expect(submitProblems(report({ purpose: " ", tripTo: null, lines: [] }), POLICY)).toHaveLength(3);
+    expect(submitProblems(report({ period: "month" }), POLICY)).toEqual(["Add the month."]);
+    expect(submitProblems(report({ lines: [line, { ...line, merchant: "", currency: "EUR", usdAmount: null }] }), POLICY)).toEqual([
       "Expense 2: add the merchant, amount in USD.",
     ]);
   });
 
   it("needs a receipt for lodging, airfare, and USD 75 or more, or a reason", () => {
-    const missing = (over: object) => submitProblems(report({ lines: [{ ...line, ...over }] }), 75).length;
+    const missing = (over: object) => submitProblems(report({ lines: [{ ...line, ...over }] }), POLICY).length;
     expect(missing({ usdAmount: 74.99 })).toBe(0);
     expect(missing({ usdAmount: 75 })).toBe(1);
-    expect(missing({ category: "lodging" })).toBe(1);
+    expect(missing({ category: "lodging", nights: 1 })).toBe(1);
     expect(missing({ category: "airfare", receipts: [1] })).toBe(0);
     expect(missing({ usdAmount: 75, missingReceiptReason: "Lost" })).toBe(0);
-    expect(missing({ usdAmount: 200, category: "perDiem" })).toBe(0);
+    expect(missing({ category: "perDiem", place: "Miami", amount: 92, usdAmount: 92 })).toBe(0);
+  });
+
+  it("names the details each category needs", () => {
+    const problems = (over: object) => submitProblems(report({ lines: [{ ...line, ...over }] }), POLICY);
+    const drive = { category: "mileage", merchant: null, routeFrom: "Office", routeTo: "Port" };
+    expect(problems({ category: "businessMeal" })).toEqual(["Cab: add the people present, business purpose."]);
+    expect(problems({ category: "teamMeal", people: "Ana", description: "Planning" })).toEqual([]);
+    expect(problems({ category: "travelMeal" })).toEqual(["Cab: add the place."]);
+    expect(problems({ category: "lodging", missingReceiptReason: "Lost" })).toEqual(["Cab: add the number of nights."]);
+    expect(problems({ category: "mileage", merchant: null })).toEqual(["Expense 1: add the start and end, miles, business purpose."]);
+    expect(problems({ ...drive, miles: 50, amount: 38, usdAmount: 38, description: "Training" })).toEqual([]);
+    expect(problems({ ...drive, miles: 50, amount: 36.25, usdAmount: 36.25, description: "Training" })).toEqual(["Office to Port: its rate has changed. Edit it and save it again."]);
+    expect(problems({ category: "perDiem", place: "Oslo", amount: null, usdAmount: null })).toEqual([
+      "Meal allowance, Oslo: add the rate for its place and date (an admin adds it under Expense policy).",
+    ]);
+  });
+
+  it("allows one meal allowance a day, without travel meals beside it", () => {
+    const allowance = { ...line, category: "perDiem", place: "Miami", amount: 92, usdAmount: 92 };
+    const meal = { ...line, category: "travelMeal", place: "Miami" };
+    expect(submitProblems(report({ lines: [allowance, allowance] }), POLICY)).toEqual(["2 Jan 2027 has more than one daily meal allowance: keep one."]);
+    expect(submitProblems(report({ lines: [allowance, meal] }), POLICY)).toEqual(["2 Jan 2027 has a daily meal allowance and meals while traveling: keep one or the other."]);
+    expect(submitProblems(report({ lines: [allowance, { ...meal, date: "2027-01-03" }] }), POLICY)).toEqual([]);
   });
 });
 

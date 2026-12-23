@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { messageOf, removeLine } from "@/lib/expenses/client";
-import { amountLabel, categoryLabel, dayLabel, dollars, emptyLine, paidWithLabel, type LineForm } from "@/lib/expenses/view";
+import { isRated, type Rates, type Trip } from "@/lib/expenses/rates";
+import { amountLabel, categoryLabel, dayLabel, dollars, emptyLine, lineName, paidWithLabel, type LineForm } from "@/lib/expenses/view";
 
 import { ExpenseLineForm } from "./ExpenseLineForm";
 import { ExpenseReceiptTools } from "./ExpenseReceiptTools";
 
-export type LineView = LineForm & { approvedAmount: number | null; needsCheck: boolean; warnings: string[] };
-type Props = { reportId: number; version: string; lines: LineView[]; canEdit: boolean; receiptFrom: number };
+export type LineView = LineForm & { approvedAmount: number | null; needsCheck: boolean; facts: string[]; warnings: string[] };
+type Props = { reportId: number; version: string; lines: LineView[]; canEdit: boolean; receiptFrom: number; trip: Trip; rates: Rates };
 
 const counted = (count: number, one: string) => (count === 1 ? `1 ${one}` : `${count} ${one}s`);
 
@@ -72,7 +73,7 @@ function LineDetails({ line }: { line: LineView }) {
 }
 
 /** The report's expenses; each is added, changed, and removed on its own. */
-export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom }: Props) {
+export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom, trip, rates }: Props) {
   const router = useRouter();
   /** The expense being edited: its id, "new", or none. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -112,16 +113,16 @@ export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom }:
           {lines.map((line) =>
             editing === line.id ? (
               <li key={line.id}>
-                <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} initial={line} onDone={done} />
+                <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} trip={trip} rates={rates} initial={line} onDone={done} />
               </li>
             ) : (
               <li key={line.id} className="expense-line">
                 <div className="expense-line__text">
                   <h3>
-                    {line.merchant || categoryLabel(line.category)}{" "}
+                    {lineName(line) || categoryLabel(line.category)}{" "}
                     {line.needsCheck && <span className="status-pill status-pill--returned">Read by AI, not checked</span>}
                   </h3>
-                  <p>{[dayLabel(line.date) || "No date yet", line.merchant && categoryLabel(line.category), paidWithLabel(line.paidWith)].filter(Boolean).join(", ")}</p>
+                  <p>{[dayLabel(line.date) || "No date yet", lineName(line) && categoryLabel(line.category), !isRated(line.category) && paidWithLabel(line.paidWith), ...line.facts].filter(Boolean).join(", ")}</p>
                   {line.warnings.map((warning) => (
                     <p key={warning} className="training-form__warning">
                       {warning}
@@ -137,10 +138,10 @@ export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom }:
                 </div>
                 {canEdit && editing === null && (
                   <div className="expense-line__buttons">
-                    <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Edit ${line.merchant || "expense"}`} onClick={() => open(line.id!)}>
+                    <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Edit ${lineName(line) || "expense"}`} onClick={() => open(line.id!)}>
                       Edit
                     </Button>
-                    <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Remove ${line.merchant || "expense"}`} onClick={() => void remove(line)}>
+                    <Button buttonStyle="secondary" size="small" margin={false} aria-label={`Remove ${lineName(line) || "expense"}`} onClick={() => void remove(line)}>
                       Remove
                     </Button>
                   </div>
@@ -158,7 +159,7 @@ export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom }:
       <p role="status" className="training-form__saved">
         {message}
       </p>
-      {editing === "new" && <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} initial={emptyLine()} onDone={done} />}
+      {editing === "new" && <ExpenseLineForm reportId={reportId} receiptFrom={receiptFrom} trip={trip} rates={rates} initial={emptyLine()} onDone={done} />}
       {canEdit && editing === null && (
         <ExpenseReceiptTools reportId={reportId} version={version}>
           <Button buttonStyle="secondary" margin={false} onClick={() => open("new")}>

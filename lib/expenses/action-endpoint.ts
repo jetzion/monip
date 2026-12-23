@@ -38,7 +38,7 @@ function approval(report: ExpenseReport, amounts: unknown, comment: string | nul
 /** Refuses to submit what is incomplete, or has a warning nobody explained. */
 async function checkSubmit(report: ExpenseReport, comment: string | null, req: PayloadRequest) {
   const policy = await expensePolicy(req.payload, req);
-  const problems = submitProblems(report, policy.receiptFrom);
+  const problems = submitProblems(report, policy);
   if (problems.length) throw refusal(problems.join(" "), 400);
   const { warnings } = await checkReport(report, policy, req.user!, req.payload, req);
   if (warnings.length && !comment) throw refusal("Explain the warnings on this report, then submit it.", 400);

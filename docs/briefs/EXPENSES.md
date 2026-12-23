@@ -228,6 +228,17 @@ Each line:
   (the IRS publishes it each December). Parking and tolls are separate lines.
 - Needs the start and end places and the business purpose; no receipt.
 
+### Rates (built 2026-12-23)
+
+**Expense policy** holds dated rows: a rate applies from its first day until a
+later row, so earlier expenses keep theirs. The server works out the amount
+(`lib/expenses/rates.ts`); nobody types it. Starting values: IRS 72.5 cents a
+mile from 2026-01-01 and 76 cents from 2026-07-01; GSA fiscal year 2027 meal
+rates (from 2026-10-01) for seven US cruise ports and the standard $68.
+To do when published: the IRS rate for 2027; places abroad (State Department)
+as needed. On trips the first and last day count 75% by the trip's dates; on
+monthly reports the claimant ticks it.
+
 ### Exchange rate (decided 2026-12-21)
 
 - For a card payment, the claimant enters the USD amount from their card
@@ -292,8 +303,12 @@ reports, and duplicates. On a monthly report, lateness counts from each
 expense's date; time spent in review does not count. One explanation covers all
 of a report's warnings and is kept in its history. A cost above its
 estimate by more than 20% (**Percent over the estimate**) also warns, unless
-one of the trips has no estimate. Still to build: hotel rate per night (needs
-the number of nights on the expense), meal, and mileage checks.
+one of the trips has no estimate. Built 2026-12-23: hotel price per
+night (25%, against the dearest rate among the ports of the report's training;
+no check without training or without a rate), travel meals above the federal
+rate for the day, one meal allowance a day, no travel meals beside it, and the
+details each category needs. Not checked: an allowance on one report and
+travel meals on another for the same day.
 
 ## 6. Comparison with the estimate
 

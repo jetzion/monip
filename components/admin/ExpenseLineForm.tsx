@@ -6,15 +6,17 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { deleteReceipt, messageOf, readReceipt, saveLine, uploadReceipt } from "@/lib/expenses/client";
 import { CURRENCIES, PAID_WITH, RECEIPT_TYPES } from "@/lib/expenses/options";
+import { isRated, needsPeople, type Rates, type Trip } from "@/lib/expenses/rates";
 import { categoryGroups, lineFromReading, type LineForm } from "@/lib/expenses/view";
 import { needsReceipt } from "@/lib/expenses/workflow";
 
+import { ExpenseCategoryFields } from "./ExpenseCategoryFields";
 import { ExpenseItemFields } from "./ExpenseItemFields";
 
-type Props = { reportId: number; /** In USD, from the policy. */ receiptFrom: number; initial: LineForm; onDone: (saved: boolean) => void };
+type Props = { reportId: number; /** In USD, from the policy. */ receiptFrom: number; trip: Trip; rates: Rates; initial: LineForm; onDone: (saved: boolean) => void };
 
 /** One expense with its receipts, saved on its own. It may be incomplete until the report is submitted. */
-export function ExpenseLineForm({ reportId, receiptFrom, initial, onDone }: Props) {
+export function ExpenseLineForm({ reportId, receiptFrom, trip, rates, initial, onDone }: Props) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const [form, setForm] = useState(initial);
@@ -32,6 +34,9 @@ export function ExpenseLineForm({ reportId, receiptFrom, initial, onDone }: Prop
   const isUsd = form.currency === "USD";
   const usdAmount = Number(isUsd ? form.amount : form.usdAmount);
   const wantsReceipt = needsReceipt({ category: (form.category || null) as never, usdAmount }, receiptFrom);
+  const isAllowance = isRated(form.category);
+  const wantsPurpose = needsPeople(form.category) || form.category === "mileage";
+  const descriptionLabel = wantsPurpose ? "Business purpose" : `Description ${form.category === "miscellaneous" ? "(required)" : "(optional)"}`;
   const hasReceipt = form.receipts.length > 0;
 
   /** Fills the form from a receipt already uploaded. */
@@ -90,53 +95,55 @@ export function ExpenseLineForm({ reportId, receiptFrom, initial, onDone }: Prop
         {initial.id ? "Edit expense" : "Add an expense"}
       </h3>
       <div className="training-form__fields">
-        <div className="training-form__field expense-form__wide">
-          <label htmlFor="line-receipts">Receipts</label>
-          <input
-            id="line-receipts"
-            type="file"
-            multiple
-            disabled={busy}
-            accept={RECEIPT_TYPES}
-            aria-describedby="line-receipts-hint"
-            onChange={(event) => {
-              const files = [...(event.target.files ?? [])];
-              event.target.value = "";
-              void addFiles(files);
-            }}
-          />
-          <span id="line-receipts-hint" className="expense-form__hint">
-            Photos or PDFs, up to 10. AI reads the first one and fills in the details.{" "}
-            {wantsReceipt && !hasReceipt && "This expense needs a receipt, or the reason there is none."}
-          </span>
-          {hasReceipt && (
-            <ul className="expense-form__files" aria-label="Receipts on this expense">
-              {form.receipts.map((receipt) => (
-                <li key={receipt.id}>
-                  <a href={receipt.url} target="_blank" rel="noreferrer">
-                    {receipt.name}
-                  </a>
-                  <span>
-                    <button type="button" disabled={busy} aria-label={`Fill in from this: ${receipt.name}`} onClick={() => void fillFrom(receipt.id)}>
-                      Fill in from this
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      aria-label={`Remove ${receipt.name}`}
-                      onClick={() => set({ receipts: form.receipts.filter((other) => other.id !== receipt.id) })}
-                    >
-                      Remove
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p role="status" className="expense-form__notice">
-            {working || notice}
-          </p>
-        </div>
+        {(!isAllowance || hasReceipt) && (
+          <div className="training-form__field expense-form__wide">
+            <label htmlFor="line-receipts">Receipts</label>
+            <input
+              id="line-receipts"
+              type="file"
+              multiple
+              disabled={busy}
+              accept={RECEIPT_TYPES}
+              aria-describedby="line-receipts-hint"
+              onChange={(event) => {
+                const files = [...(event.target.files ?? [])];
+                event.target.value = "";
+                void addFiles(files);
+              }}
+            />
+            <span id="line-receipts-hint" className="expense-form__hint">
+              Photos or PDFs, up to 10. AI reads the first one and fills in the details.{" "}
+              {wantsReceipt && !hasReceipt && "This expense needs a receipt, or the reason there is none."}
+            </span>
+            {hasReceipt && (
+              <ul className="expense-form__files" aria-label="Receipts on this expense">
+                {form.receipts.map((receipt) => (
+                  <li key={receipt.id}>
+                    <a href={receipt.url} target="_blank" rel="noreferrer">
+                      {receipt.name}
+                    </a>
+                    <span>
+                      <button type="button" disabled={busy} aria-label={`Fill in from this: ${receipt.name}`} onClick={() => void fillFrom(receipt.id)}>
+                        Fill in from this
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`Remove ${receipt.name}`}
+                        onClick={() => set({ receipts: form.receipts.filter((other) => other.id !== receipt.id) })}
+                      >
+                        Remove
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p role="status" className="expense-form__notice">
+              {working || notice}
+            </p>
+          </div>
+        )}
         <div className="training-form__field">
           <label htmlFor="line-date">Date</label>
           <input id="line-date" type="date" className="training-form__time" value={form.date} onChange={(event) => set({ date: event.target.value })} />
@@ -156,70 +163,75 @@ export function ExpenseLineForm({ reportId, receiptFrom, initial, onDone }: Prop
             ))}
           </select>
         </div>
-        <div className="training-form__field">
-          <label htmlFor="line-merchant">Paid to</label>
-          <input
-            id="line-merchant"
-            type="text"
-            className="training-form__time"
-            maxLength={200}
-            placeholder="For example Hilton Miami"
-            value={form.merchant}
-            onChange={(event) => set({ merchant: event.target.value })}
-          />
-        </div>
-        <div className="training-form__field">
-          <label htmlFor="line-amount">Amount</label>
-          <div className="expense-form__amount">
-            <input
-              id="line-amount"
-              type="number"
-              inputMode="decimal"
-              min="0.01"
-              step="0.01"
-              className="training-form__time"
-              value={form.amount}
-              onChange={(event) => set({ amount: event.target.value })}
-            />
-            <select aria-label="Currency" className="training-form__time" value={form.currency} onChange={(event) => set({ currency: event.target.value, usdAmount: "" })}>
-              {CURRENCIES.map((currency) => (
-                <option key={currency}>{currency}</option>
-              ))}
-            </select>
-          </div>
-        </div>
-        {!isUsd && (
-          <div className="training-form__field">
-            <label htmlFor="line-usd">Amount in USD</label>
-            <input
-              id="line-usd"
-              type="number"
-              inputMode="decimal"
-              min="0.01"
-              step="0.01"
-              className="training-form__time"
-              aria-describedby="line-usd-hint"
-              value={form.usdAmount}
-              onChange={(event) => set({ usdAmount: event.target.value })}
-            />
-            <span id="line-usd-hint" className="expense-form__hint">
-              From your card statement. You can add it later.
-            </span>
-          </div>
+        <ExpenseCategoryFields form={form} trip={trip} rates={rates} onChange={set} />
+        {!isAllowance && (
+          <>
+            <div className="training-form__field">
+              <label htmlFor="line-merchant">Paid to</label>
+              <input
+                id="line-merchant"
+                type="text"
+                className="training-form__time"
+                maxLength={200}
+                placeholder="For example Hilton Miami"
+                value={form.merchant}
+                onChange={(event) => set({ merchant: event.target.value })}
+              />
+            </div>
+            <div className="training-form__field">
+              <label htmlFor="line-amount">Amount</label>
+              <div className="expense-form__amount">
+                <input
+                  id="line-amount"
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  className="training-form__time"
+                  value={form.amount}
+                  onChange={(event) => set({ amount: event.target.value })}
+                />
+                <select aria-label="Currency" className="training-form__time" value={form.currency} onChange={(event) => set({ currency: event.target.value, usdAmount: "" })}>
+                  {CURRENCIES.map((currency) => (
+                    <option key={currency}>{currency}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {!isUsd && (
+              <div className="training-form__field">
+                <label htmlFor="line-usd">Amount in USD</label>
+                <input
+                  id="line-usd"
+                  type="number"
+                  inputMode="decimal"
+                  min="0.01"
+                  step="0.01"
+                  className="training-form__time"
+                  aria-describedby="line-usd-hint"
+                  value={form.usdAmount}
+                  onChange={(event) => set({ usdAmount: event.target.value })}
+                />
+                <span id="line-usd-hint" className="expense-form__hint">
+                  From your card statement. You can add it later.
+                </span>
+              </div>
+            )}
+            <div className="training-form__field">
+              <label htmlFor="line-paid-with">Paid with</label>
+              <select id="line-paid-with" className="training-form__time" value={form.paidWith} onChange={(event) => set({ paidWith: event.target.value })}>
+                {PAID_WITH.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {form.paidWith === "companyCard" && <span className="expense-form__hint">Recorded, but not paid back to you.</span>}
+            </div>
+          </>
         )}
-        <div className="training-form__field">
-          <label htmlFor="line-paid-with">Paid with</label>
-          <select id="line-paid-with" className="training-form__time" value={form.paidWith} onChange={(event) => set({ paidWith: event.target.value })}>
-            {PAID_WITH.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          {form.paidWith === "companyCard" && <span className="expense-form__hint">Recorded, but not paid back to you.</span>}
-        </div>
         <div className="training-form__field expense-form__wide">
-          <label htmlFor="line-description">Description {form.category === "miscellaneous" ? "(required)" : "(optional)"}</label>
+          <label htmlFor="line-description">{descriptionLabel}</label>
           <input
             id="line-description"
             type="text"
@@ -229,7 +241,7 @@ export function ExpenseLineForm({ reportId, receiptFrom, initial, onDone }: Prop
             onChange={(event) => set({ description: event.target.value })}
           />
         </div>
-        {!hasReceipt && (wantsReceipt || form.missingReceiptReason) && (
+        {!hasReceipt && !isAllowance && (wantsReceipt || form.missingReceiptReason) && (
           <div className="training-form__field expense-form__wide">
             <label htmlFor="line-no-receipt">Why is there no receipt?</label>
             <input
@@ -242,7 +254,7 @@ export function ExpenseLineForm({ reportId, receiptFrom, initial, onDone }: Prop
             />
           </div>
         )}
-        <ExpenseItemFields items={form.items} amount={form.amount} currency={form.currency} onChange={(items) => set({ items })} />
+        {!isAllowance && <ExpenseItemFields items={form.items} amount={form.amount} currency={form.currency} onChange={(items) => set({ items })} />}
       </div>
       {error && (
         <p role="alert" className="training-form__error">

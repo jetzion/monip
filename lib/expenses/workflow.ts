@@ -1,4 +1,7 @@
 import type { ExpenseReport } from "../../payload-types";
+import type { Policy } from "./policy";
+import { isRated, needsPeople, ratedAmount } from "./rates";
+import { dayLabel, dayValue, lineName } from "./view";
 
 export const REPORT_ACTIONS = ["submit", "withdraw", "approve", "return", "reject", "reopen", "pay"] as const;
 export type ReportAction = (typeof REPORT_ACTIONS)[number];
@@ -62,21 +65,48 @@ const NO_RECEIPT = ["perDiem", "mileage"];
 export const needsReceipt = (line: Pick<Line, "category" | "usdAmount">, receiptFrom: number) =>
   !NO_RECEIPT.includes(line.category ?? "") && (ALWAYS_RECEIPT.includes(line.category ?? "") || (line.usdAmount ?? 0) >= receiptFrom);
 
-function lineProblems(line: Line, receiptFrom: number): string[] {
+/** What the amount still needs; mileage and meal allowances are worked out from the policy's rates. */
+function amountProblem(line: Line, report: ExpenseReport, policy: Policy): string | false {
+  if (!isRated(line.category)) return !line.amount && "amount";
+  if (!line.date || (line.category === "mileage" ? !line.miles : !line.place)) return false;
+  return ratedAmount(line, report, policy) === null && `rate for its ${line.category === "mileage" ? "date" : "place and date"} (an admin adds it under Expense policy)`;
+}
+
+function lineProblems(line: Line, report: ExpenseReport, policy: Policy): string[] {
+  const { category } = line;
+  const isAllowance = isRated(category);
   const missing = [
     !line.date && "date",
     !line.category && "category",
-    !line.merchant?.trim() && "merchant",
-    !line.amount && "amount",
+    !isAllowance && !line.merchant?.trim() && "merchant",
+    (category === "perDiem" || category === "travelMeal") && !line.place && "place",
+    category === "mileage" && !(line.routeFrom?.trim() && line.routeTo?.trim()) && "start and end",
+    category === "mileage" && !line.miles && "miles",
+    category === "lodging" && !line.nights && "number of nights",
+    needsPeople(category) && !line.people?.trim() && "people present",
+    amountProblem(line, report, policy),
     line.amount && !line.usdAmount && "amount in USD",
-    line.category === "miscellaneous" && !line.description?.trim() && "description",
-    needsReceipt(line, receiptFrom) && !line.receipts?.length && !line.missingReceiptReason?.trim() && "receipt, or the reason there is none",
+    category === "miscellaneous" && !line.description?.trim() && "description",
+    (needsPeople(category) || category === "mileage") && !line.description?.trim() && "business purpose",
+    needsReceipt(line, policy.receiptFrom) && !line.receipts?.length && !line.missingReceiptReason?.trim() && "receipt, or the reason there is none",
   ];
   return missing.filter((item) => typeof item === "string");
 }
 
+/** One meal allowance a day, and no travel meals beside it. */
+function mealProblems(lines: Line[]): string[] {
+  const dayOf = (line: Line) => dayValue(line.date);
+  const allowances = lines.filter((line) => line.category === "perDiem" && line.date).map(dayOf);
+  const twice = [...new Set(allowances.filter((day, index) => allowances.indexOf(day) !== index))];
+  const both = [...new Set(lines.filter((line) => line.category === "travelMeal").map(dayOf))].filter((day) => allowances.includes(day));
+  return [
+    ...twice.map((day) => `${dayLabel(day)} has more than one daily meal allowance: keep one.`),
+    ...both.map((day) => `${dayLabel(day)} has a daily meal allowance and meals while traveling: keep one or the other.`),
+  ];
+}
+
 /** What is still missing before the report can be submitted; empty when it is complete. */
-export function submitProblems(report: ExpenseReport, receiptFrom: number): string[] {
+export function submitProblems(report: ExpenseReport, policy: Policy): string[] {
   const lines = report.lines ?? [];
   return [
     ...(report.purpose?.trim() ? [] : ["Add the purpose."]),
@@ -84,9 +114,13 @@ export function submitProblems(report: ExpenseReport, receiptFrom: number): stri
     ...(report.period === "month" && !report.month ? ["Add the month."] : []),
     ...(lines.length ? [] : ["Add at least one expense."]),
     ...lines.flatMap((line, index) => {
-      const missing = lineProblems(line, receiptFrom);
-      return missing.length ? [`${line.merchant?.trim() || `Expense ${index + 1}`}: add the ${missing.join(", ")}.`] : [];
+      const name = lineName(line) || `Expense ${index + 1}`;
+      const missing = lineProblems(line, report, policy);
+      if (missing.length) return [`${name}: add the ${missing.join(", ")}.`];
+      const isOutdated = isRated(line.category) && ratedAmount(line, report, policy) !== line.amount;
+      return isOutdated ? [`${name}: its rate has changed. Edit it and save it again.`] : [];
     }),
+    ...mealProblems(lines),
   ];
 }
 

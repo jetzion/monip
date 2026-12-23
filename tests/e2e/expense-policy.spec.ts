@@ -150,6 +150,11 @@ test("a trip is compared with its training's estimate; well above it is a warnin
       { ...cab, date: day, merchant: "Airport cab", amount: 100, paidWith: "companyCard", missingReceiptReason: "Lost" },
       { ...cab, date: day, merchant: "Garage", category: "parking", amount: 12 },
     ];
+    // Twice the usual hotel rate at the port, where one is set.
+    const zones = (await (await request.get("/api/port-time-zones?limit=1&where[port][equals]=Miami, Florida", { headers: headers.admin })).json()) as { docs: { hotelPerNight?: number }[] };
+    const costs = (await (await request.get("/api/globals/training-costs", { headers: headers.admin })).json()) as { night?: number };
+    const usual = zones.docs[0]?.hotelPerNight || costs.night;
+    if (usual) lines.push({ ...cab, date: day, category: "lodging", merchant: "Hotel", amount: usual * 2, nights: 1, missingReceiptReason: "Lost" } as never);
     const trip = { purpose: "E2E policy", period: "trip", tripFrom: day, tripTo: day, lines };
     const id = await idOf(await request.post(`${REPORTS}?depth=0`, { headers: headers.trainer, data: trip }));
     const path = `/admin/collections/expense-reports/${id}`;
@@ -163,6 +168,7 @@ test("a trip is compared with its training's estimate; well above it is a warnin
     await expect(table.getByRole("row", { name: "Taxi or rideshare" })).toContainText("$80.00$100.00+$20.00 (25% over)");
     await expect(table.getByRole("row", { name: "Everything else" })).toContainText("No estimate$12.00");
     await expect(page.getByText("Taxi or rideshare: $100.00 claimed, more than 20% above the estimate of $80.00.")).toBeVisible();
+    if (usual) await expect(page.getByText(/a night, more than \d+% above the usual .* in Miami, Florida/)).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     const { violations } = await new AxeBuilder({ page }).include(".expense-page").analyze();
@@ -181,4 +187,64 @@ test("a trip is compared with its training's estimate; well above it is a warnin
     await request.patch(`/api/users/${account}`, { headers: headers.admin, data: { trainer: null } });
     await request.delete(`/api/trainers/${trainer}`, { headers: headers.admin });
   }
+});
+
+test("mileage and meal allowances are worked out from the policy's rates", async ({ browser, request }) => {
+  const policy = (await (await request.get(POLICY, { headers: headers.admin })).json()) as { mealRates: { place: string; from: string; daily: number }[]; mileageRates: { from: string; rate: number }[] };
+  const date = "2026-11-03";
+  const inForce = <T extends { from: string }>(rows: T[]) => rows.filter(({ from }) => from.slice(0, 10) <= date).sort((a, b) => b.from.localeCompare(a.from))[0];
+  const { place, daily } = inForce(policy.mealRates);
+  const drive = Math.round(inForce(policy.mileageRates).rate * 5000) / 100;
+
+  // Whatever amount is sent, the server works out its own.
+  const lines = [{ date: "2026-11-02", category: "perDiem", place, amount: 999, paidWith: "companyCard" }];
+  const created = await request.post(`${REPORTS}?depth=0`, { headers: headers.employee, data: { purpose: "E2E policy", period: "trip", tripFrom: "2026-11-02", tripTo: "2026-11-05", lines } });
+  const { doc } = (await created.json()) as { doc: { id: number; claimedTotal: number; reimbursableTotal: number } };
+  expect(doc).toMatchObject({ claimedTotal: daily * 0.75, reimbursableTotal: daily * 0.75 });
+
+  const page = await signIn(browser, "employee", `/admin/collections/expense-reports/${doc.id}`);
+  const expense = page.locator(".expense-line");
+  await expect(expense.getByText("First or last day of travel (75%)")).toBeVisible();
+
+  const add = async (category: string) => {
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await page.getByLabel("Date").fill(date);
+    await page.getByLabel("Category").selectOption({ label: category });
+  };
+  const isAccessible = async () => {
+    const { violations } = await new AxeBuilder({ page }).include(".expense-page").analyze();
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+  };
+  await add("Mileage");
+  await expect(page.getByLabel("Paid to")).toHaveCount(0);
+  await page.getByLabel("Drove from").fill("Office");
+  await page.getByLabel("Drove to").fill("Port");
+  await page.getByLabel("Miles").fill("50");
+  await page.getByLabel("Business purpose").fill("Training");
+  await expect(page.getByRole("group", { name: "Amount" })).toContainText(`$${drive.toFixed(2)}`);
+  await isAccessible();
+  await page.getByRole("button", { name: "Save expense" }).click();
+  await expect(expense.filter({ hasText: "Office to Port" })).toContainText(`50 milesTraining$${drive.toFixed(2)}`);
+
+  await add("Daily meal allowance (per diem)");
+  await page.getByLabel("Place").selectOption(place);
+  await expect(page.getByRole("group", { name: "Amount" })).toContainText(`$${daily.toFixed(2)}`);
+  await isAccessible();
+  await page.getByRole("button", { name: "Save expense" }).click();
+  await expect(expense).toHaveCount(3);
+
+  await add("Business meal");
+  await page.getByLabel("Paid to").fill("Bistro");
+  await page.getByLabel("Amount", { exact: true }).fill("40");
+  await page.getByRole("button", { name: "Save expense" }).click();
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.locator(".expense-actions").getByRole("alert")).toHaveText("Bistro: add the people present, business purpose.");
+  await page.getByRole("button", { name: "Edit Bistro" }).click();
+  await page.getByLabel("Who was there").fill("Ana, Acme");
+  await page.getByLabel("Business purpose").fill("Contract");
+  await page.getByRole("button", { name: "Save expense" }).click();
+  await expect(expense.filter({ hasText: "Bistro" })).toContainText("With Ana, Acme");
+  await page.context().close();
+  // This trip may be long past; the reason it is late is all that is left to say.
+  expect((await request.post(`${REPORTS}/${doc.id}/submit`, { headers: headers.employee, data: { comment: "Late" } })).ok()).toBe(true);
 });

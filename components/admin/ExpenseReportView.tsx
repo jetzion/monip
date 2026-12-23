@@ -5,8 +5,9 @@ import type { DocumentViewServerProps, Payload } from "payload";
 import { claimsExpenses } from "@/access/roles";
 import { checkReport, expensePolicy } from "@/lib/expenses/check-policy";
 import { EDITABLE_STATUSES, HISTORY_ACTIONS } from "@/lib/expenses/options";
+import { lineFacts } from "@/lib/expenses/rates";
 import { claimantSessions } from "@/lib/expenses/sessions";
-import { categoryLabel, dayLabel, dayValue, dollars, lineForm, periodLabel, statusLabel } from "@/lib/expenses/view";
+import { categoryLabel, dayLabel, dayValue, dollars, lineForm, lineName, periodLabel, statusLabel } from "@/lib/expenses/view";
 import type { Warning } from "@/lib/expenses/policy";
 import { nextStatus, REPORT_ACTIONS } from "@/lib/expenses/workflow";
 import type { ExpenseReport, User } from "@/payload-types";
@@ -137,7 +138,9 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
   // Of use until the report is decided on.
   const warnings = canEdit || report.status === "submitted" ? checks.warnings : [];
   const explanation = report.status === "submitted" ? report.history?.findLast(({ action }) => action === "submit")?.comment : null;
-  const lines = (report.lines ?? []).map((line) => ({ ...lineForm(line), approvedAmount: line.approvedAmount ?? null, needsCheck: Boolean(line.needsCheck), warnings: warnings.filter((warning) => warning.line === line.id).map(({ text }) => text) }));
+  const trip = { period: report.period, tripFrom: report.tripFrom, tripTo: report.tripTo };
+  const rates = { mileageRates: policy.mileageRates, mealRates: policy.mealRates };
+  const lines = (report.lines ?? []).map((line) => ({ ...lineForm(line), approvedAmount: line.approvedAmount ?? null, needsCheck: Boolean(line.needsCheck), facts: lineFacts(line, trip), warnings: warnings.filter((warning) => warning.line === line.id).map(({ text }) => text) }));
   const titles = (report.sessions ?? []).flatMap((session) => (typeof session === "object" ? [session.title ?? "Training session"] : []));
 
   return (
@@ -178,7 +181,7 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
           )}
         </dl>
       </ExpenseDetails>
-      <ExpenseLines reportId={report.id} version={report.updatedAt} lines={lines} canEdit={canEdit} receiptFrom={policy.receiptFrom} />
+      <ExpenseLines reportId={report.id} version={report.updatedAt} lines={lines} canEdit={canEdit} receiptFrom={policy.receiptFrom} trip={trip} rates={rates} />
       {checks.comparison && <ExpenseComparison comparison={checks.comparison} shared={checks.shared} />}
       {canEdit && report.period === "trip" && !form.sessions.length && sessions.length > 0 && (
         <p className="expense-form__hint">To compare this trip with its estimated cost, choose its training sessions under Edit details.</p>
@@ -192,7 +195,7 @@ export async function ExpenseReportView({ doc, initPageResult }: DocumentViewSer
         canDelete={canDelete}
         hasWarnings={warnings.length > 0}
         status={report.status}
-        lines={lines.map((line) => ({ id: line.id!, label: `${line.merchant || categoryLabel(line.category)}`, claimed: Number(line.usdAmount) }))}
+        lines={lines.map((line) => ({ id: line.id!, label: lineName(line) || categoryLabel(line.category), claimed: Number(line.usdAmount) }))}
         reimbursable={report.reimbursableTotal ?? 0}
         reportsPath={reportsPath}
       />

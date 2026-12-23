@@ -1,4 +1,5 @@
 import { CURRENCIES, EXPENSE_CATEGORIES } from "../expenses/options";
+import { isRated } from "../expenses/rates";
 
 /** What AI read from a receipt; null where it could not tell. A person checks it before it counts. */
 export type ReceiptReading = {
@@ -9,6 +10,9 @@ export type ReceiptReading = {
   category: string | null;
   items: { description: string; amount: number }[];
 };
+
+/** A receipt is never an allowance: those are worked out from the policy's rates. */
+const CATEGORIES = EXPENSE_CATEGORIES.filter(({ value }) => !isRated(value));
 
 const MAX_ITEMS = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,7 +51,7 @@ export const readingPrompt = (today: string) =>
     "items: every line charged, in order, with its line total. Add tax, service charge, and tip as items of their own, and discounts as negative amounts, so that the items add up to the total. Do not list subtotals, totals, payments, or change.",
     "Never copy card numbers, account numbers, or personal addresses.",
     "Use null, or an empty list, for anything you cannot read. Do not guess amounts.",
-    `category: one of ${EXPENSE_CATEGORIES.map(({ value, label }) => `${value} (${label})`).join(", ")}. Restaurant meals and food are travelMeal unless clearly something else.`,
+    `category: one of ${CATEGORIES.map(({ value, label }) => `${value} (${label})`).join(", ")}. Restaurant meals and food are travelMeal unless clearly something else.`,
   ].join("\n");
 
 const cents = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? Math.round(value * 100) / 100 : null);
@@ -82,7 +86,7 @@ export function parseReading(reply: string, now: Date): ReceiptReading | null {
     // Without a currency we know, an amount would be taken for dollars.
     amount: total !== null && total > 0 && (CURRENCIES as readonly (string | null)[]).includes(currency) ? total : null,
     currency: (CURRENCIES as readonly (string | null)[]).includes(currency) ? currency : null,
-    category: EXPENSE_CATEGORIES.some(({ value }) => value === raw.category) ? (raw.category as string) : null,
+    category: CATEGORIES.some(({ value }) => value === raw.category) ? (raw.category as string) : null,
     items,
   };
 }

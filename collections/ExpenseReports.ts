@@ -6,7 +6,7 @@ import { deleteReceipts, prepareReport } from "../lib/expenses/hooks";
 import { lineEndpoints } from "../lib/expenses/lines";
 import { CURRENCIES, EDITABLE_STATUSES, EXPENSE_CATEGORIES, HISTORY_ACTIONS, PAID_WITH, REPORT_STATUSES } from "../lib/expenses/options";
 import { scanLinkEndpoint } from "../lib/expenses/scan-endpoints";
-import { amountError, itemAmountError, monthError } from "../lib/expenses/report";
+import { amountError, itemAmountError, monthError, nightsError } from "../lib/expenses/report";
 
 const never: FieldAccess = () => false;
 /** Set by the server (lib/expenses/hooks.ts), never by the person saving. */
@@ -108,6 +108,14 @@ export const ExpenseReports: CollectionConfig = {
           admin: { description: "For other currencies: the USD amount on your card statement." },
         },
         { name: "paidWith", label: "Paid with", type: "select", required: true, defaultValue: "personalCard", options: [...PAID_WITH] },
+        // Details some categories need (lib/expenses/rates.ts).
+        { name: "people", label: "Who was there", type: "text", maxLength: 500 },
+        { name: "place", type: "text", maxLength: 200 },
+        { name: "partialDay", label: "First or last day of travel", type: "checkbox", defaultValue: false },
+        { name: "routeFrom", label: "Drove from", type: "text", maxLength: 200 },
+        { name: "routeTo", label: "Drove to", type: "text", maxLength: 200 },
+        { name: "miles", type: "number", min: 0.1, max: 10000 },
+        { name: "nights", type: "number", validate: (value: number | null | undefined) => nightsError(value) },
         { name: "receipts", type: "upload", relationTo: "receipts", hasMany: true, maxRows: 10 },
         { name: "approvedAmount", label: "Approved (USD)", type: "number", ...setByServer },
         {

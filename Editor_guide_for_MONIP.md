@@ -1,12 +1,12 @@
-#uuuuunundefinedefineddundundefinedfinedfineddundundundundundefinedfinedfundefinednedfinedundefinedinedfineddefundefinedneddefundefinednedMONIPundefinedWundefinedundefinedundefinediundefinedeundefinedEdiundefinedundefinedundefinedundefinedGuide
+# MONIP Website Editor Guide
 
-Oundefinedundefinedundefined28,undefined2026undefined·undefined@Jundefinedundefinedundefined
+Oct 28, 2026 · @Jack
 
-##undefinedGeundefinedundefinedingundefinedundefinedtundefinedundefinedted
+## Getting started
 
-Aundefinedlundefinedwebundefinediteundefinedundefinedundefinedntent iundefined undefinedundefinednundefinedged in tundefinede undefineddmin, undefined pundefinedsswoundefinedd-proteundefinedted area of tundefinede site. You never need to edit code.
+All website content is managed in the admin, a password-protected area of the site. You never need to edit code.
 
-Tundefinede admin is at undefinedttpsundefined//monip-group.vercel.app/admin, a temporary address until the site moves to its own domain. Content entered there is what visitors see. undefinedThe developer also has a separate copy at http://localhost:3000/admin for testing; changes there do not reach the website.)
+The admin is at https://monip-group.vercel.app/admin, a temporary address until the site moves to its own domain. Content entered there is what visitors see. (The developer also has a separate copy at http://localhost:3000/admin for testing; changes there do not reach the website.)
 
 **Accounts.** The first account created becomes an admin. Admins add everyone else under **Users**, and choose a role for each person.
 

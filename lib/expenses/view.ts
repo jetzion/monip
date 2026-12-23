@@ -1,5 +1,6 @@
 import type { ExpenseReport } from "../../payload-types";
 import type { ReceiptReading } from "../receipts/reading";
+import { isRated, needsPeople } from "./rates";
 import { EXPENSE_CATEGORIES, PAID_WITH, REPORT_STATUSES } from "./options";
 
 type Line = NonNullable<ExpenseReport["lines"]>[number];
@@ -20,6 +21,13 @@ export type LineForm = {
   usdAmount: string;
   paidWith: string;
   missingReceiptReason: string;
+  people: string;
+  place: string;
+  partialDay: boolean;
+  routeFrom: string;
+  routeTo: string;
+  miles: string;
+  nights: string;
   receipts: ReceiptView[];
   items: ItemForm[];
 };
@@ -34,6 +42,13 @@ export const emptyLine = (date = ""): LineForm => ({
   usdAmount: "",
   paidWith: "personalCard",
   missingReceiptReason: "",
+  people: "",
+  place: "",
+  partialDay: false,
+  routeFrom: "",
+  routeTo: "",
+  miles: "",
+  nights: "",
   receipts: [],
   items: [],
 });
@@ -53,6 +68,13 @@ export const lineForm = (line: Line): LineForm => ({
   usdAmount: line.usdAmount?.toString() ?? "",
   paidWith: line.paidWith,
   missingReceiptReason: line.missingReceiptReason ?? "",
+  people: line.people ?? "",
+  place: line.place ?? "",
+  partialDay: Boolean(line.partialDay),
+  routeFrom: line.routeFrom ?? "",
+  routeTo: line.routeTo ?? "",
+  miles: line.miles?.toString() ?? "",
+  nights: line.nights?.toString() ?? "",
   receipts: (line.receipts ?? []).flatMap((receipt) =>
     typeof receipt === "object"
       ? [{ id: receipt.id, url: receipt.url ?? "", name: receipt.filename ?? "Receipt", isImage: receipt.mimeType !== "application/pdf" }]
@@ -63,6 +85,19 @@ export const lineForm = (line: Line): LineForm => ({
 
 const orNull = (value: string) => value.trim() || null;
 const numberOrNull = (value: string) => (value.trim() ? Number(value) : null);
+
+/** The details this category uses; what was typed for another category is cleared. */
+const categoryDetails = ({ category, ...form }: LineForm) => ({
+  people: needsPeople(category) ? orNull(form.people) : null,
+  place: category === "perDiem" || category === "travelMeal" ? orNull(form.place) : null,
+  partialDay: (category === "perDiem" || category === "travelMeal") && form.partialDay,
+  routeFrom: category === "mileage" ? orNull(form.routeFrom) : null,
+  routeTo: category === "mileage" ? orNull(form.routeTo) : null,
+  miles: category === "mileage" ? numberOrNull(form.miles) : null,
+  nights: category === "lodging" ? numberOrNull(form.nights) : null,
+  // Nobody was paid, and the server works out the amount.
+  ...(isRated(category) ? { merchant: null, amount: null, currency: "USD", usdAmount: null, missingReceiptReason: null, items: [] } : {}),
+});
 
 /** The form's line as it is saved. */
 export const lineData = (form: LineForm) => ({
@@ -80,6 +115,7 @@ export const lineData = (form: LineForm) => ({
   items: form.items
     .filter((item) => item.description.trim() || item.amount.trim())
     .map((item) => ({ description: orNull(item.description), amount: numberOrNull(item.amount) })),
+  ...categoryDetails(form),
   // Whoever saves the form has seen the details.
   needsCheck: false,
 });
@@ -110,6 +146,15 @@ const labelOf = (options: readonly { label: string; value: string }[], value: st
 export const categoryLabel = (value: string | null | undefined) => labelOf(EXPENSE_CATEGORIES, value) ?? "No category yet";
 export const paidWithLabel = (value: string) => labelOf(PAID_WITH, value) ?? value;
 export const statusLabel = (value: string) => labelOf(REPORT_STATUSES, value) ?? value;
+
+type Named = { category?: string | null; merchant?: string | null; place?: string | null; routeFrom?: string | null; routeTo?: string | null };
+
+/** The shop, the drive, or the allowance's place; empty while there is nothing to call it. */
+export function lineName({ category, merchant, place, routeFrom, routeTo }: Named): string {
+  if (category === "mileage") return routeFrom?.trim() && routeTo?.trim() ? `${routeFrom.trim()} to ${routeTo.trim()}` : "";
+  if (category === "perDiem") return place ? `Meal allowance, ${place}` : "";
+  return merchant?.trim() ?? "";
+}
 
 /** Categories by group, for a grouped select. */
 export const categoryGroups = () => [...Map.groupBy(EXPENSE_CATEGORIES, (category) => category.group)];
