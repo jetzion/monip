@@ -42,6 +42,9 @@ export function amountError(value: number | null | undefined): string | true {
   return value > 0 && isWholeCents(value) ? true : "Enter an amount above 0, with at most 2 decimals.";
 }
 
+export const nightsError = (value: number | null | undefined): string | true =>
+  value === null || value === undefined || (Number.isInteger(value) && value >= 1 && value <= 365) ? true : "Enter a whole number of nights, from 1 to 365.";
+
 export const monthError = (value: string | null | undefined): string | true =>
   !value || /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? true : "Use the format 2027-01.";
 

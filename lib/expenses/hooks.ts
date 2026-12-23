@@ -5,6 +5,7 @@ import type { ExpenseReport } from "../../payload-types";
 import { ownTrainerId } from "../training/session-rules";
 import { lockUntilSaved } from "./lock";
 import { EDITABLE_STATUSES } from "./options";
+import { isRated, withRatedAmount } from "./rates";
 import { nextReportNumber, reportTotals, tripError, withUsdAmount } from "./report";
 
 export const idOf = (value: unknown) =>
@@ -93,7 +94,10 @@ export const prepareReport: CollectionBeforeChangeHook<ExpenseReport> = async ({
   await checkSessions([...new Set((report.sessions ?? []).map((session) => idOf(session)!))], ownTrainerId(claimant), req);
   await claimReceipts(receiptIds(report.lines), claimantId, originalDoc?.id, req);
 
-  const lines = (report.lines ?? []).map(withUsdAmount);
+  const claimed = report.lines ?? [];
+  // Mileage and meal allowances come from the policy's rates, whatever amount was sent.
+  const rates = claimed.some((line) => isRated(line.category)) ? await req.payload.findGlobal({ slug: "expense-policy", depth: 0, req }) : null;
+  const lines = claimed.map((line) => withUsdAmount(rates ? withRatedAmount(line, report as ExpenseReport, rates) : line));
   return {
     ...data,
     claimant: claimantId,

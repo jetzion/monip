@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ExpenseReport } from "../../payload-types";
 import { reportWarnings } from "./policy";
 
-const POLICY = { receiptFrom: 75, tripMargin: 2, submitWithin: 30, overEstimate: 20 };
+const POLICY = { receiptFrom: 75, tripMargin: 2, submitWithin: 30, overEstimate: 20, overHotelRate: 25, mileageRates: [], mealRates: [{ place: "Miami", from: "2026-10-01T12:00:00.000Z", daily: 92 }] };
 const NOW = new Date("2027-01-20T15:00:00Z");
 const line = { id: "a", date: "2027-01-05T12:00:00.000Z", merchant: "Cab", amount: 20, currency: "USD" };
 const report = (over: object) => ({ period: "trip", tripFrom: "2027-01-04", tripTo: "2027-01-08", lines: [line], ...over }) as unknown as ExpenseReport;
@@ -45,4 +45,24 @@ it("warns about the same purchase twice, here or on another report", () => {
 it("warns about a cost well above its estimate", () => {
   const comparison = { missing: [], rows: [{ label: "Hotel", category: "lodging", estimated: 600, claimed: 810, approved: null }] };
   expect(reportWarnings(report({}), [], comparison, POLICY, NOW)).toEqual([{ text: "Hotel: $810.00 claimed, more than 20% above the estimate of $600.00." }]);
+});
+
+it("warns about a hotel well above the port's usual rate", () => {
+  const hotel = { port: "Miami, Florida", perNight: 200 };
+  const over = (usdAmount: number, nights: number | null) => reportWarnings(report({ lines: [{ ...line, category: "lodging", usdAmount, nights }] }), [], null, POLICY, NOW, hotel).map(({ text }) => text);
+  expect(over(500, 2)).toEqual([]);
+  expect(over(501, null)).toEqual([]);
+  expect(over(600, 2)).toEqual(["$300.00 a night, more than 25% above the usual $200.00 in Miami, Florida."]);
+});
+
+it("warns about a day of travel meals above the federal rate", () => {
+  const meal = (id: string, usdAmount: number, place = "Miami") => ({ ...line, id, merchant: id, category: "travelMeal", usdAmount, place });
+  expect(texts({ lines: [meal("a", 40), meal("b", 52)] })).toEqual([]);
+  expect(texts({ lines: [meal("a", 40), meal("b", 53)] })).toEqual(["Meals while traveling on 5 Jan 2027: $93.00, above the federal rate of $92.00 for that day."]);
+  expect(texts({ lines: [meal("a", 200, "Somewhere else")] })).toEqual([]);
+});
+
+it("warns about a meal allowance claimed on another report for the same day", () => {
+  const allowance = { ...line, merchant: null, category: "perDiem", place: "Miami" };
+  expect(texts({ lines: [allowance] }, [{ number: "EXP-2027-0009", lines: [{ ...allowance, place: "Tampa" }] }])).toEqual(["Possible duplicate: also on EXP-2027-0009."]);
 });

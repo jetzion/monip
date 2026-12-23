@@ -72,6 +72,7 @@ test("on a phone, an employee starts a report and adds an expense with a large p
   await page.getByLabel("Date").fill("2027-01-04");
   await page.getByLabel("Category").selectOption({ label: "Hotel or lodging" });
   await page.getByLabel("Paid to").fill("Hilton Miami");
+  await page.getByLabel("Nights").fill("1");
   await page.getByLabel("Amount", { exact: true }).fill("180.50");
   await expect(page.getByLabel("Why is there no receipt?")).toBeVisible();
 

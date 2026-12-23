@@ -911,6 +911,13 @@ export interface ExpenseReport {
          */
         usdAmount?: number | null;
         paidWith: 'personalCard' | 'personalCash' | 'companyCard';
+        people?: string | null;
+        place?: string | null;
+        partialDay?: boolean | null;
+        routeFrom?: string | null;
+        routeTo?: string | null;
+        miles?: number | null;
+        nights?: number | null;
         receipts?: (number | Receipt)[] | null;
         approvedAmount?: number | null;
         items?:
@@ -1557,6 +1564,13 @@ export interface ExpenseReportsSelect<T extends boolean = true> {
         currency?: T;
         usdAmount?: T;
         paidWith?: T;
+        people?: T;
+        place?: T;
+        partialDay?: T;
+        routeFrom?: T;
+        routeTo?: T;
+        miles?: T;
+        nights?: T;
         receipts?: T;
         approvedAmount?: T;
         items?:
@@ -2052,6 +2066,31 @@ export interface ExpensePolicy {
    * A trip's flight, hotel, car rental, or taxi and rideshare costs above the training session's estimate by more than this give a warning.
    */
   overEstimate: number;
+  /**
+   * A hotel's price per night above the port's usual rate (Port time zones, or the default in Training planning costs) by more than this gives a warning.
+   */
+  overHotelRate: number;
+  /**
+   * The IRS standard mileage rate for business, in US dollars per mile (irs.gov/tax-professionals/standard-mileage-rates). When it changes, add a row with its first day; keep the old rows for earlier expenses.
+   */
+  mileageRates?:
+    | {
+        from: string;
+        rate: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * The US federal rate for meals and incidental expenses, in US dollars per full day (gsa.gov/perdiem; State Department rates abroad). The first and last day of travel count 75%. GSA rates change each October: add a row with the same place and the new first day; keep the old rows.
+   */
+  mealRates?:
+    | {
+        place: string;
+        from: string;
+        daily: number;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2258,6 +2297,22 @@ export interface ExpensePolicySelect<T extends boolean = true> {
   tripMargin?: T;
   submitWithin?: T;
   overEstimate?: T;
+  overHotelRate?: T;
+  mileageRates?:
+    | T
+    | {
+        from?: T;
+        rate?: T;
+        id?: T;
+      };
+  mealRates?:
+    | T
+    | {
+        place?: T;
+        from?: T;
+        daily?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

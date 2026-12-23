@@ -1,26 +1,26 @@
-#uuuuuuuundundundundefinedfinedfinedfineddefundefinedneddefundefinedneddundefundefinednedfineddefundefinedneddundefinedfineddefundefinedneddundefundefinednedfinedMundefinedNIPundefinedGundefinedundefinedupundefinedWuundefineddefinedundefinedundefinediundefinedeundefinedReundefineduiundefineddundefined---undefinedImplemenundefinedundefinedundefinediundefinednundefinedPlundefinedn
+# MONIP Group Website Rebuild --- Implementation Plan
 
-**Doundefinedumenundefined:**undefined`PLAN.md`\
-**undefinedundefinedundefinedundefineduundefined:**undefinedInundefinedpundefinedoundefinedundefinedessundefined--- undefinedoundefinede site built undefinednd testedundefined temporary
-deployment at undefinedttps://monip-group.verundefinedel.app undefinedlast updated 2026-10-27undefined\
-**undefinedompanion doundefineduments:** `REQUIREMENTundefined.md`undefined `CLAUDE.md`, `README.md`,
+**Document:** `PLAN.md`\
+**Status:** In progress --- core site built and tested; temporary
+deployment at https://monip-group.vercel.app (last updated 2026-10-27)\
+**Companion documents:** `REQUIREMENTS.md`, `CLAUDE.md`, `README.md`,
 `Editor_guide_for_MONIP.md`
 
 ## 1. Objective
 
 Deliver a modern, responsive, multi-page MONIP Group website using a
-custom Next.js frontend and Payload CMS, deployed tundefinedrougundefined
+custom Next.js frontend and Payload CMS, deployed through
 Vercel. The site must provide an easy-to-maintain corporate presence and
 a CMS-driven product catalog.
 
 Use `REQUIREMENTS.md` as the functional source of truth. If
 implementation reveals a conflict or missing decision, document it and
-asundefined for clarification rather than silently inventing business
+ask for clarification rather than silently inventing business
 requirements.
 
 ## 2. Architecture
 
-### Core stacundefined
+### Core stack
 
 -   **Next.js 16.4** with App Router; `cacheComponents` disabled because
     Payload does not guarantee full compatibility.
@@ -48,7 +48,7 @@ requirements.
 -   **Vercel Observability and runtime logs** for basic monitoring.
 -   **OpenRouter** (OpenAI-compatible Chat Completions) for the website
     chat, called only from the server route `POST /api/chat`, and for the
-    admin undefinedWrite description with AIundefined, "Write summary with AI", and "Write SEO title and description with AI" buttons (`POST /api/products/describe`,
+    admin "Write description with AI", "Write summary with AI", and "Write SEO title and description with AI" buttons (`POST /api/products/describe`,
     logged-in editors only).
 -   **@react-pdf/renderer** for server-built PDFs (the admin training
     report).
@@ -1189,3 +1189,4 @@ Review 2026-11-30: the dashboard was a grid of identical cards under "Collection
 - [x] Expenses phase 3, step 1: expense policy (2026-12-22, deployed 2026-12-22; migration `20261222_181125_expense_policy`, verified on a fresh database): settings page **Expense policy** (`globals/ExpensePolicy.ts`; admins change it, supervisors view it) with the receipt amount (USD 75), days around the trip (2), and days to submit (30). Reports show warnings for dates outside the trip, late reports, and possible duplicates (`lib/expenses/policy.ts`), worked out from the saved report, not stored. Submitting with warnings needs an explanation, kept in the history and shown to the reviewer. Supervisors are not told of duplicates on drafts they cannot open. `tests/e2e/expense-policy.spec.ts`. Next: details per category (meals, mileage), then the comparison with the session estimate.
 - [x] Expenses: own section and folding (2026-12-22, deployed 2026-12-22; no migration): **Expenses** is its own section in the admin menu and dashboard, after Training, with Expense reports and Expense policy, in its own colour, and no longer in the training tabs. On a report, the expense list and each expense's receipts and items fold away (open at first).
 - [x] Expenses phase 3, step 2: comparison with the estimate (2026-12-22, deployed 2026-12-23; migration `20261222_201454_expense_over_estimate`, verified on a fresh database): a report with training sessions shows estimated, claimed, and approved cost for flight, hotel, car rental, and taxi or rideshare, and everything else in one row (`lib/expenses/compare.ts`, `components/admin/ExpenseComparison.tsx`). More than 20% over (Expense policy) is a warning to explain. Also: the message about what is missing names the expense, and clears once the report changes. Next: details per category (meals, mileage, hotel nights).
+- [ ] Expenses phase 3, step 3: details per category (2026-12-23, not deployed; migration `20261223_131205_expense_details`, verified on a fresh database, and it fills the rates of a policy already saved): people and purpose for business meals, team meals, and client entertainment; place for travel meals; nights for hotels; daily meal allowance and mileage worked out by the server from dated rates in the Expense policy (`lib/expenses/rates.ts`). New warnings: hotel per night over the port's rate, travel meals over the federal rate. Next: exports. Each year: add the IRS mileage rate (January) and GSA meal rates (October).
