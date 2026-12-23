@@ -387,6 +387,15 @@ are sent from the site's existing `EMAIL_FROM` address:
 | A report is marked as paid | The claimant, with the paid date and reference | |
 | A trip ended 25 days ago and has no report | The trainer | A reminder before the 30-day deadline |
 
+Built 2026-12-23 (`lib/expenses/notify.ts`, `emails.ts`, `reminders.ts`), with
+recipients confirmed the same day: trainers' and employees' reports go to every
+Supervisor and Admin; decisions and payment to the claimant; the reminder to
+the trainer. Emailing Admins about a Supervisor's report is off until turned
+on. Nobody is emailed about their own step. The reminder is for sessions with
+travel details whose trainer has an account, 5 days before the end of **Days to
+submit**; a run that fails is not repeated. Needs `RESEND_API_KEY` and
+`EMAIL_FROM` in production: until then nothing is sent.
+
 Without emails, the admin still shows a **To review** count to approvers
 and each report's status to its claimant.
 

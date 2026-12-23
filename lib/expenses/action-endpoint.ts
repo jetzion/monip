@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import type { Endpoint, PayloadRequest } from "payload";
 
 import { claimsExpenses } from "../../access/roles";
@@ -5,6 +6,7 @@ import type { ExpenseReport } from "../../payload-types";
 import { checkReport, expensePolicy } from "./check-policy";
 import { idOf, receiptIds, refusal } from "./hooks";
 import { lockUntilSaved } from "./lock";
+import { notifyStep } from "./notify";
 import { approvedTotals, reportTotals } from "./report";
 import { inTransaction } from "./transaction";
 import { approveLines, nextStatus, REPORT_ACTIONS, submitProblems, type ReportAction } from "./workflow";
@@ -107,6 +109,9 @@ export const reportActionEndpoints: Endpoint[] = REPORT_ACTIONS.map((action) => 
   method: "post",
   handler: async (req) => {
     if (!claimsExpenses(req)) throw refusal("You are not allowed to do this.", 403);
-    return Response.json({ doc: await inTransaction(req, () => act(action, Number(req.routeParams?.id), req)) });
+    const doc = await inTransaction(req, () => act(action, Number(req.routeParams?.id), req));
+    // Once saved, and without making the person wait for the email.
+    after(() => notifyStep(req.payload, action, doc, req.user!.id));
+    return Response.json({ doc });
   },
 }));

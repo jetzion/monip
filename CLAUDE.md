@@ -336,6 +336,10 @@ If credentials, content, access, or a business decision is missing:
     (store `monip-receipts`), never the Media library or the
     `BLOB_READ_WRITE_TOKEN` store. Always pass the Blob SDK an explicit store
     and credential: without them it falls back to that public store.
+-   Expense emails go only through `emailStaff` (`lib/expenses/notify.ts`), after
+    the step is saved; they name the report and total, never expenses or
+    receipts. `app/api/expense-reminders` is private on Vercel only because of
+    its `schedule/v1beta` trigger in `vercel.json`: keep both together.
 -   An expense report's status changes only through its action endpoints
     (`lib/expenses/action-endpoint.ts`), never a plain update; saves of one
     report take turns through `lib/expenses/lock.ts`.

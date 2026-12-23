@@ -10,7 +10,7 @@ export type SessionOption = { id: number; label: string; title: string; from: st
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** The days of a session's trip: its travel dates, or the training's own days. */
-function tripDays({ travel, startsAt, endsAt, timeZone }: Pick<TrainingSession, "travel" | "startsAt" | "endsAt" | "timeZone">) {
+export function tripDays({ travel, startsAt, endsAt, timeZone }: Pick<TrainingSession, "travel" | "startsAt" | "endsAt" | "timeZone">) {
   const day = (iso: string | null | undefined) => (iso ? localDay(iso, timeZone ?? "UTC") : "");
   return { from: dayValue(travel?.departureDate) || day(startsAt), to: dayValue(travel?.returnDate) || day(endsAt) };
 }
