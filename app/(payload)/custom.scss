@@ -1,3 +1,5 @@
+@use "sass:meta";
+
 // Admin text: 14px instead of Payload's 13px (12px on small screens).
 // Payload derives spacing as (--base-px / --base-body-size) rem, so raising
 // both together enlarges text while keeping spacing the same.
@@ -2590,7 +2592,7 @@ $sections: (
   website: (label: Website, slugs: (pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation)),
   training: (label: Training, slugs: (training-sessions, cruise-sailings, trainers, port-time-zones, training-costs)),
   expenses: (label: Expenses, slugs: (expense-reports, expense-policy)),
-  settings: (label: Settings, slugs: (users)),
+  settings: (label: Settings, slugs: (users, profile-photos)),
 );
 
 @each $name, $section in $sections {
@@ -3446,3 +3448,6 @@ html[data-theme="dark"] .dashboard-overview__banner {
   margin-top: 12px;
   overflow-x: auto;
 }
+
+// The admin look, last so it wins over the rules above.
+@include meta.load-css("./admin-theme");

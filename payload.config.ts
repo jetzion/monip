@@ -73,7 +73,8 @@ export default buildConfig({
       // Welcome, counts, and shortcuts above the dashboard cards.
       beforeDashboard: ["/components/admin/DashboardOverview#DashboardOverview"],
       // Eye buttons in every password field (login, Change Password, new user, reset) to show it.
-      providers: ["/components/admin/PasswordReveal#PasswordReveal"],
+      // TitleFont loads the website's typeface for page titles.
+      providers: ["/components/admin/PasswordReveal#PasswordReveal", "/components/admin/TitleFont#TitleFont"],
       graphics: {
         Logo: "/components/admin/AdminLogo#AdminLogo",
         Icon: "/components/admin/AdminIcon#AdminIcon",
