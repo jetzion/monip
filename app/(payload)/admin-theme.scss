@@ -1,0 +1,727 @@
+// Admin look: near-black page with slate panels, rounded shapes, an icon for every
+// menu link, and page headers that glow in their section's colour. Loaded at the end
+// of custom.scss, which defines --section and --section-text for each section.
+
+:root {
+  --style-radius-s: 8px;
+  --style-radius-m: 10px;
+  --style-radius-l: 14px;
+  --admin-menu: #eef1fc;
+  --admin-panel: #fff;
+  --admin-line: #dde2ee;
+  --theme-bg: #f5f7fc;
+}
+
+// Payload's neutral grays, tinted blue: 0 is the page and 50 is panels and fields.
+html[data-theme="dark"] {
+  --theme-elevation-0: #0e1118;
+  --theme-elevation-50: #191e2a;
+  --theme-elevation-100: #222938;
+  --theme-elevation-150: #2a3142;
+  --theme-elevation-200: #343c50;
+  --theme-elevation-250: #3e475e;
+  --theme-elevation-300: #4b556d;
+  --theme-elevation-350: #59637c;
+  --theme-elevation-400: #7f8aa2;
+  --theme-elevation-450: #8792a9;
+  --theme-elevation-500: #909bb1;
+  --theme-elevation-550: #9aa4b9;
+  --theme-elevation-600: #a5aec3;
+  --theme-elevation-650: #b1bacd;
+  --theme-elevation-700: #bec6d7;
+  --theme-elevation-750: #cad1df;
+  --theme-elevation-800: #d6dbe7;
+  --theme-elevation-850: #e1e5ee;
+  --theme-elevation-900: #eaedf4;
+  --theme-elevation-950: #f3f5fa;
+  --theme-elevation-1000: #fff;
+  --theme-bg: var(--theme-elevation-0);
+  --admin-menu: #1a2145;
+  --admin-panel: var(--theme-elevation-50);
+  --admin-line: var(--theme-elevation-150);
+}
+
+@mixin panel {
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-panel);
+}
+
+// An icon from public/admin-icons (named by slug), drawn in the current text colour.
+@mixin icon($size) {
+  content: "";
+  flex: none;
+  width: $size;
+  height: $size;
+  background: currentcolor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+$slugs: inquiries, pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation,
+  training-sessions, cruise-sailings, trainers, port-time-zones, training-costs, expense-reports, expense-policy, users, profile-photos;
+
+@each $slug in $slugs {
+  .nav #nav-#{$slug},
+  .nav #nav-global-#{$slug},
+  .collection-list--#{$slug},
+  .card-#{$slug},
+  .template-default:has(.collection-edit--#{$slug}, .global-edit--#{$slug}) {
+    --icon: url("/admin-icons/#{$slug}.svg");
+  }
+}
+
+.training-schedule {
+  --icon: url("/admin-icons/training-sessions.svg");
+}
+
+.expense-page {
+  --icon: url("/admin-icons/expense-reports.svg");
+}
+
+.doc-header__after-header,
+.document-fields__label {
+  color: var(--theme-elevation-650);
+}
+
+// Hints under fields: dark enough to read in both themes.
+.field-description {
+  color: var(--theme-elevation-600);
+}
+
+// Left menu.
+.nav {
+  border-inline-end: 1px solid var(--admin-line);
+  background: var(--admin-menu);
+}
+
+.nav .nav-group__label::before {
+  display: none;
+}
+
+.nav .nav-group .nav__link {
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 8px;
+
+  &::before {
+    @include icon(16px);
+
+    color: var(--section);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--section) 12%, transparent);
+    text-decoration: none;
+  }
+}
+
+.nav .nav-group__toggle,
+.nav .nav__link.dashboard-nav-link {
+  padding-inline: 10px;
+}
+
+.nav .nav__link:has(.nav__link-indicator),
+body:has(.expense-summary) .nav #nav-expense-reports,
+body:has(.training-report, .training-planner, .training-preferences-page) .nav #nav-training-sessions {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--section, var(--monip-accent-text)) 22%, transparent);
+  box-shadow: none;
+  color: var(--theme-text);
+}
+
+// The logo is dark blue: shown white on the dark page.
+html[data-theme="dark"] .monip-admin-icon {
+  filter: brightness(0) invert(1);
+}
+
+.monip-admin-icon {
+  height: 24px;
+}
+
+// Page headers: lists, edit pages, and the training and expense pages.
+.list-header,
+.doc-header__header,
+.training-schedule__header {
+  position: relative;
+  min-height: 104px;
+  padding: 24px 26px 24px 100px;
+  border: 1px solid color-mix(in srgb, var(--section, var(--monip-accent-text)) 30%, transparent);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 60% 170% at 0% 0%, color-mix(in srgb, var(--section, var(--monip-accent-text)) 22%, transparent), transparent),
+    var(--admin-panel);
+
+  // The icon, on a tile in the section's colour.
+  &::before,
+  &::after {
+    position: absolute;
+    top: 24px;
+    left: 26px;
+    width: 54px;
+    height: 54px;
+  }
+
+  &::before {
+    content: "";
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--section, var(--monip-accent-text)) 20%, transparent);
+  }
+
+  &::after {
+    @include icon(54px);
+
+    color: var(--section-text, var(--monip-accent-text));
+    mask-size: 28px;
+  }
+
+  h1 {
+    font-family: var(--font-title);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+}
+
+// The main button sits at the right, and wraps under the title on phones.
+.list-header__content {
+  display: flex;
+  gap: 8px;
+}
+
+.list-header__title-and-actions {
+  flex: 1;
+  align-items: center;
+}
+
+.list-header__title-actions {
+  margin: 0 0 0 auto;
+
+  @media (max-width: 600px) {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+.expense-page__header {
+  align-items: center;
+}
+
+.training-nav + .training-schedule__header,
+.training-schedule__header {
+  margin: 0 0 20px;
+}
+
+.expense-page > .training-schedule__header:first-child {
+  margin-top: 8px;
+}
+
+.expense-page__back + .training-schedule__header {
+  margin-top: 16px;
+}
+
+.list-header {
+  align-items: center;
+  align-content: center;
+}
+
+.list-header .custom-view-description {
+  margin: 0;
+  color: var(--theme-elevation-650);
+}
+
+.doc-header {
+  padding-bottom: 16px;
+
+  &::after {
+    display: none;
+  }
+}
+
+.doc-header__header {
+  align-items: center;
+}
+
+// Drawers have no page icon.
+.drawer .list-header,
+.drawer .doc-header__header {
+  min-height: 0;
+  padding-left: 26px;
+
+  &::before,
+  &::after {
+    display: none;
+  }
+}
+
+// Create New and Bulk Upload: the page's main buttons.
+.list-header__title-actions .btn--style-pill:not(.btn--disabled) {
+  --bg-color: var(--monip-indigo);
+  --color: #fff;
+  --hover-bg: var(--monip-indigo-hover);
+  --hover-color: #fff;
+
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+// Lists: search and table on panels, thin lines between rows instead of stripes.
+.search-bar {
+  --search-bg: var(--admin-panel);
+
+  border: 1px solid var(--admin-line);
+}
+
+.collection-list .table {
+  @include panel;
+
+  table {
+    border-collapse: collapse;
+  }
+
+  thead {
+    color: var(--theme-elevation-600);
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--admin-line);
+
+    &:nth-child(odd) {
+      background: none;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--section, var(--monip-accent-text)) 9%, transparent);
+    }
+  }
+
+  td {
+    vertical-align: middle;
+  }
+
+  td a {
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .thumbnail {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+}
+
+// The training form, category tree, calendar, and expense lists on panels too.
+.training-form,
+.category-tree {
+  @include panel;
+}
+
+.training-calendar__grid {
+  background: var(--admin-panel);
+}
+
+.training-calendar__day.is-weekend {
+  background: color-mix(in srgb, var(--theme-text) 4%, var(--admin-panel));
+}
+
+// Below this width the rows become separate cards.
+@media (min-width: 769px) {
+  .expense-table {
+    @include panel;
+
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: clip;
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+  }
+}
+
+// Training tabs as pills.
+.training-nav {
+  border-bottom: 0;
+
+  a,
+  a[aria-current="page"] {
+    border: 1px solid transparent;
+    border-radius: 99px;
+  }
+
+  a[aria-current="page"] {
+    border-color: color-mix(in srgb, var(--training-accent) 45%, transparent);
+  }
+}
+
+// Dashboard: the counts in one row, each with its page's icon.
+.dashboard-overview__banner h1 {
+  font-family: var(--font-title);
+}
+
+.dashboard-overview__stats {
+  display: flex;
+  flex-wrap: wrap;
+
+  li {
+    flex: 1 1 160px;
+    max-width: 280px;
+
+    @media (max-width: 600px) {
+      flex-basis: 40%;
+    }
+  }
+
+  [data-section] a {
+    position: relative;
+    padding: 16px;
+    border: 1px solid var(--admin-line);
+    border-radius: 14px;
+    background: linear-gradient(color-mix(in srgb, var(--section) 8%, transparent) 0 0), var(--admin-panel);
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--section);
+      background: linear-gradient(color-mix(in srgb, var(--section) 16%, transparent) 0 0), var(--admin-panel);
+    }
+
+    &::after {
+      @include icon(22px);
+
+      position: absolute;
+      top: 18px;
+      right: 16px;
+      color: var(--section-text);
+    }
+  }
+}
+
+.dashboard-overview__value {
+  padding-right: 28px;
+}
+
+.dashboard-overview__value--empty {
+  font-size: 18px;
+  line-height: 31px;
+}
+
+// "Recently edited" with a picture, or the page's icon where there is none.
+.dashboard-overview__recent {
+  max-width: none;
+
+  ul {
+    @include panel;
+  }
+
+  li {
+    grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  }
+
+  a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  @media (max-width: 600px) {
+    li {
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+    }
+  }
+}
+
+.dashboard-overview__thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+
+span.dashboard-overview__thumb {
+  background: color-mix(in srgb, var(--section-website) 18%, transparent);
+
+  &::before {
+    @include icon(20px);
+
+    color: var(--section-website-text);
+  }
+}
+
+// Shortcut cards: the page's icon in place of the coloured edge.
+.collections__card-list .card {
+  gap: 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--admin-panel);
+  box-shadow: none;
+
+  &::before {
+    @include icon(20px);
+
+    color: var(--section-text);
+  }
+}
+
+.card__title {
+  flex: 1;
+}
+
+// Lists: larger pictures, and Yes / No as quiet text so a status stands out.
+.collection-list .table {
+  .relationship-cell .thumbnail,
+  .cell-filename .thumbnail {
+    flex: none;
+    width: 52px;
+    min-width: 52px;
+    height: 52px;
+    background: #fff;
+  }
+}
+
+.yes-no {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-800);
+}
+
+.yes-no--no {
+  color: var(--theme-elevation-600);
+  font-weight: 400;
+}
+
+// Edit pages: the fields on a panel, with darker fields inside it.
+@mixin form-panel {
+  @include panel;
+
+  --theme-input-bg: var(--theme-elevation-0);
+
+  padding: 24px;
+
+  @media (max-width: 600px) {
+    padding: 16px;
+  }
+}
+
+.document-fields__fields:not(:has(> .tabs-field)),
+.tabs-field__content-wrap,
+.document-fields__sidebar-fields:has(> .render-fields:not(:empty)) {
+  @include form-panel;
+}
+
+.document-fields__sidebar-fields:has(> .render-fields:not(:empty)) {
+  margin: 0 var(--gutter-h) 24px;
+}
+
+.document-fields--has-sidebar {
+  --main-border: none;
+  --main-field-margin: 0px;
+}
+
+// The sidebar beside the fields; below this width it moves under them.
+@media (min-width: 1025px) {
+  .document-fields--has-sidebar:not(.document-fields--force-sidebar-wrap) {
+    --main-gutter-h-right: 0px;
+
+    .document-fields__sidebar-fields:has(> .render-fields:not(:empty)) {
+      margin: calc(var(--base) * 1.5) var(--gutter-h) 24px 20px;
+    }
+  }
+}
+
+// The user page: its fields, then the email and password box.
+.collection-edit--users .document-fields__fields {
+  margin-bottom: 20px;
+}
+
+.auth-fields {
+  @include form-panel;
+}
+
+.expense-page .training-report__stats {
+  --training-accent: var(--section);
+}
+
+.training-form {
+  --theme-input-bg: var(--theme-elevation-0);
+}
+
+// Tabs as pills in the section's colour.
+.tabs-field {
+  margin: 0;
+
+  &:not(:first-child) {
+    margin-top: 24px;
+  }
+}
+
+// Payload fades scrolling tabs into the page colour, which shows as a patch on the header.
+.doc-tabs::before,
+.doc-tabs::after {
+  display: none;
+}
+
+.tabs-field__tabs {
+  gap: 4px;
+  border-bottom: 0;
+
+  &::before,
+  &::after {
+    display: none;
+  }
+}
+
+.tabs-field__tab-button {
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  color: var(--theme-elevation-650);
+  opacity: 1;
+
+  &::after {
+    display: none;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--section, var(--monip-accent-text)) 10%, transparent);
+  }
+}
+
+.tabs-field__tab-button--active {
+  border-color: color-mix(in srgb, var(--section, var(--monip-accent-text)) 45%, transparent);
+  background: color-mix(in srgb, var(--section, var(--monip-accent-text)) 16%, transparent);
+  color: var(--section-text, var(--monip-accent-text));
+  font-weight: 600;
+}
+
+// Titled groups inside a form are boxes of their own; untitled ones add nothing.
+.document-fields .group-field {
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+
+  &:has(> .group-field__wrap > .group-field__header .group-field__title) {
+    padding: 20px;
+    border: 1px solid var(--admin-line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--theme-text) 2%, transparent);
+  }
+}
+
+.document-fields .collapsible,
+.document-fields .collapsible__content {
+  border-radius: 12px;
+}
+
+.document-fields .collapsible__content {
+  background: none;
+}
+
+// Training types as picture cards; the chosen one is outlined.
+.training-form__types:has(.training-form__type) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  legend {
+    margin-bottom: 8px;
+  }
+
+  // Beside Trainer where the form has at least three columns.
+  @media (min-width: 1200px) {
+    grid-column: span 3;
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.training-form__type {
+  padding: 12px 14px;
+  border: 2px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--training-accent) 50%, transparent);
+  }
+
+  &:has(:checked) {
+    border-color: var(--training-accent);
+    background: var(--training-tint);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--training-accent);
+    outline-offset: 2px;
+  }
+
+  input {
+    accent-color: var(--training-accent);
+  }
+}
+
+.training-form__type-icon {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 4px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--training-accent) 18%, transparent);
+  color: var(--training-accent);
+
+  span::before {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+// Nothing to show yet: the page's icon above the message.
+.training-report__empty,
+.empty-list-hint {
+  position: relative;
+  padding: 120px 24px 28px;
+  border: 1px dashed var(--theme-elevation-250);
+  border-radius: 14px;
+  background: var(--admin-panel);
+  color: var(--theme-elevation-650);
+  text-align: center;
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: 30px;
+    left: calc(50% - 36px);
+    width: 72px;
+    height: 72px;
+  }
+
+  &::before {
+    content: "";
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--section) 18%, transparent);
+  }
+
+  &::after {
+    @include icon(72px);
+
+    color: var(--section-text);
+    mask-size: 34px;
+  }
+}

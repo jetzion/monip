@@ -232,7 +232,7 @@ export function TrainingFormClient({ trainers, homeBases, portZones, rates, comb
                 checked={form.type === type.value}
                 onChange={() => set({ type: type.value })}
               />
-              {/* The calendar icon and a dash, drawn by CSS so the label text stays the type name. */}
+              {/* The calendar icon, drawn by CSS so the label text stays the type name. */}
               <span className="training-form__type-icon" aria-hidden="true">
                 <span />
               </span>

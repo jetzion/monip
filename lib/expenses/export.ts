@@ -1,4 +1,5 @@
 import type { ExpenseReport } from "../../payload-types";
+import { idOf } from "./hooks";
 import { EXPENSE_CATEGORIES } from "./options";
 import { toCents } from "./rates";
 import { taxFor } from "./tax";
@@ -12,6 +13,8 @@ export type ExportParams = { from: string; to: string; by: "expense" | "paid" };
 
 export type ExportRow = {
   report: string;
+  /** Tells apart people with the same name; null once the account is deleted. */
+  personId: number | null;
   person: string;
   purpose: string;
   training: string;
@@ -60,6 +63,7 @@ export function exportRows(reports: ExpenseReport[], { from, to, by }: ExportPar
         const approved = line.approvedAmount ?? 0;
         return {
           report: report.number ?? "",
+          personId: idOf(report.claimant) ?? null,
           person: report.claimantName ?? "",
           purpose: report.purpose ?? "",
           training: (report.sessions ?? []).flatMap((session) => (typeof session === "object" ? (session.title ?? []) : [])).join("; "),

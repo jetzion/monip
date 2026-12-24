@@ -43,6 +43,12 @@ describe("dashboardTiles", () => {
   });
 });
 
+describe("empty counts", () => {
+  it("say something friendlier than 0", () => {
+    expect(dashboardTiles("admin", now).map((tile) => tile.empty)).toEqual(["None yet", "None yet", "None waiting", "None planned", "All caught up"]);
+  });
+});
+
 describe("dashboardActions", () => {
   it("gives each role exactly one primary action", () => {
     for (const role of ["admin", "editor", "trainer", "supervisor", "employee"]) {

@@ -1,3 +1,5 @@
+@use "sass:meta";
+
 // Admin text: 14px instead of Payload's 13px (12px on small screens).
 // Payload derives spacing as (--base-px / --base-body-size) rem, so raising
 // both together enlarges text while keeping spacing the same.
@@ -2340,11 +2342,6 @@ button.training-mini__line {
 .training-form__type-icon {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-
-  &::after {
-    content: "-";
-  }
 
   span::before {
     @include type-icon(20px);
@@ -2554,7 +2551,7 @@ button.training-mini__line {
 
 // Section colours: each admin menu group has its own colour, used for its menu
 // heading, its dashboard cards and counts, and the stripe at the top of its pages.
-// Inbox gold, Website indigo, Training teal, Settings slate. --section is the
+// Inbox gold, Website indigo, Training teal, Expenses purple, Settings red. --section is the
 // accent (edges, stripes, dots); --section-text is the shade for text (4.5:1).
 :root {
   --section-inbox: #f5a524;
@@ -2565,8 +2562,8 @@ button.training-mini__line {
   --section-training-text: var(--training-accent);
   --section-expenses: #8b3f8f;
   --section-expenses-text: #8b3f8f;
-  --section-settings: #64748b;
-  --section-settings-text: #475569;
+  --section-settings: #e3260f;
+  --section-settings-text: #8a1f10;
 }
 
 html[data-theme="dark"] {
@@ -2575,8 +2572,8 @@ html[data-theme="dark"] {
   --section-website-text: #9fb0ec;
   --section-expenses: #c987cd;
   --section-expenses-text: #dcaadf;
-  --section-settings: #94a3b8;
-  --section-settings-text: #b6c2d3;
+  --section-settings: #f4694f;
+  --section-settings-text: #ff9c87;
 }
 
 @mixin section($name) {
@@ -2590,7 +2587,7 @@ $sections: (
   website: (label: Website, slugs: (pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation)),
   training: (label: Training, slugs: (training-sessions, cruise-sailings, trainers, port-time-zones, training-costs)),
   expenses: (label: Expenses, slugs: (expense-reports, expense-policy)),
-  settings: (label: Settings, slugs: (users)),
+  settings: (label: Settings, slugs: (users, profile-photos)),
 );
 
 @each $name, $section in $sections {
@@ -2651,8 +2648,20 @@ body:has(.collection-list, .collection-edit, .training-nav, .expense-page, .glob
   color: var(--section-text);
 }
 
-.nav .nav-group .nav__link-indicator {
-  background: var(--section);
+// The current page: a filled bar in its section's colour. Pages without their own menu
+// link mark the one they belong to.
+.nav .nav__link:has(.nav__link-indicator),
+body:has(.expense-summary) .nav #nav-expense-reports,
+body:has(.training-report, .training-planner, .training-preferences-page) .nav #nav-training-sessions {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--section, var(--monip-indigo)) 16%, transparent);
+  box-shadow: inset 4px 0 0 var(--section, var(--monip-indigo));
+  color: var(--section-text, var(--monip-accent-text));
+  font-weight: 700;
+}
+
+.nav .nav__link-indicator {
+  display: none;
 }
 
 // Dashboard: each group's heading, card edges, and hover tint in its colour.
@@ -3354,6 +3363,42 @@ html[data-theme="dark"] .dashboard-overview__banner {
   }
 }
 
+.expense-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+// Expenses: totals by person, category, and month.
+.expense-summary {
+  --training-accent: var(--section);
+
+  .training-report__stats {
+    margin: 24px 0 0;
+  }
+}
+
+.expense-summary__section {
+  margin: 28px 0;
+
+  h2 {
+    margin: 0 0 12px;
+  }
+
+  // The same columns line up from table to table.
+  table {
+    table-layout: fixed;
+  }
+
+  th:first-child {
+    width: 30%;
+  }
+
+  td:first-child {
+    white-space: normal;
+  }
+}
+
 // Expenses: estimated and actual cost of the trip.
 .expense-compare {
   margin: 28px 0 0;
@@ -3398,3 +3443,6 @@ html[data-theme="dark"] .dashboard-overview__banner {
   margin-top: 12px;
   overflow-x: auto;
 }
+
+// The admin look, last so it wins over the rules above.
+@include meta.load-css("./admin-theme");

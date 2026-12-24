@@ -54,14 +54,19 @@ export async function ExpenseListView({ payload, user, searchParams }: ListViewS
           <h1>Expenses</h1>
           <p>{seesOthers ? "Your expense reports, and those you review." : "Your expense reports for trips and monthly costs."}</p>
         </div>
-        <Button el="link" url={`${reportsPath}/create`} buttonStyle="primary" margin={false}>
-          New report
-        </Button>
+        <div className="expense-page__links">
+          <Button el="link" url={`${payload.config.routes.admin}/expense-summary`} buttonStyle="secondary" margin={false}>
+            Summary
+          </Button>
+          <Button el="link" url={`${reportsPath}/create`} buttonStyle="primary" margin={false}>
+            New report
+          </Button>
+        </div>
       </div>
       <ExpenseExport today={new Date().toISOString().slice(0, 10)} api={payload.config.routes.api} />
       <ExpenseFilters params={params} claimants={claimants} />
       {reports.docs.length === 0 ? (
-        <p className="training-report__empty">{isFiltered ? "No reports match these filters." : "No expense reports yet. Start one with New report."}</p>
+        <p className="training-report__empty">{isFiltered ? "No reports match these filters. Try another status or other dates." : "No expense reports yet. Start one with New report."}</p>
       ) : (
         <table className="expense-table">
           <thead>

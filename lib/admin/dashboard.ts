@@ -13,6 +13,8 @@ export type DashboardTile = {
   path: string;
   collection: CollectionSlug;
   where: Where;
+  /** Shown instead of 0. */
+  empty: string;
 };
 
 /** A button under the counts. */
@@ -34,6 +36,7 @@ export function dashboardTiles(role: string | undefined, now: Date, userId?: num
       path: "/collections/inquiries",
       collection: "inquiries",
       where: { createdAt: { greater_than_equal: new Date(now.getTime() - 30 * DAY_MS).toISOString() } },
+      empty: "None yet",
     });
   }
   if (role === "admin" || role === "editor") {
@@ -44,6 +47,7 @@ export function dashboardTiles(role: string | undefined, now: Date, userId?: num
         path: "/collections/products?where[_status][equals]=published",
         collection: "products",
         where: { _status: { equals: "published" } },
+        empty: "None yet",
       },
       {
         label: "Product drafts",
@@ -51,6 +55,7 @@ export function dashboardTiles(role: string | undefined, now: Date, userId?: num
         path: "/collections/products?where[_status][equals]=draft",
         collection: "products",
         where: { _status: { equals: "draft" } },
+        empty: "None waiting",
       },
     );
   }
@@ -67,6 +72,7 @@ export function dashboardTiles(role: string | undefined, now: Date, userId?: num
           { canceled: { not_equals: true } },
         ],
       },
+      empty: "None planned",
     });
   }
   const expenses = { section: "expenses", collection: "expense-reports" } as const;
@@ -77,6 +83,7 @@ export function dashboardTiles(role: string | undefined, now: Date, userId?: num
       label: "Expenses to review",
       path: "/collections/expense-reports?status=submitted",
       where: { and: [{ status: { equals: "submitted" } }, { claimant: { not_equals: userId } }] },
+      empty: "All caught up",
     });
   }
   if (role === "trainer" || role === "employee") {
@@ -85,6 +92,7 @@ export function dashboardTiles(role: string | undefined, now: Date, userId?: num
       label: "Expense reports to finish",
       path: "/collections/expense-reports",
       where: { status: { in: ["draft", "returned"] } },
+      empty: "All done",
     });
   }
   return tiles;
@@ -109,17 +117,17 @@ export function dashboardActions(role: string | undefined): DashboardAction[] {
   ];
 }
 
-/** Content collections in "Recently edited", with the field that names each item. */
+/** Content collections in "Recently edited", with the fields that name and picture each item. */
 export const RECENT_SOURCES = [
-  { collection: "products", label: "Product", titleField: "name" },
-  { collection: "pages", label: "Page", titleField: "title" },
-  { collection: "success-stories", label: "Success story", titleField: "title" },
-  { collection: "services", label: "Service", titleField: "title" },
-  { collection: "clients", label: "Client", titleField: "name" },
+  { collection: "products", label: "Product", titleField: "name", imageField: "primaryImage" },
+  { collection: "pages", label: "Page", titleField: "title", imageField: "image" },
+  { collection: "success-stories", label: "Success story", titleField: "title", imageField: "featuredImage" },
+  { collection: "services", label: "Service", titleField: "title", imageField: "image" },
+  { collection: "clients", label: "Client", titleField: "name", imageField: "logo" },
   { collection: "offices", label: "Office", titleField: "name" },
-] as const satisfies ReadonlyArray<{ collection: CollectionSlug; label: string; titleField: string }>;
+] as const satisfies ReadonlyArray<{ collection: CollectionSlug; label: string; titleField: string; imageField?: string }>;
 
-export type RecentItem = { id: number | string; collection: CollectionSlug; label: string; title: string; updatedAt: string };
+export type RecentItem = { id: number | string; collection: CollectionSlug; label: string; title: string; updatedAt: string; imageUrl?: string };
 
 /** The most recently edited items across sources, newest first. */
 export function newestFirst(items: RecentItem[], limit: number): RecentItem[] {

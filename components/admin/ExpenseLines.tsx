@@ -108,7 +108,7 @@ export function ExpenseLines({ reportId, version, lines, canEdit, receiptFrom, t
           <h2 id="expense-lines-title">Expenses</h2>
           {lines.length > 0 && <span>{counted(lines.length, "expense")}</span>}
         </summary>
-        {lines.length === 0 && editing !== "new" && <p className="training-report__empty">No expenses yet.</p>}
+        {lines.length === 0 && editing !== "new" && <p className="training-report__empty">No expenses yet. Add the first one, with its receipt.</p>}
         <ul className="expense-lines__list">
           {lines.map((line) =>
             editing === line.id ? (

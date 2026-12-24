@@ -801,7 +801,7 @@ test("By port, clearing a dropdown clears the ones after it", async ({ page }) =
   await expect(page.locator("#training-dates")).toBeDisabled();
 });
 
-test("the Training type buttons show the calendar's icon, a dash, and the short name", async ({ page, request }) => {
+test("the Training type cards show the calendar's icon and the short name", async ({ page, request }) => {
   await logIn(page);
   const icon = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element, "::before").maskImage);
   const files = { online: "online.png", departureDay: "departure-day.png", onboarding: "onboarding.png" };
@@ -813,11 +813,9 @@ test("the Training type buttons show the calendar's icon, a dash, and the short 
     expect(image.status(), file).toBe(200);
     expect(image.headers()["content-type"]).toBe("image/png");
   }
-  // Radio, icon, dash, then the name without "training"; the icon and dash stay out of the radio's name.
+  // Radio, icon, then the name without "training"; the icon stays out of the radio's name.
   const online = page.locator(".training-form__types .training-type--online");
   await expect(page.locator(".training-form__types .training-form__type")).toHaveText(["Online", "Departure day", "Onboarding"]);
-  const dash = await online.locator(".training-form__type-icon").evaluate((element) => getComputedStyle(element, "::after").content);
-  expect(dash).toBe('"-"');
   await expect(page.getByRole("radio", { name: "Online", exact: true })).toHaveCount(1);
   const radio = (await online.locator("input").boundingBox())!;
   const iconBox = (await online.locator(".training-form__type-icon").boundingBox())!;

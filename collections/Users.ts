@@ -72,6 +72,41 @@ export const Users: CollectionConfig = {
           admin: { width: "50%", description: "Job title, for example Training Manager." },
         },
         {
+          name: "phone",
+          label: "Phone",
+          type: "text",
+          validate: (value: string | null | undefined) => phoneError(value),
+          admin: { width: "50%", description: "For example +1 305 555 0100. Seen only by admins and this user." },
+        },
+      ],
+    },
+    {
+      type: "row",
+      fields: [
+        {
+          name: "office",
+          label: "Office",
+          type: "relationship",
+          relationTo: "offices",
+          admin: { width: "50%", description: "The MONIP office this person works from." },
+        },
+        {
+          name: "timeZone",
+          label: "Time zone",
+          type: "text",
+          validate: validTimeZone,
+          admin: {
+            width: "50%",
+            description: "Type a city to find it. Training session details then also show this time.",
+            components: { Field: "/components/admin/TimeZoneField#TimeZoneField" },
+          },
+        },
+      ],
+    },
+    {
+      type: "row",
+      fields: [
+        {
           name: "role",
           type: "select",
           required: true,
@@ -86,55 +121,26 @@ export const Users: CollectionConfig = {
           ],
           admin: {
             width: "50%",
-            description:
-              "Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools. Supervisors schedule all trainers and view the training settings without changing them. Employees see only their own account.",
+            // One line about the chosen role.
+            components: { Description: "/components/admin/RoleDescription#RoleDescription" },
           },
           access: {
             create: isAdminField,
             update: isAdminField,
           },
         },
-      ],
-    },
-    {
-      type: "row",
-      fields: [
         {
-          name: "phone",
-          label: "Phone",
-          type: "text",
-          validate: (value: string | null | undefined) => phoneError(value),
-          admin: { width: "50%", description: "Work phone, for example +1 305 555 0100. Seen only by admins and this user." },
-        },
-        {
-          name: "office",
-          label: "Office",
+          name: "trainer",
+          label: "Trainer record",
           type: "relationship",
-          relationTo: "offices",
-          admin: { width: "50%", description: "The MONIP office this person works from." },
-        },
-      ],
-    },
-    {
-      type: "row",
-      fields: [
-        {
-          name: "timeZone",
-          label: "Time zone",
-          type: "text",
-          validate: validTimeZone,
+          relationTo: "trainers",
+          unique: true,
+          access: { create: isAdminField, update: isAdminField },
           admin: {
             width: "50%",
-            description: "Your own time zone. Type a city to find it. Training session details then also show the time in it.",
-            components: { Field: "/components/admin/TimeZoneField#TimeZoneField" },
+            condition: (data) => data?.role === "trainer",
+            description: "This person's record under Trainers.",
           },
-        },
-        {
-          name: "photo",
-          label: "Photo",
-          type: "upload",
-          relationTo: "profile-photos",
-          admin: { width: "50%", description: "Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square." },
         },
       ],
     },
@@ -144,30 +150,26 @@ export const Users: CollectionConfig = {
       type: "checkbox",
       defaultValue: true,
       access: { create: isAdminField, update: isAdminField },
-      admin: {
-        position: "sidebar",
-        description: "Turn off to stop this person signing in; they are signed out everywhere. The account and its history stay.",
-      },
+      admin: { description: "Turn off to sign this person out and stop them signing in. Nothing is deleted." },
     },
     {
-      name: "trainer",
-      label: "Trainer record",
-      type: "relationship",
-      relationTo: "trainers",
-      unique: true,
-      access: { create: isAdminField, update: isAdminField },
-      admin: {
-        position: "sidebar",
-        condition: (data) => data?.role === "trainer",
-        description: "This person's record under Trainers.",
-      },
-    },
-    {
-      name: "adminNotes",
-      label: "Admin notes",
-      type: "textarea",
-      access: { read: isAdminField, create: isAdminField, update: isAdminField },
-      admin: { position: "sidebar", description: "Private: only admins see these notes." },
+      type: "row",
+      fields: [
+        {
+          name: "photo",
+          label: "Photo",
+          type: "upload",
+          relationTo: "profile-photos",
+          admin: { width: "50%", description: "Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square." },
+        },
+        {
+          name: "adminNotes",
+          label: "Admin notes",
+          type: "textarea",
+          access: { read: isAdminField, create: isAdminField, update: isAdminField },
+          admin: { width: "50%", rows: 4, description: "Private: only admins see these notes." },
+        },
+      ],
     },
     // The full name, kept from First and Last name on save (avatar initials, display).
     { name: "name", type: "text", admin: { hidden: true } },

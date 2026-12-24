@@ -48,6 +48,7 @@ import { TimeZoneField as TimeZoneField_5046baf4a3e2373e016c89ecb0fda7fe } from 
 import { RateCell as RateCell_f6f87838229c7ffd73599936a0b803d2 } from '../../../components/admin/RateCell'
 import { ExpenseReportView as ExpenseReportView_38f455a3224f73620290933604f1d0bd } from '../../../components/admin/ExpenseReportView'
 import { ExpenseListView as ExpenseListView_6c8791091c4e23a5f3f41a45e3f9f3dc } from '../../../components/admin/ExpenseListView'
+import { RoleDescription as RoleDescription_2fa6affe116fdb26b0535002ce1a5380 } from '../../../components/admin/RoleDescription'
 import { ColorPicker as ColorPicker_ac8d8918ba8653d4240c4de6aececaba } from '../../../components/admin/ColorPicker'
 import { DollarPrefix as DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb } from '../../../components/admin/DollarPrefix'
 import { TrainingNavDescription as TrainingNavDescription_8f0a8a1ab8575a25e6e561f865c5dd50 } from '../../../components/admin/TrainingNav'
@@ -57,9 +58,11 @@ import { AccountMenu as AccountMenu_b93c325b2a001186130a7950fae795ee } from '../
 import { DashboardOverview as DashboardOverview_6eebd759fa9848ad75ed4bee6bb4023d } from '../../../components/admin/DashboardOverview'
 import { DashboardNavLink as DashboardNavLink_fc56cb2194b7502b86cb11a3f2f00e19 } from '../../../components/admin/DashboardNavLink'
 import { PasswordReveal as PasswordReveal_655eb28e21bff48b103452f82d4670db } from '../../../components/admin/PasswordReveal'
+import { TitleFont as TitleFont_bd43fdec1815eb547abbb65d1d7ad288 } from '../../../components/admin/TitleFont'
 import { TrainingReportView as TrainingReportView_c84ac1425e1050e6d1cd95b85d17f76f } from '../../../components/admin/TrainingReportView'
 import { TrainingPlannerView as TrainingPlannerView_c55a4c273d0c368e42caa260ab9acef1 } from '../../../components/admin/TrainingPlannerView'
 import { TrainingPreferencesView as TrainingPreferencesView_a9939abbe485a54febefe75dacbc1cab } from '../../../components/admin/TrainingPreferencesView'
+import { ExpenseSummaryView as ExpenseSummaryView_6d9decca410e3d717bb0720f68393010 } from '../../../components/admin/ExpenseSummaryView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
 
@@ -115,6 +118,7 @@ export const importMap = {
   "/components/admin/RateCell#RateCell": RateCell_f6f87838229c7ffd73599936a0b803d2,
   "/components/admin/ExpenseReportView#ExpenseReportView": ExpenseReportView_38f455a3224f73620290933604f1d0bd,
   "/components/admin/ExpenseListView#ExpenseListView": ExpenseListView_6c8791091c4e23a5f3f41a45e3f9f3dc,
+  "/components/admin/RoleDescription#RoleDescription": RoleDescription_2fa6affe116fdb26b0535002ce1a5380,
   "/components/admin/ColorPicker#ColorPicker": ColorPicker_ac8d8918ba8653d4240c4de6aececaba,
   "/components/admin/DollarPrefix#DollarPrefix": DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb,
   "/components/admin/TrainingNav#TrainingNavDescription": TrainingNavDescription_8f0a8a1ab8575a25e6e561f865c5dd50,
@@ -124,9 +128,11 @@ export const importMap = {
   "/components/admin/DashboardOverview#DashboardOverview": DashboardOverview_6eebd759fa9848ad75ed4bee6bb4023d,
   "/components/admin/DashboardNavLink#DashboardNavLink": DashboardNavLink_fc56cb2194b7502b86cb11a3f2f00e19,
   "/components/admin/PasswordReveal#PasswordReveal": PasswordReveal_655eb28e21bff48b103452f82d4670db,
+  "/components/admin/TitleFont#TitleFont": TitleFont_bd43fdec1815eb547abbb65d1d7ad288,
   "/components/admin/TrainingReportView#TrainingReportView": TrainingReportView_c84ac1425e1050e6d1cd95b85d17f76f,
   "/components/admin/TrainingPlannerView#TrainingPlannerView": TrainingPlannerView_c55a4c273d0c368e42caa260ab9acef1,
   "/components/admin/TrainingPreferencesView#TrainingPreferencesView": TrainingPreferencesView_a9939abbe485a54febefe75dacbc1cab,
+  "/components/admin/ExpenseSummaryView#ExpenseSummaryView": ExpenseSummaryView_6d9decca410e3d717bb0720f68393010,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
 }
