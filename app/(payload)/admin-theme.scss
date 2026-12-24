@@ -64,6 +64,7 @@ $slugs: inquiries, pages, products, categories, services, success-stories, clien
   .nav #nav-#{$slug},
   .nav #nav-global-#{$slug},
   .collection-list--#{$slug},
+  .card-#{$slug},
   .template-default:has(.collection-edit--#{$slug}, .global-edit--#{$slug}) {
     --icon: url("/admin-icons/#{$slug}.svg");
   }
@@ -351,4 +352,145 @@ html[data-theme="dark"] .monip-admin-icon {
   a[aria-current="page"] {
     border-color: color-mix(in srgb, var(--training-accent) 45%, transparent);
   }
+}
+
+// Dashboard: the counts in one row, each with its page's icon.
+.dashboard-overview__banner h1 {
+  font-family: var(--font-title);
+}
+
+.dashboard-overview__stats {
+  display: flex;
+  flex-wrap: wrap;
+
+  li {
+    flex: 1 1 160px;
+    max-width: 280px;
+
+    @media (max-width: 600px) {
+      flex-basis: 40%;
+    }
+  }
+
+  [data-section] a {
+    position: relative;
+    padding: 16px;
+    border: 1px solid var(--admin-line);
+    border-radius: 14px;
+    background: linear-gradient(color-mix(in srgb, var(--section) 8%, transparent) 0 0), var(--admin-panel);
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--section);
+      background: linear-gradient(color-mix(in srgb, var(--section) 16%, transparent) 0 0), var(--admin-panel);
+    }
+
+    &::after {
+      @include icon(22px);
+
+      position: absolute;
+      top: 18px;
+      right: 16px;
+      color: var(--section-text);
+    }
+  }
+}
+
+.dashboard-overview__value {
+  padding-right: 28px;
+}
+
+.dashboard-overview__value--empty {
+  font-size: 18px;
+  line-height: 31px;
+}
+
+// "Recently edited" with a picture, or the page's icon where there is none.
+.dashboard-overview__recent {
+  max-width: none;
+
+  ul {
+    @include panel;
+  }
+
+  li {
+    grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  }
+
+  a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  @media (max-width: 600px) {
+    li {
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+    }
+  }
+}
+
+.dashboard-overview__thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+
+span.dashboard-overview__thumb {
+  background: color-mix(in srgb, var(--section-website) 18%, transparent);
+
+  &::before {
+    @include icon(20px);
+
+    color: var(--section-website-text);
+  }
+}
+
+// Shortcut cards: the page's icon in place of the coloured edge.
+.collections__card-list .card {
+  gap: 12px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--admin-panel);
+  box-shadow: none;
+
+  &::before {
+    @include icon(20px);
+
+    color: var(--section-text);
+  }
+}
+
+.card__title {
+  flex: 1;
+}
+
+// Lists: larger pictures, and Yes / No as quiet text so a status stands out.
+.collection-list .table {
+  .relationship-cell .thumbnail,
+  .cell-filename .thumbnail {
+    flex: none;
+    width: 52px;
+    min-width: 52px;
+    height: 52px;
+    background: #fff;
+  }
+}
+
+.yes-no {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--theme-elevation-800);
+}
+
+.yes-no--no {
+  color: var(--theme-elevation-600);
+  font-weight: 400;
 }
