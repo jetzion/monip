@@ -1,15 +1,19 @@
 import type { Endpoint, PayloadRequest } from "payload";
 
 import { isTrainingUser } from "../../../access/roles";
+import { createRateLimiter } from "../../chat/rate-limit";
 import { changesAllSessions, ownTrainerId } from "../session-rules";
 
 import { acceptItems, readSelection } from "./accept";
 import { applyEdit, checkEdit, type Change } from "./edit";
 import { loadPlanInput } from "./load";
 import { buildPlan } from "./plan";
-import { costText, travelText, whenText } from "./rows";
+import { whenText } from "./rows";
+import { lookUpTrip, type TripPrices, tripsToPrice } from "./prices";
 import { readPlanSettings } from "./settings";
+import { repriced } from "./slots";
 import { loadOwnPlan, saveOwnPlan, type StoredPlan } from "./stored";
+import { travelDetails } from "./travel-details";
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
@@ -120,7 +124,8 @@ export const editEndpoint: Endpoint = {
     const result = checkEdit(input, current, request.index, request.change);
     if ("error" in result) return fail(400, result.error);
     if (request.save) await saveOwnPlan(req, applyEdit(input, current, request.index, result.slot));
-    return Response.json({ when: whenText(result.slot), travel: travelText(result.slot), cost: costText(result.slot), warnings: result.warnings });
+    const homeBase = input.trainers.find((trainer) => trainer.id === result.slot.trainerId)?.homeBase ?? null;
+    return Response.json({ when: whenText(result.slot), details: travelDetails(result.slot, homeBase, input.costs, input.prices), warnings: result.warnings });
   },
 };
 
@@ -133,5 +138,47 @@ export const clearEndpoint: Endpoint = {
     if (refused) return refused;
     await saveOwnPlan(req, null);
     return Response.json({ cleared: true });
+  },
+};
+
+/** Trips looked up side by side: the Firecrawl plan runs two agents at a time. */
+const AT_ONCE = 2;
+const allowPrices = createRateLimiter({ limit: 5, windowMs: 10 * 60 * 1000 });
+
+/**
+ * POST /api/globals/training-plan/prices: finds average travel and hotel prices
+ * online for the next trips of the caller's own plan without one, and works out
+ * their costs again. Returns how many trips are still to be tried. Only home base
+ * cities, ports, and dates are sent to Firecrawl.
+ */
+export const pricesEndpoint: Endpoint = {
+  path: "/prices",
+  method: "post",
+  handler: async (req) => {
+    const refused = denied(req);
+    if (refused) return refused;
+    const apiKey = process.env.FIRECRAWL_API_KEY;
+    if (!apiKey) return fail(503, "Online price lookup is not set up.");
+    const current = await loadOwnPlan(req);
+    if (!current) return fail(400, "There is no plan to price. Recommend one first.");
+    const input = await loadPlanInput(req, current.settings);
+    const homeBases = new Map(input.trainers.map((trainer) => [trainer.id, trainer.homeBase]));
+    const trips = tripsToPrice(current.plan.proposals, homeBases, input.prices ?? {}, Date.now());
+    const next = trips.slice(0, AT_ONCE);
+    if (next.length > 0 && !allowPrices(String(req.user!.id))) return fail(429, "Too many price lookups. Wait a few minutes and try again.");
+
+    const results = await Promise.allSettled(next.map((trip) => lookUpTrip(trip, { apiKey })));
+    const found: TripPrices = {};
+    results.forEach((result, index) => {
+      if (result.status === "fulfilled") found[next[index].key] = result.value;
+      else req.payload.logger.warn({ msg: "Travel price lookup failed", reason: result.reason instanceof Error ? result.reason.message : "unknown" });
+    });
+
+    // The plan as it is now: it may have been edited, replaced, or cleared meanwhile.
+    const latest = await loadOwnPlan(req);
+    const plan = latest && { ...latest, plan: repriced(latest.plan, homeBases, input.costs, { ...input.prices, ...found }) };
+    await saveOwnPlan(req, plan, found);
+    if (next.length > 0 && Object.keys(found).length === 0) return fail(502, "Prices could not be looked up online. Try again later.");
+    return Response.json({ remaining: trips.slice(AT_ONCE).filter((trip) => !trip.tried).length });
   },
 };

@@ -89,7 +89,7 @@ export function planRows(stored: StoredPlan, trainerNames: Map<number, string>) 
     `${summary.shipsCovered} of ${plural(summary.shipsEligible, "plannable ship")} planned: ${summary.sessions.departureDay} departure day, ${summary.sessions.onboarding} onboarding, ${summary.sessions.online} online.`,
     `${plural(summary.trips, "trip")} and ${plural(summary.nights, "hotel night")} away from home base.`,
     summary.cost === null
-      ? "Estimated cost: unknown (fill in Training planning costs)."
+      ? `Estimated cost: unknown. ${plan.proposals.filter((proposal) => proposal.cost === null).length} of ${plural(plan.proposals.length, "session")} without a travel price found online or a session cost in Training planning costs.`
       : `Estimated cost: ${usd.format(summary.cost)}.`,
     ...(plan.moves.length ? [`${plural(plan.moves.length, "move")} of existing sessions suggested.`] : []),
   ];

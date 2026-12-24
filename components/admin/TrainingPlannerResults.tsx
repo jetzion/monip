@@ -189,7 +189,7 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers, pl
                     <td>{row.ship}</td>
                     <td>{row.from}</td>
                     <td>{row.to}</td>
-                    <td>
+                    <td className="is-reason">
                       {row.reason} <Status status={row.status} />
                     </td>
                   </tr>
@@ -308,7 +308,7 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers, pl
                     <td>{row.trainer}</td>
                     <td className={row.travel === "None" ? "is-muted" : undefined}>{row.travel}</td>
                     <td className="is-number">{row.cost}</td>
-                    <td>
+                    <td className="is-reason">
                       {row.reason} <Status status={row.status} />
                     </td>
                     <td>

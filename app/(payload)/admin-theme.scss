@@ -725,3 +725,16 @@ span.dashboard-overview__thumb {
     mask-size: 34px;
   }
 }
+
+// Planner: travel prices still to be found online.
+.training-planner__prices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  grid-column: 1 / -1;
+
+  p {
+    margin: 0;
+  }
+}

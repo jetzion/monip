@@ -1,5 +1,6 @@
 import type { TrainingType } from "../schedule";
 import type { Place } from "./bookings";
+import type { TripPrices } from "./prices";
 
 /** Plan presets: how strongly to favour in-person training against cost and travel. */
 export type Preset = "balanced" | "lowerCost" | "moreInPerson";
@@ -47,14 +48,15 @@ export type PlanSession = {
   endPort: string | null;
 };
 
-/** Estimated costs in USD; null while unknown. */
-export type PlanCosts = {
+/** Session costs in USD (Training planning costs); null while unknown. */
+export type SessionCosts = {
   onlineSession: number | null;
   departureDaySession: number | null;
   onboardingDay: number | null;
-  trip: number | null;
-  night: number | null;
 };
+
+/** With the average prices found online for a slot's trip and hotel night. */
+export type PlanCosts = SessionCosts & { trip: number | null; night: number | null };
 
 /** Admin rules for a plan, typed or produced by the AI from an instruction. Dates are "YYYY-MM-DD", inclusive. */
 export type PlanRules = {
@@ -100,7 +102,9 @@ export type PlanInput = {
   sessions: PlanSession[];
   /** Start port name to IANA time zone. */
   portZones: Record<string, string>;
-  costs: PlanCosts;
+  costs: SessionCosts;
+  /** Travel prices found online so far. */
+  prices?: TripPrices;
 };
 
 /** Fields the Training Schedule form sends to create the session. */

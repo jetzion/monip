@@ -1622,8 +1622,10 @@ body:has(.live-preview-window--is-live-previewing) .doc-controls__wrapper {
     width: 1%;
   }
 
-  td:last-child {
-    min-width: 260px;
+  // The Why column, which takes the room the others leave.
+  .is-reason {
+    width: 30%;
+    min-width: 300px;
   }
 
   th {
@@ -1880,6 +1882,12 @@ button.training-mini__line {
   p {
     margin: 0;
   }
+}
+
+.training-planner__details {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .training-planner__warnings {

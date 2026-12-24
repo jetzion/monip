@@ -25,6 +25,12 @@ const neededItems = (travel: Travel): EstimateItem[] =>
     .filter(([, needed]) => needed)
     .map(([item]) => item);
 
+/** Which price to pick, and how to answer. */
+export const PRICE_ADVICE = [
+  'Use a realistic average price, what a traveller would usually pay. Do not pick the lowest price, a "from" or "starting at" price, a promotional or sale price, or a basic economy fare; when a page lists several options, use the middle of the range.',
+  "For each, give a number in US dollars (converted if needed), the URL of the page it came from, and a short note on what the price covers. Use null when no price can be found; do not guess.",
+].join("\n");
+
 /** What to ask for: only the trip's needed parts, by airport, port, and dates (no names). */
 export function pricePrompt(travel: Travel, port: string): string {
   const openJaw = Boolean(travel.returnAirport) && travel.returnAirport !== travel.destinationAirport;
@@ -41,47 +47,57 @@ export function pricePrompt(travel: Travel, port: string): string {
   return [
     "Estimate realistic travel costs in US dollars for one business traveller. Find:",
     ...items.map((item, index) => `${index + 1}. ${asks[item]} (answer key ${KEYS[item]});`),
-    'Use a realistic average price, what a traveller would usually pay. Do not pick the lowest price, a "from" or "starting at" price, a promotional or sale price, or a basic economy fare; when a page lists several options, use the middle of the range.',
-    "For each, give a number in US dollars (converted if needed), the URL of the page it came from, and a short note on what the price covers. Use null when no price can be found; do not guess.",
+    PRICE_ADVICE,
   ].join("\n");
 }
 
-function schemaFor(items: EstimateItem[]) {
-  const price = {
-    type: "object",
-    properties: { usd: { type: ["number", "null"] }, sourceUrl: { type: "string" }, note: { type: "string" } },
-    required: ["usd", "sourceUrl", "note"],
-  };
-  return { type: "object", properties: Object.fromEntries(items.map((item) => [KEYS[item], price])) };
-}
+export const PRICE_SCHEMA = {
+  type: "object",
+  properties: { usd: { type: ["number", "null"] }, sourceUrl: { type: "string" }, note: { type: "string" } },
+  required: ["usd", "sourceUrl", "note"],
+};
+
+const schemaFor = (items: EstimateItem[]) => ({ type: "object", properties: Object.fromEntries(items.map((item) => [KEYS[item], PRICE_SCHEMA])) });
 
 const isWebUrl = (value: unknown): value is string => typeof value === "string" && /^https?:\/\/\S+$/.test(value);
+
+export type FoundPrice = { usd: number; sourceUrl: string; note: string };
+
+/** One price of the agent's answer, or null when missing, non-positive, or without a web source. */
+export function readPrice(value: unknown): FoundPrice | null {
+  const entry = value as Record<string, unknown> | null | undefined;
+  if (typeof entry?.usd !== "number" || !(entry.usd > 0) || !isWebUrl(entry.sourceUrl)) return null;
+  return { usd: Math.round(entry.usd * 100) / 100, sourceUrl: entry.sourceUrl, note: String(entry.note ?? "").slice(0, 400) };
+}
 
 /** The prices in the agent's answer; anything missing, non-positive, or without a web source is left out. */
 export function readFoundPrices(data: unknown, items: EstimateItem[]): FoundPrices {
   const answer = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
   const found: FoundPrices = {};
   for (const item of items) {
-    const entry = answer[KEYS[item]] as Record<string, unknown> | undefined;
-    if (typeof entry?.usd !== "number" || !(entry.usd > 0) || !isWebUrl(entry.sourceUrl)) continue;
-    found[item] = { usd: Math.round(entry.usd * 100) / 100, sourceUrl: entry.sourceUrl, note: String(entry.note ?? "").slice(0, 400) };
+    const price = readPrice(answer[KEYS[item]]);
+    if (price) found[item] = price;
   }
   return found;
 }
 
 export class PriceLookupError extends Error {}
 
-type Options = { apiKey: string; fetchImpl?: typeof fetch; pollMs?: number; timeoutMs?: number };
+export type AgentOptions = { apiKey: string; fetchImpl?: typeof fetch; pollMs?: number; timeoutMs?: number };
 
-/**
- * Looks up the trip's prices with Firecrawl's agent (POST /v2/agent, then
- * polling GET /v2/agent/{id}). Takes about a minute. Server only: the API key
- * must never reach the browser.
- */
-export async function lookUpPrices(travel: Travel, port: string, options: Options): Promise<FoundPrices> {
-  const { apiKey, fetchImpl = fetch, pollMs = 5000, timeoutMs = 170_000 } = options;
+/** Looks up the trip's prices. Takes about a minute. */
+export async function lookUpPrices(travel: Travel, port: string, options: AgentOptions): Promise<FoundPrices> {
   const items = neededItems(travel);
   if (items.length === 0) return {};
+  return readFoundPrices(await runAgent(pricePrompt(travel, port), schemaFor(items), options), items);
+}
+
+/**
+ * Asks Firecrawl's agent (POST /v2/agent, then polling GET /v2/agent/{id}) and
+ * returns its unchecked answer. Server only: the API key must never reach the browser.
+ */
+export async function runAgent(prompt: string, schema: object, options: AgentOptions): Promise<unknown> {
+  const { apiKey, fetchImpl = fetch, pollMs = 5000, timeoutMs = 170_000 } = options;
   const headers = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
   const call = async (url: string, init: RequestInit) => {
     const response = await fetchImpl(url, init);
@@ -92,7 +108,7 @@ export async function lookUpPrices(travel: Travel, port: string, options: Option
   const started = await call(`${API}/agent`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ prompt: pricePrompt(travel, port), schema: schemaFor(items), maxCredits: MAX_CREDITS }),
+    body: JSON.stringify({ prompt, schema, maxCredits: MAX_CREDITS }),
   });
   if (typeof started.id !== "string") throw new PriceLookupError("Firecrawl did not start the price lookup.");
 
@@ -100,9 +116,9 @@ export async function lookUpPrices(travel: Travel, port: string, options: Option
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, pollMs));
     const job = await call(`${API}/agent/${started.id}`, { headers });
-    if (job.status === "completed") return readFoundPrices(job.data, items);
+    if (job.status === "completed") return job.data;
     // A run stopped by the credit cap may still hold partial prices.
-    if (job.status === "failed") return readFoundPrices(job.partial, items);
+    if (job.status === "failed") return job.partial;
   }
   throw new PriceLookupError("The price lookup took too long.");
 }

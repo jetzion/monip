@@ -2,7 +2,9 @@ import { type FieldError, isFieldError, sessionTimes, type TrainingType } from "
 import { dayOf, isTime, zonedTime } from "../time";
 import { clash, type Place, trainingDays, travelClash, withinMonthlyLimit, type Bookings } from "./bookings";
 import { PREFERRED_BONUS, ruleBonus, ruleViolations } from "./rules";
-import type { PlanCosts, PlanSailing, PlanSettings, PlanTrainer, Preset, Slot } from "./types";
+import { totalCost } from "./summary";
+import { type TripPrices, tripKey } from "./prices";
+import type { Plan, PlanCosts, PlanSailing, PlanSettings, PlanTrainer, Preset, SessionCosts, Slot } from "./types";
 
 /** Why a sailing cannot be planned, or null when it can. */
 export function ineligibleReason(sailing: PlanSailing, portZones: Record<string, string>): string | null {
@@ -26,12 +28,36 @@ const FORMAT_VALUE: Record<Preset, Record<TrainingType, number>> = {
  */
 const TRAVEL_PENALTY: Record<Preset, number> = { balanced: 1, lowerCost: 3, moreInPerson: 0.5 };
 
-function estimate(type: TrainingType, days: number, trips: number, nights: number, costs: PlanCosts): number | null {
+/** What a session's cost is made of; an amount is null while its rate is not set. */
+export function costParts(type: TrainingType, days: number, trips: number, nights: number, costs: PlanCosts) {
+  const times = (rate: number | null, count: number) => (rate === null ? null : rate * count);
   const base = { online: costs.onlineSession, departureDay: costs.departureDaySession, onboarding: costs.onboardingDay }[type];
-  const parts = [type === "onboarding" && base !== null ? base * days : base];
-  if (trips) parts.push(costs.trip === null ? null : costs.trip * trips);
-  if (nights) parts.push(costs.night === null ? null : costs.night * nights);
-  return parts.some((part) => part === null) ? null : parts.reduce<number>((sum, part) => sum + (part ?? 0), 0);
+  return [
+    { label: "session", amount: times(base, type === "onboarding" ? days : 1) },
+    ...(trips ? [{ label: "travel", amount: times(costs.trip, trips) }] : []),
+    ...(nights ? [{ label: "hotel", amount: times(costs.night, nights) }] : []),
+  ];
+}
+
+function estimate(...args: Parameters<typeof costParts>): number | null {
+  const amounts = costParts(...args).map((part) => part.amount);
+  return amounts.some((amount) => amount === null) ? null : amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+}
+
+/** The session costs with the prices found online for this slot's trip. */
+export function costsFor(slot: Pick<Slot, "type" | "sailing">, homeBase: string | null, costs: SessionCosts, prices: TripPrices = {}): PlanCosts {
+  const price = prices[tripKey(slot, homeBase) ?? ""];
+  return { ...costs, trip: price?.travel?.usd ?? null, night: price?.hotel?.usd ?? null };
+}
+
+/** The plan with its proposals' costs worked out again, after prices were looked up. */
+export function repriced(plan: Plan, homeBases: Map<number, string | null>, costs: SessionCosts, prices: TripPrices): Plan {
+  const proposals = plan.proposals.map((proposal) => {
+    const days = trainingDays(proposal.startsAt, proposal.endsAt, proposal.timeZone).length;
+    const own = costsFor(proposal, homeBases.get(proposal.trainerId) ?? null, costs, prices);
+    return { ...proposal, cost: estimate(proposal.type, days, proposal.trips, proposal.nights, own) };
+  });
+  return { ...plan, proposals, summary: { ...plan.summary, cost: totalCost(proposals) } };
 }
 
 /** Departure day needs the trainer at the port the night before when it is not home. */
@@ -61,7 +87,7 @@ export function onlineStart(sailing: PlanSailing, zone: string, hours: number, t
   return null;
 }
 
-type SlotContext = { settings: PlanSettings; portZones: Record<string, string>; costs: PlanCosts; bookings: Bookings };
+type SlotContext = { settings: PlanSettings; portZones: Record<string, string>; costs: SessionCosts; prices?: TripPrices; bookings: Bookings };
 
 /** Nights of a cruise, or null without an end date. */
 export const cruiseNights = (sailing: PlanSailing) =>
@@ -79,7 +105,7 @@ export function buildSlot(
   startTime: string | null,
   context: Omit<SlotContext, "bookings">,
 ): Slot | FieldError {
-  const { settings, portZones, costs } = context;
+  const { settings, portZones, costs, prices } = context;
   const zone = portZones[sailing.startPort ?? ""];
   const date = `${dayOf(sailing.startDate)}T12:00:00.000Z`;
   const online = { date, startTime: startTime ?? undefined, timeZone: zone, durationHours: String(settings.onlineHours) as "2" | "4" | "8" };
@@ -90,7 +116,7 @@ export function buildSlot(
     type === "online" ? null : { startPort: sailing.startPort, endPort, startZone: zone, endZone: portZones[endPort ?? ""] ?? null };
   const days = trainingDays(times.startsAt, times.endsAt, times.timeZone);
   const { travel, trips, nights } = travelFor(type, sailing, trainer);
-  const cost = estimate(type, days.length, trips, nights, costs);
+  const cost = estimate(type, days.length, trips, nights, costsFor({ type, sailing }, trainer.homeBase, costs, prices));
   const penalty = TRAVEL_PENALTY[settings.preset] * (trips + nights / 3);
   // Known costs break ties: cheaper is slightly better.
   const score = FORMAT_VALUE[settings.preset][type] - penalty - (cost ?? 0) / 1_000_000;

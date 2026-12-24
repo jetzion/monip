@@ -2,7 +2,7 @@
 import { defineConfig } from "@playwright/test";
 
 const PORT = 3100;
-/** A stand-in for OpenRouter: no test calls the real AI. */
+/** A stand-in for OpenRouter: no test calls the real AI (nor Firecrawl, whose key is left empty). */
 const AI_PORT = 3199;
 
 // Both save the one Home record; side by side, one can write back the other's old values.
@@ -33,7 +33,7 @@ export default defineConfig({
       url: `http://localhost:${PORT}/products`,
       reuseExistingServer: false,
       timeout: 300_000,
-      env: { OPENROUTER_BASE_URL: `http://localhost:${AI_PORT}`, OPENROUTER_API_KEY: "e2e", OPENROUTER_MODEL: "fake" },
+      env: { OPENROUTER_BASE_URL: `http://localhost:${AI_PORT}`, OPENROUTER_API_KEY: "e2e", OPENROUTER_MODEL: "fake", FIRECRAWL_API_KEY: "" },
     },
   ],
 });

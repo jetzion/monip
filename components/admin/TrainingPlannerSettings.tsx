@@ -29,7 +29,7 @@ const HOURS: Option[] = ["2", "4", "8"].map((hours) => ({ label: `${hours} hours
 const toOptions = (names: string[]): Option[] => names.map((name) => ({ label: name, value: name }));
 const valuesOf = (option: unknown) => (Array.isArray(option) ? option.map((item: Option) => item.value) : []);
 
-const post = (path: string, body: object) =>
+export const post = (path: string, body: object) =>
   fetch(`/api/globals/training-plan/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -38,6 +38,9 @@ const post = (path: string, body: object) =>
   }).catch(() => null);
 
 type Interpretation = { settings: Props["initial"]; understood: string; notApplied: string[] };
+
+/** Set when a plan was just made: its travel prices are then looked up without asking. */
+export const PRICE_NEW_PLAN = "planner-price-new-plan";
 
 /** The `error` message of a planner endpoint response. */
 export async function errorOf(response: Response, fallback: string) {
@@ -74,6 +77,8 @@ export function TrainingPlannerSettings({ initial, defaults, ships, ports, train
     setBusy("Writing the AI summary…");
     await post("summarize", {});
     setBusy("");
+    // Read by TrainingPlannerPrices once the new plan shows.
+    sessionStorage.setItem(PRICE_NEW_PLAN, "yes");
     router.refresh();
   };
 

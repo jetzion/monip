@@ -8,6 +8,7 @@ import { sessionDays, shiftMonth } from "@/lib/training/calendar";
 import { upcomingCruiseCombos } from "@/lib/training/cruise-options";
 import { cruiseOptions } from "@/lib/training/planner/cruise-options";
 import { monthsFrom, type CalendarMark } from "@/lib/training/planner/mini-calendar";
+import { tripsToPrice } from "@/lib/training/planner/prices";
 import { planRows } from "@/lib/training/planner/rows";
 import { loadOwnPlan } from "@/lib/training/planner/stored";
 import { changesAllSessions, ownTrainerId } from "@/lib/training/session-rules";
@@ -18,6 +19,7 @@ import { trainerOption } from "@/lib/training/trainer-options";
 
 import { TrainingNav } from "./TrainingNav";
 import { TrainingPlannerPanel } from "./TrainingPlannerPanel";
+import { TrainingPlannerPrices } from "./TrainingPlannerPrices";
 import { TrainingPlannerResults } from "./TrainingPlannerResults";
 import { TrainingPlannerSettings } from "./TrainingPlannerSettings";
 
@@ -153,7 +155,15 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
   const access = { req, user, overrideAccess: false } as const;
   const [stored, trainers, combos, preferences] = await Promise.all([
     loadOwnPlan(req),
-    payload.find({ collection: "trainers", ...access, depth: 0, limit: 0, pagination: false, select: { name: true, color: true } }),
+    payload.find({
+      collection: "trainers",
+      ...access,
+      depth: 1,
+      limit: 0,
+      pagination: false,
+      select: { name: true, color: true, homeBase: true },
+      populate: { "port-time-zones": { port: true } },
+    }),
     upcomingCruiseCombos(payload, today),
     payload.findGlobal({ slug: "training-preferences", ...access }),
   ]);
@@ -161,6 +171,8 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
   const trainerOptions = trainers.docs.map(trainerOption);
   const plannable = ownTrainer === null ? trainerOptions : trainerOptions.filter((option) => Number(option.value) === ownTrainer);
   const rows = stored ? planRows(stored, new Map(trainers.docs.map((trainer) => [trainer.id, trainer.name ?? ""]))) : null;
+  const homeBases = new Map(trainers.docs.map((trainer) => [trainer.id, typeof trainer.homeBase === "object" ? (trainer.homeBase?.port ?? null) : null]));
+  const unpriced = stored ? tripsToPrice(stored.plan.proposals, homeBases, stored.prices ?? {}, Date.parse(today)).length : 0;
   const calendar = rows && stored ? await calendarData(req, stored.settings, rows, new Map(trainers.docs.map((t) => [t.id, t.name ?? ""]))) : null;
   const ships = [...new Set(combos.map((combo) => combo.ship))].sort((a, b) => a.localeCompare(b));
   const ports = [...new Set(combos.map((combo) => combo.port))].sort((a, b) => a.localeCompare(b));
@@ -242,6 +254,7 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
                     <strong>AI summary:</strong> {stored!.aiSummary}
                   </p>
                 )}
+                <TrainingPlannerPrices key={stored!.createdAt} trips={unpriced} />
                 <ul className="training-planner__summary">
                   {rows.lines.map((line) => (
                     <li key={line}>{line}</li>

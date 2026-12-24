@@ -82,7 +82,7 @@ export function summaryFacts(stored: StoredPlan, trainerNames: Map<number, strin
   return [
     rows.title,
     ...rows.lines,
-    ...rows.load,
+    ...rows.load.map(({ name, month, days, limit }) => `${name}, ${month}: ${days} training days${limit === null ? "" : ` of at most ${limit}`}.`),
     `Ships not planned: ${rows.unscheduled.length}${rows.unscheduled.length ? ` (${rows.unscheduled.slice(0, 5).map((item) => item.ship).join(", ")})` : ""}.`,
     `Ships skipped for missing times: ${rows.skipped.length}.`,
     ...(rules.length ? [`Rules: ${rules.join("; ")}.`] : []),

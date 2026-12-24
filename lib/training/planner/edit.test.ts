@@ -50,7 +50,7 @@ const input: PlanInput = {
   trainers: [trainer(1), trainer(2, { canJoinCruises: false, maxDaysPerMonth: 1 })],
   sessions: [],
   portZones,
-  costs: { onlineSession: null, departureDaySession: null, onboardingDay: null, trip: null, night: null },
+  costs: { onlineSession: null, departureDaySession: null, onboardingDay: null },
 };
 const plan = buildPlan(input);
 const stored: StoredPlan = { settings, createdAt: "", createdBy: "", plan, proposalStatus: {}, moveStatus: {} };

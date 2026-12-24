@@ -93,6 +93,8 @@ test.afterAll(async ({ request }) => {
 // The page's AI calls are mocked so no OpenRouter request is made (the API tests below never reach the AI).
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/globals/training-plan/summarize", (route) => route.fulfill({ json: { summary: "Mock summary" } }));
+  // Travel prices come from Firecrawl (its key is empty in e2e runs).
+  await page.route("**/api/globals/training-plan/prices", (route) => route.fulfill({ json: { remaining: 0 } }));
   await page.route("**/api/globals/training-plan/interpret", (route) => route.fulfill({ status: 503, json: { error: "Not mocked." } }));
 });
 
@@ -114,6 +116,7 @@ test("editors cannot plan or accept", async ({ page, request, playwright, baseUR
   const editor = await auth(request, EDITOR);
   expect((await request.post(`${PLAN}/recommend`, { headers: editor, data: SETTINGS })).status()).toBe(403);
   expect((await request.post(`${PLAN}/accept`, { headers: editor, data: { proposals: [0], moves: [] } })).status()).toBe(403);
+  expect((await request.post(`${PLAN}/prices`, { headers: editor })).status()).toBe(403);
   // A fresh context: `request` keeps the cookie from the logins above.
   const anonymous = await playwright.request.newContext({ baseURL });
   expect((await anonymous.post(`${PLAN}/recommend`, { data: SETTINGS })).status()).toBe(401);
@@ -282,11 +285,34 @@ test("edits a proposal before accepting it", async ({ page, request }) => {
   await form.getByLabel("Start time (port time)").fill("17:00");
   await expect(form.getByText("Outside the ship's time in port (07:00–16:00).")).toBeVisible();
   await expect(form.getByText("Will be: Online training, 10 Mar 2030, 17:00 – 19:00 (America/New_York).", { exact: false })).toBeVisible();
+  await expect(form.getByText("Travel: None, online training")).toBeVisible();
   await form.getByRole("button", { name: "Save anyway" }).click();
 
   await expect(beta).toContainText("Online training, 10 Mar 2030, 17:00 – 19:00");
   await expect(beta).toContainText("edited by an admin");
   await expect(page.getByText("1 of 2 plannable ships planned: 0 departure day, 0 onboarding, 1 online.")).toBeVisible();
+});
+
+test("looks up travel prices online for trips without one, and never uses the rates for them", async ({ page, request }) => {
+  expect((await request.post(`${PLAN}/prices`, { headers: admin })).status()).toBe(503);
+  const record = await ownPlan(request);
+  const original = record.current as { plan: { proposals: { sailing: object; type: string }[] } };
+  // Beta leaves from Barcelona instead, so its Miami trainer has to travel.
+  const away = structuredClone(original);
+  const [first] = away.plan.proposals;
+  Object.assign(first, { type: "departureDay", trips: 1, nights: 1, travel: true, cost: null });
+  Object.assign(first.sailing, { startPort: "Barcelona, Spain", endPort: "Barcelona, Spain" });
+  await storePlan(request, away);
+
+  await login(page, ADMIN);
+  await page.goto("/admin/training-planner");
+  await expect(page.getByText("1 trip has no complete price found online yet.")).toBeVisible();
+  const lookup = page.waitForRequest("**/api/globals/training-plan/prices");
+  await page.getByRole("button", { name: "Look up travel prices" }).click();
+  await lookup;
+  await storePlan(request, original);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Look up travel prices" })).toHaveCount(0);
 });
 
 test("asks the AI for a plan from an instruction and shows what it applied", async ({ page, request }) => {

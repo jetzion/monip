@@ -2,7 +2,7 @@ import type { GlobalConfig } from "payload";
 
 import { isTraining } from "../access/roles";
 import { interpretEndpoint, summarizeEndpoint } from "../lib/training/planner/ai";
-import { acceptEndpoint, clearEndpoint, denied, editEndpoint, recommendEndpoint } from "../lib/training/planner/endpoints";
+import { acceptEndpoint, clearEndpoint, denied, editEndpoint, pricesEndpoint, recommendEndpoint } from "../lib/training/planner/endpoints";
 
 /**
  * Hosts the Training Planner's endpoints (/api/globals/training-plan/...). Each
@@ -18,6 +18,6 @@ export const TrainingPlan: GlobalConfig = {
     // Nothing writes `current` any more; plans are saved through the endpoints into Training plans.
     update: () => false,
   },
-  endpoints: [recommendEndpoint, acceptEndpoint, editEndpoint, clearEndpoint, interpretEndpoint(denied), summarizeEndpoint(denied)],
+  endpoints: [recommendEndpoint, acceptEndpoint, editEndpoint, pricesEndpoint, clearEndpoint, interpretEndpoint(denied), summarizeEndpoint(denied)],
   fields: [{ name: "current", type: "json" }],
 };

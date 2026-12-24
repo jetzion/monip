@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { book, booking, type Bookings } from "./bookings";
+import type { TripPrices } from "./prices";
 import { ineligibleReason, slotFor } from "./slots";
-import { NO_RULES, type PlanCosts, type PlanSailing, type PlanSettings, type PlanTrainer } from "./types";
+import { NO_RULES, type PlanSailing, type PlanSettings, type PlanTrainer, type SessionCosts } from "./types";
 
 const portZones = { "Miami, Florida": "America/New_York", "Barcelona, Spain": "Europe/Madrid" };
 const sailing: PlanSailing = {
@@ -30,8 +31,8 @@ const settings: PlanSettings = {
   now: "2026-11-20T00:00:00.000Z",
   rules: NO_RULES,
 };
-const noCosts: PlanCosts = { onlineSession: null, departureDaySession: null, onboardingDay: null, trip: null, night: null };
-const context = (overrides: Partial<{ settings: PlanSettings; costs: PlanCosts; bookings: Bookings }> = {}) => ({
+const noCosts: SessionCosts = { onlineSession: null, departureDaySession: null, onboardingDay: null };
+const context = (overrides: Partial<{ settings: PlanSettings; costs: SessionCosts; prices: TripPrices; bookings: Bookings }> = {}) => ({
   settings,
   portZones,
   costs: noCosts,
@@ -98,10 +99,14 @@ describe("slotFor", () => {
   });
 
   it("estimates cost when every needed figure is known", () => {
-    const costs = { onlineSession: 100, departureDaySession: 400, onboardingDay: 300, trip: 600, night: 200 };
+    const costs = { onlineSession: 100, departureDaySession: 400, onboardingDay: 300 };
+    const price = (usd: number) => ({ usd, sourceUrl: "https://www.kayak.com/x", note: "" });
+    const key = "Miami, Florida > Barcelona, Spain > Barcelona, Spain";
+    const prices: TripPrices = { [key]: { travel: price(600), hotel: price(200), foundAt: "2026-11-20T00:00:00.000Z" } };
     const away = { ...sailing, startPort: "Barcelona, Spain", endPort: "Barcelona, Spain" };
-    expect(slotFor(away, anna, "departureDay", context({ costs }))?.cost).toBe(1200);
+    expect(slotFor(away, anna, "departureDay", context({ costs, prices }))?.cost).toBe(1200);
     expect(slotFor(sailing, anna, "onboarding", context({ costs }))?.cost).toBe(2400);
-    expect(slotFor(away, anna, "departureDay", context({ costs: { ...costs, night: null } }))?.cost).toBeNull();
+    expect(slotFor(away, anna, "departureDay", context({ costs, prices: { [key]: { ...prices[key], hotel: null } } }))?.cost).toBeNull();
+    expect(slotFor(away, anna, "departureDay", context({ costs }))?.cost).toBeNull();
   });
 });

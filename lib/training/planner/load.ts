@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload";
 
+import { loadOwnPrices } from "./stored";
 import type { PlanInput, PlanSettings } from "./types";
 
 const idOf = (value: number | { id: number } | null | undefined) => (typeof value === "object" && value ? value.id : value);
@@ -8,7 +9,7 @@ const idOf = (value: number | { id: number } | null | undefined) => (typeof valu
 export async function loadPlanInput(req: PayloadRequest, settings: PlanSettings): Promise<PlanInput> {
   const { payload } = req;
   const access = { req, user: req.user, overrideAccess: false, pagination: false, limit: 0 } as const;
-  const [sailings, trainers, sessions, zones, costs] = await Promise.all([
+  const [sailings, trainers, sessions, zones, costs, prices] = await Promise.all([
     payload.find({
       collection: "cruise-sailings",
       ...access,
@@ -45,6 +46,7 @@ export async function loadPlanInput(req: PayloadRequest, settings: PlanSettings)
     }),
     payload.find({ collection: "port-time-zones", ...access, depth: 0 }),
     payload.findGlobal({ slug: "training-costs", req, user: req.user, overrideAccess: false }),
+    loadOwnPrices(req),
   ]);
 
   return {
@@ -87,8 +89,7 @@ export async function loadPlanInput(req: PayloadRequest, settings: PlanSettings)
       onlineSession: costs.onlineSession ?? null,
       departureDaySession: costs.departureDaySession ?? null,
       onboardingDay: costs.onboardingDay ?? null,
-      trip: costs.trip ?? null,
-      night: costs.night ?? null,
     },
+    prices,
   };
 }

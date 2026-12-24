@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { summaryFacts } from "./ai";
 import { buildPlan } from "./plan";
 import { planRows } from "./rows";
 import type { StoredPlan } from "./stored";
@@ -37,7 +38,14 @@ const plan = buildPlan({
   trainers: [{ id: 3, name: "Anna Rossi", homeBase: "Miami, Florida", canJoinCruises: false, maxDaysPerMonth: 10 }],
   sessions: [],
   portZones: { "Barcelona, Spain": "Europe/Madrid", "Miami, Florida": "America/New_York" },
-  costs: { onlineSession: null, departureDaySession: 400, onboardingDay: null, trip: 600, night: 200 },
+  costs: { onlineSession: null, departureDaySession: 400, onboardingDay: null },
+  prices: {
+    "Miami, Florida > Barcelona, Spain > Barcelona, Spain": {
+      travel: { usd: 600, sourceUrl: "https://www.kayak.com/x", note: "" },
+      hotel: { usd: 200, sourceUrl: "https://www.expedia.com/x", note: "" },
+      foundAt: "2026-11-20T00:00:00.000Z",
+    },
+  },
 });
 
 const stored: StoredPlan = {
@@ -89,5 +97,13 @@ describe("planRows order", () => {
     const later = { ...plan.proposals[0], startsAt: "2026-12-20T05:00:00.000Z" };
     const rows = planRows({ ...stored, plan: { ...plan, proposals: [later, plan.proposals[0]] }, proposalStatus: {} }, new Map());
     expect(rows.proposals.map((row) => row.index)).toEqual([1, 0]);
+  });
+});
+
+describe("summaryFacts", () => {
+  it("gives the AI each trainer's days as text", () => {
+    const facts = summaryFacts(stored, new Map([[3, "Anna Rossi"]]));
+    expect(facts).toContain("Anna Rossi, December 2026: 1 training days of at most 10.");
+    expect(facts).not.toContain("[object Object]");
   });
 });

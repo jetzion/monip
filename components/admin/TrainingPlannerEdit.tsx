@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import type { ProposalValues } from "@/lib/training/planner/rows";
+import type { TravelDetail } from "@/lib/training/planner/travel-details";
 import { TRAINING_TYPES, type TrainingType } from "@/lib/training/schedule";
 
 import { colorDotProps } from "./ColorDotLabel";
 import { errorOf } from "./TrainingPlannerSettings";
 
 export type Option = { label: string; value: string };
-type Preview = { when: string; travel: string; cost: string; warnings: string[] };
+type Preview = { when: string; details: TravelDetail[]; warnings: string[] };
 type Props = { index: number; ship: string; values: ProposalValues; cruises: Option[]; trainers: Option[]; onClose: () => void };
 
 const TYPE_OPTIONS: Option[] = TRAINING_TYPES.map((type) => ({ label: type.label, value: type.value }));
@@ -124,8 +125,22 @@ export function TrainingPlannerEdit({ index, ship, values, cruises, trainers, on
         ) : preview ? (
           <>
             <p>
-              <strong>Will be:</strong> {preview.when}. Travel: {preview.travel}. Cost: {preview.cost}.
+              <strong>Will be:</strong> {preview.when}.
             </p>
+            <ul className="training-planner__details">
+              {preview.details.map(({ label, text, url }) => (
+                <li key={`${label} ${text}`}>
+                  <strong>{label}:</strong>{" "}
+                  {url ? (
+                    <a href={url} target="_blank" rel="noreferrer">
+                      {text}
+                    </a>
+                  ) : (
+                    text
+                  )}
+                </li>
+              ))}
+            </ul>
             {preview.warnings.length > 0 && (
               <ul className="training-planner__warnings">
                 {preview.warnings.map((warning) => (

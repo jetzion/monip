@@ -1992,11 +1992,11 @@ export interface TrainingCost {
    */
   onboardingDay?: number | null;
   /**
-   * A return trip to a port that is not the trainer's home base. Also the default flight fare in travel estimates.
+   * Default flight fare in Schedule training's travel estimates, when no price is found online. The training planner uses only prices found online.
    */
   trip?: number | null;
   /**
-   * Each night away from home base that is not spent on board. Also the default hotel rate in travel estimates.
+   * Default hotel rate in Schedule training's travel estimates, when no price is found online. The training planner uses only prices found online.
    */
   night?: number | null;
   /**

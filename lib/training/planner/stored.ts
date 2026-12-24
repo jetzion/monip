@@ -1,5 +1,6 @@
 import type { PayloadRequest } from "payload";
 
+import type { TripPrices } from "./prices";
 import { NO_RULES, type Plan, type PlanSettings } from "./types";
 
 /** What happened when the admin accepted an item. */
@@ -20,6 +21,8 @@ export type StoredPlan = {
   notApplied?: string[];
   /** The AI's short summary of this plan. */
   aiSummary?: string;
+  /** Travel prices found online, kept for later plans (see saveOwnPlan). */
+  prices?: TripPrices;
 };
 
 const isStoredPlan = (value: unknown): value is StoredPlan =>
@@ -52,10 +55,20 @@ export async function loadOwnPlan(req: PayloadRequest): Promise<StoredPlan | nul
   return readStoredPlan((await ownRecord(req))?.current);
 }
 
-/** Saves (or, with null, clears) the signed-in person's current plan; other people's plans are untouched. */
-export async function saveOwnPlan(req: PayloadRequest, current: StoredPlan | null): Promise<void> {
+const pricesIn = (value: unknown): TripPrices => (value as { prices?: TripPrices } | null | undefined)?.prices ?? {};
+
+/** Travel prices the signed-in person's plans have found online so far. */
+export const loadOwnPrices = async (req: PayloadRequest): Promise<TripPrices> => pricesIn((await ownRecord(req))?.current);
+
+/**
+ * Saves (or, with null, clears) the signed-in person's current plan; other people's
+ * plans are untouched. Prices found online stay, even without a plan: each lookup costs credits.
+ */
+export async function saveOwnPlan(req: PayloadRequest, plan: StoredPlan | null, found: TripPrices = {}): Promise<void> {
   const access = { req, user: req.user, overrideAccess: false, depth: 0 } as const;
   const record = await ownRecord(req);
+  const prices = { ...pricesIn(record?.current), ...found };
+  const current = plan ? { ...plan, prices } : Object.keys(prices).length ? { prices } : null;
   if (record) await req.payload.update({ collection: "training-plans", id: record.id, data: { current }, ...access });
   else if (current && req.user) await req.payload.create({ collection: "training-plans", data: { owner: req.user.id, current }, ...access });
 }

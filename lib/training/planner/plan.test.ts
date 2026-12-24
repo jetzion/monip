@@ -39,7 +39,7 @@ const settings: PlanSettings = {
   now: "2026-11-20T00:00:00.000Z",
   rules: NO_RULES,
 };
-const noCosts = { onlineSession: null, departureDaySession: null, onboardingDay: null, trip: null, night: null };
+const noCosts = { onlineSession: null, departureDaySession: null, onboardingDay: null };
 const plan = (input: Partial<PlanInput> & Pick<PlanInput, "sailings">) =>
   buildPlan({ settings, trainers: [trainer(1)], sessions: [], portZones, costs: noCosts, ...input });
 /** A departure-day session already in the schedule. */
