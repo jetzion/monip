@@ -442,6 +442,10 @@ receipt gets a page saying it is not included. The PDF's font has Western
 European letters only: others lose their accents or become "?".
 - **Summary**: totals by trainer, by category, and by month, and estimate vs
   actual by ship or port (**Proposed:** a section on the Training report).
+  Built 2026-12-23 as its own page, **Summary** on the expenses list
+  (`/admin/expense-summary`), since expenses left the Training section: totals
+  by person, category, and month, from the same rows as the Excel export.
+  Estimate vs actual by ship or port is not built yet.
 
 ## 11. Data retention
 

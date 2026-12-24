@@ -91,6 +91,10 @@ export default buildConfig({
           Component: "/components/admin/TrainingPreferencesView#TrainingPreferencesView",
           path: "/training-preferences",
         },
+        expenseSummary: {
+          Component: "/components/admin/ExpenseSummaryView#ExpenseSummaryView",
+          path: "/expense-summary",
+        },
       },
     },
     meta: {

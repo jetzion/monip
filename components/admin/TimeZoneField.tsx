@@ -1,6 +1,7 @@
 "use client";
 
 import { FieldDescription, FieldError, FieldLabel, ReactSelect, useField } from "@payloadcms/ui";
+import { mergeFieldStyles } from "@payloadcms/ui/shared";
 import type { TextFieldClientComponent } from "payload";
 import { useMemo } from "react";
 
@@ -19,7 +20,7 @@ export const TimeZoneField: TextFieldClientComponent = ({ field, path, readOnly 
   const id = `field-${path.replace(/\./g, "__")}`;
 
   return (
-    <div className={`field-type text time-zone-field${showError ? " error" : ""}`}>
+    <div className={`field-type select time-zone-field${showError ? " error" : ""}`} style={mergeFieldStyles(field)}>
       <FieldLabel htmlFor={id} label={field.label} path={path} required={field.required} />
       <div className="field-type__wrap">
         <FieldError path={path} message={errorMessage} showError={showError} />

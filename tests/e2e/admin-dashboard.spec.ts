@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 // Its own accounts: other specs that need admins may run in parallel workers.
@@ -84,4 +85,30 @@ test("the left menu's Dashboard link returns to the dashboard and marks it", asy
   await page.waitForURL(/\/admin$/);
   await expect(overview(page).getByRole("heading", { name: "Welcome back, E2E" })).toBeVisible();
   await expect(page.locator("nav").getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+});
+
+test("the left menu highlights the current page, or the one it belongs to", async ({ page }) => {
+  await login(page, ADMIN);
+  for (const [path, current] of [
+    ["/admin", "nav-dashboard"],
+    ["/admin/collections/products", "nav-products"],
+    ["/admin/collections/training-sessions", "nav-training-sessions"],
+    ["/admin/training-report", "nav-training-sessions"],
+    ["/admin/training-planner", "nav-training-sessions"],
+    ["/admin/training-preferences", "nav-training-sessions"],
+    ["/admin/collections/expense-reports", "nav-expense-reports"],
+    ["/admin/expense-summary", "nav-expense-reports"],
+    ["/admin/globals/expense-policy", "nav-global-expense-policy"],
+    ["/admin/collections/users", "nav-users"],
+  ]) {
+    await page.goto(path);
+    const highlighted = () =>
+      page.locator(".nav .nav__link").evaluateAll((links) => links.filter((link) => getComputedStyle(link).backgroundColor !== "rgba(0, 0, 0, 0)").map(({ id }) => id));
+    await expect.poll(highlighted, path).toEqual([current]);
+  }
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((name) => document.documentElement.setAttribute("data-theme", name), theme);
+    const { violations } = await new AxeBuilder({ page }).include(".nav").withRules(["color-contrast"]).analyze();
+    expect(violations.map((violation) => violation.id), theme).toEqual([]);
+  }
 });

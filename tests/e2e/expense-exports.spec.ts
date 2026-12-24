@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 
 import AxeBuilder from "@axe-core/playwright";
 import { PDFDocument } from "@cantoo/pdf-lib";
-import { expect, test, type APIRequestContext, type Browser } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import sharp from "sharp";
 
@@ -140,4 +140,39 @@ test("approved expenses are exported to those who can open the report", async ({
   await page.getByRole("link", { name: "Download PDF" }).click();
   expect((await file).suggestedFilename()).toBe(`${number}.pdf`);
   await page.context().close();
+});
+
+test("the summary adds up what each person can open", async ({ browser }) => {
+  const path = "/admin/expense-summary?from=2031-02-01&to=2031-02-28";
+  const row = (page: Page, table: string, label: string) => page.getByRole("table", { name: table }).getByRole("row").filter({ hasText: label });
+
+  const own = await signIn(browser, "employee", "/admin/collections/expense-reports");
+  await own.getByRole("link", { name: "Summary" }).click();
+  await own.getByLabel("First day").fill("2031-02-01");
+  await own.getByLabel("Last day").fill("2031-02-28");
+  await own.getByRole("button", { name: "Show" }).click();
+  await expect(row(own, "By category", "Taxi")).toHaveText(/1\$20\.00\$20\.00\$0\.00\$20\.00$/);
+  await expect(row(own, "By month", "February 2031")).toHaveText(/2\$70\.00\$70\.00\$50\.00\$20\.00$/);
+  await expect(own.getByRole("table", { name: "By person" })).toHaveCount(0);
+  const file = own.waitForEvent("download");
+  await own.getByRole("link", { name: "Download these expenses as Excel" }).click();
+  expect((await file).suggestedFilename()).toBe("expenses-2031-02-01-to-2031-02-28.xlsx");
+  await own.goto("/admin/expense-summary?from=2031-02-28&to=2031-02-01");
+  await expect(own.getByText("The last day is before the first.")).toBeVisible();
+  await own.context().close();
+
+  const reviewer = await signIn(browser, "supervisor", path);
+  await expect(row(reviewer, "By person", "E2E employee")).toContainText("$70.00");
+  const { violations } = await new AxeBuilder({ page: reviewer }).include(".expense-page").analyze();
+  expect(violations.map((violation) => violation.id)).toEqual([]);
+  await reviewer.setViewportSize({ width: 390, height: 844 });
+  expect(await reviewer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await reviewer.context().close();
+
+  for (const [role, text] of [["trainer", "No approved or paid expenses in these dates."], ["editor", "Your account does not include expenses."]] as const) {
+    const page = await signIn(browser, role, path);
+    await expect(page.getByText(text), role).toBeVisible();
+    await expect(page.getByRole("table"), role).toHaveCount(0);
+    await page.context().close();
+  }
 });

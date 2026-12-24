@@ -1,7 +1,8 @@
 import type { Endpoint } from "payload";
 
 import { claimsExpenses } from "../../access/roles";
-import { exportRows, readExportParams } from "./export";
+import { readExportParams } from "./export";
+import { loadExportRows } from "./export-data";
 import { refusal } from "./hooks";
 import { reportFile } from "./report-file";
 import { expensesWorkbook } from "./workbook";
@@ -33,17 +34,7 @@ export const exportEndpoints: Endpoint[] = [
       if (!claimsExpenses(req)) throw refusal("You are not allowed to do this.", 403);
       const params = readExportParams(new URL(req.url!).searchParams);
       if ("error" in params) throw refusal(params.error, 400);
-      const { docs } = await req.payload.find({
-        collection: "expense-reports",
-        where: { status: { in: params.by === "paid" ? ["paid"] : ["approved", "paid"] } },
-        populate: { "training-sessions": { title: true }, receipts: { filename: true } },
-        pagination: false,
-        depth: 1,
-        req,
-        user: req.user,
-        overrideAccess: false,
-      });
-      const file = await expensesWorkbook(exportRows(docs, params));
+      const file = await expensesWorkbook(await loadExportRows(req, params));
       return download(file, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", `expenses-${params.from}-to-${params.to}.xlsx`);
     },
   },

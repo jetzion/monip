@@ -966,11 +966,7 @@ export interface User {
    */
   title?: string | null;
   /**
-   * Admins manage users. Editors manage site content. Trainers use the Training Schedule and its tools. Supervisors schedule all trainers and view the training settings without changing them. Employees see only their own account.
-   */
-  role: 'admin' | 'editor' | 'trainer' | 'supervisor' | 'employee';
-  /**
-   * Work phone, for example +1 305 555 0100. Seen only by admins and this user.
+   * For example +1 305 555 0100. Seen only by admins and this user.
    */
   phone?: string | null;
   /**
@@ -978,21 +974,22 @@ export interface User {
    */
   office?: (number | null) | Office;
   /**
-   * Your own time zone. Type a city to find it. Training session details then also show the time in it.
+   * Type a city to find it. Training session details then also show this time.
    */
   timeZone?: string | null;
-  /**
-   * Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square.
-   */
-  photo?: (number | null) | ProfilePhoto;
-  /**
-   * Turn off to stop this person signing in; they are signed out everywhere. The account and its history stay.
-   */
-  active?: boolean | null;
+  role: 'admin' | 'editor' | 'trainer' | 'supervisor' | 'employee';
   /**
    * This person's record under Trainers.
    */
   trainer?: (number | null) | Trainer;
+  /**
+   * Turn off to sign this person out and stop them signing in. Nothing is deleted.
+   */
+  active?: boolean | null;
+  /**
+   * Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square.
+   */
+  photo?: (number | null) | ProfilePhoto;
   /**
    * Private: only admins see these notes.
    */
@@ -1634,13 +1631,13 @@ export interface UsersSelect<T extends boolean = true> {
   firstName?: T;
   lastName?: T;
   title?: T;
-  role?: T;
   phone?: T;
   office?: T;
   timeZone?: T;
-  photo?: T;
-  active?: T;
+  role?: T;
   trainer?: T;
+  active?: T;
+  photo?: T;
   adminNotes?: T;
   name?: T;
   updatedAt?: T;

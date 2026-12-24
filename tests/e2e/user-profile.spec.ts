@@ -111,7 +111,7 @@ test("a profile photo replaces the initials and is served only when signed in", 
   await expect.poll(() => avatar.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 });
 
-test("the user page lists names, title and role, then contact details, above Email", async ({ page }) => {
+test("the user page lists names, contact details, then role and access, above Email", async ({ page }) => {
   await page.goto("/admin/login");
   await page.getByLabel("Email").fill(ADMIN);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -123,10 +123,15 @@ test("the user page lists names, title and role, then contact details, above Ema
   const email = (await page.getByRole("textbox", { name: /^Email/ }).boundingBox())!.y;
   expect(await top("First name")).toBe(await top("Last name"));
   expect(await top("First name")).toBeLessThan(await top("Title"));
-  expect(await top("Title")).toBeLessThan(await top("Phone"));
-  expect(await top("Phone")).toBeLessThan(await top("Time zone"));
-  expect(await top("Time zone")).toBeLessThan(email);
-  // Admin-only fields sit in the sidebar; Trainer record shows only for the Trainer role.
+  expect(await top("Title")).toBeLessThan(await top("Time zone"));
+  expect(await top("Time zone")).toBeLessThan(await top("Active"));
+  expect(await top("Active")).toBeLessThan(await top("Admin notes"));
+  expect(await top("Admin notes")).toBeLessThan(email);
+  // One column of fields, no sidebar; only the chosen role is explained.
+  await expect(page.locator(".document-fields__sidebar-wrap")).toHaveCount(0);
+  await expect(page.getByText("Manages website content.")).toBeVisible();
+  await expect(page.getByText("Manages everything")).toHaveCount(0);
+  // Trainer record shows only for the Trainer role.
   await expect(page.getByLabel("Active")).toBeChecked();
   await expect(page.getByLabel("Admin notes")).toBeVisible();
   await expect(page.getByText("Trainer record")).toHaveCount(0);
