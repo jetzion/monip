@@ -169,7 +169,7 @@ test("the summary adds up what each person can open", async ({ browser }) => {
   expect(await reviewer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await reviewer.context().close();
 
-  for (const [role, text] of [["trainer", "No approved or paid expenses in these dates."], ["editor", "Your account does not include expenses."]] as const) {
+  for (const [role, text] of [["trainer", "No approved or paid expenses in these dates. Try an earlier first day."], ["editor", "Your account does not include expenses."]] as const) {
     const page = await signIn(browser, role, path);
     await expect(page.getByText(text), role).toBeVisible();
     await expect(page.getByRole("table"), role).toHaveCount(0);

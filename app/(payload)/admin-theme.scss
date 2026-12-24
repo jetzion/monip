@@ -78,6 +78,11 @@ $slugs: inquiries, pages, products, categories, services, success-stories, clien
   --icon: url("/admin-icons/expense-reports.svg");
 }
 
+.doc-header__after-header,
+.document-fields__label {
+  color: var(--theme-elevation-650);
+}
+
 // Hints under fields: dark enough to read in both themes.
 .field-description {
   color: var(--theme-elevation-600);
@@ -493,4 +498,230 @@ span.dashboard-overview__thumb {
 .yes-no--no {
   color: var(--theme-elevation-600);
   font-weight: 400;
+}
+
+// Edit pages: the fields on a panel, with darker fields inside it.
+@mixin form-panel {
+  @include panel;
+
+  --theme-input-bg: var(--theme-elevation-0);
+
+  padding: 24px;
+
+  @media (max-width: 600px) {
+    padding: 16px;
+  }
+}
+
+.document-fields__fields:not(:has(> .tabs-field)),
+.tabs-field__content-wrap,
+.document-fields__sidebar-fields:has(> .render-fields:not(:empty)) {
+  @include form-panel;
+}
+
+.document-fields__sidebar-fields:has(> .render-fields:not(:empty)) {
+  margin: 0 var(--gutter-h) 24px;
+}
+
+.document-fields--has-sidebar {
+  --main-border: none;
+  --main-field-margin: 0px;
+}
+
+// The sidebar beside the fields; below this width it moves under them.
+@media (min-width: 1025px) {
+  .document-fields--has-sidebar:not(.document-fields--force-sidebar-wrap) {
+    --main-gutter-h-right: 0px;
+
+    .document-fields__sidebar-fields:has(> .render-fields:not(:empty)) {
+      margin: calc(var(--base) * 1.5) var(--gutter-h) 24px 20px;
+    }
+  }
+}
+
+// The user page: its fields, then the email and password box.
+.collection-edit--users .document-fields__fields {
+  margin-bottom: 20px;
+}
+
+.auth-fields {
+  @include form-panel;
+}
+
+.expense-page .training-report__stats {
+  --training-accent: var(--section);
+}
+
+.training-form {
+  --theme-input-bg: var(--theme-elevation-0);
+}
+
+// Tabs as pills in the section's colour.
+.tabs-field {
+  margin: 0;
+
+  &:not(:first-child) {
+    margin-top: 24px;
+  }
+}
+
+// Payload fades scrolling tabs into the page colour, which shows as a patch on the header.
+.doc-tabs::before,
+.doc-tabs::after {
+  display: none;
+}
+
+.tabs-field__tabs {
+  gap: 4px;
+  border-bottom: 0;
+
+  &::before,
+  &::after {
+    display: none;
+  }
+}
+
+.tabs-field__tab-button {
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  color: var(--theme-elevation-650);
+  opacity: 1;
+
+  &::after {
+    display: none;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--section, var(--monip-accent-text)) 10%, transparent);
+  }
+}
+
+.tabs-field__tab-button--active {
+  border-color: color-mix(in srgb, var(--section, var(--monip-accent-text)) 45%, transparent);
+  background: color-mix(in srgb, var(--section, var(--monip-accent-text)) 16%, transparent);
+  color: var(--section-text, var(--monip-accent-text));
+  font-weight: 600;
+}
+
+// Titled groups inside a form are boxes of their own; untitled ones add nothing.
+.document-fields .group-field {
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+
+  &:has(> .group-field__wrap > .group-field__header .group-field__title) {
+    padding: 20px;
+    border: 1px solid var(--admin-line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--theme-text) 2%, transparent);
+  }
+}
+
+.document-fields .collapsible,
+.document-fields .collapsible__content {
+  border-radius: 12px;
+}
+
+.document-fields .collapsible__content {
+  background: none;
+}
+
+// Training types as picture cards; the chosen one is outlined.
+.training-form__types:has(.training-form__type) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+
+  legend {
+    margin-bottom: 8px;
+  }
+
+  // Beside Trainer where the form has at least three columns.
+  @media (min-width: 1200px) {
+    grid-column: span 3;
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.training-form__type {
+  padding: 12px 14px;
+  border: 2px solid var(--admin-line);
+  border-radius: 12px;
+  background: var(--theme-elevation-0);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--training-accent) 50%, transparent);
+  }
+
+  &:has(:checked) {
+    border-color: var(--training-accent);
+    background: var(--training-tint);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--training-accent);
+    outline-offset: 2px;
+  }
+
+  input {
+    accent-color: var(--training-accent);
+  }
+}
+
+.training-form__type-icon {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: 4px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--training-accent) 18%, transparent);
+  color: var(--training-accent);
+
+  span::before {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+// Nothing to show yet: the page's icon above the message.
+.training-report__empty,
+.empty-list-hint {
+  position: relative;
+  padding: 120px 24px 28px;
+  border: 1px dashed var(--theme-elevation-250);
+  border-radius: 14px;
+  background: var(--admin-panel);
+  color: var(--theme-elevation-650);
+  text-align: center;
+
+  &::before,
+  &::after {
+    position: absolute;
+    top: 30px;
+    left: calc(50% - 36px);
+    width: 72px;
+    height: 72px;
+  }
+
+  &::before {
+    content: "";
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--section) 18%, transparent);
+  }
+
+  &::after {
+    @include icon(72px);
+
+    color: var(--section-text);
+    mask-size: 34px;
+  }
 }

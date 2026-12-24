@@ -156,7 +156,7 @@ export async function TrainingReportView({ initPageResult, params, searchParams 
                   Download PDF
                 </a>
               </div>
-              {!hasRows && <p className="training-report__empty">No training sessions in these months.</p>}
+              {!hasRows && <p className="training-report__empty">No training sessions in these months. Try other months or another trainer.</p>}
               {hasRows && <ReportStats totals={report.totals} />}
               {hasRows &&
                 report.groups.map((group) => (

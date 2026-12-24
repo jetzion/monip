@@ -2342,11 +2342,6 @@ button.training-mini__line {
 .training-form__type-icon {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-
-  &::after {
-    content: "-";
-  }
 
   span::before {
     @include type-icon(20px);

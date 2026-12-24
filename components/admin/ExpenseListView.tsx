@@ -66,7 +66,7 @@ export async function ExpenseListView({ payload, user, searchParams }: ListViewS
       <ExpenseExport today={new Date().toISOString().slice(0, 10)} api={payload.config.routes.api} />
       <ExpenseFilters params={params} claimants={claimants} />
       {reports.docs.length === 0 ? (
-        <p className="training-report__empty">{isFiltered ? "No reports match these filters." : "No expense reports yet. Start one with New report."}</p>
+        <p className="training-report__empty">{isFiltered ? "No reports match these filters. Try another status or other dates." : "No expense reports yet. Start one with New report."}</p>
       ) : (
         <table className="expense-table">
           <thead>

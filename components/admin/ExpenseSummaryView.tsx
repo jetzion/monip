@@ -143,7 +143,7 @@ export async function ExpenseSummaryView({ initPageResult, params, searchParams 
             {checked.error}
           </p>
         )}
-        {summary && !summary.totals.expenses && <p className="training-report__empty">No approved or paid expenses in these dates.</p>}
+        {summary && !summary.totals.expenses && <p className="training-report__empty">No approved or paid expenses in these dates. Try an earlier first day.</p>}
         {summary && summary.totals.expenses > 0 && (
           <>
             <Stats totals={summary.totals} />
