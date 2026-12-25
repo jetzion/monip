@@ -44,6 +44,16 @@ describe("private receipt storage", () => {
     expect(await response.text()).toBe("photo");
   });
 
+  it("only downloads files a browser should not open, such as an SVG", async () => {
+    const disposition = async (contentType: string) => {
+      blob.get.mockResolvedValue({ statusCode: 200, stream: new Blob(["x"]).stream(), blob: { contentType, size: 1 } });
+      return (await serve()).headers.get("Content-Disposition");
+    };
+    expect(await disposition("image/svg+xml")).toBe("attachment");
+    expect(await disposition("text/plain")).toBe("attachment");
+    expect(await disposition("application/pdf")).toBeNull();
+  });
+
   it("answers 404 for a missing file", async () => {
     blob.get.mockResolvedValue(null);
     expect((await serve()).status).toBe(404);

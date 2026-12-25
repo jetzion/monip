@@ -20,6 +20,10 @@ export const EMPTY_HINTS: Record<string, { title: string; text: string }> = {
     title: "No client logos yet",
     text: "Add a client with its logo. Publish only clients MONIP has approval to name.",
   },
+  "product-concepts": {
+    title: "No product concepts yet",
+    text: "Add an idea with images, a description, or both, then start its review.",
+  },
   offices: {
     title: "No offices yet",
     text: "Add an office to show it on the About page map and list.",

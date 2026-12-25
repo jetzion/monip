@@ -46,3 +46,7 @@ pnpm-debug.log*
 
 # Payload local expense receipt uploads (private)
 /receipts/
+
+# Payload local product concept uploads (private)
+/concept-files/
+/concept-quotes/

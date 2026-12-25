@@ -10,6 +10,8 @@ import { fileURLToPath } from "url";
 
 import { Categories } from "./collections/Categories";
 import { Clients } from "./collections/Clients";
+import { ConceptFiles } from "./collections/ConceptFiles";
+import { ConceptQuotes } from "./collections/ConceptQuotes";
 import { CruiseSailings } from "./collections/CruiseSailings";
 import { ExpenseReports } from "./collections/ExpenseReports";
 import { Inquiries } from "./collections/Inquiries";
@@ -17,6 +19,7 @@ import { Media } from "./collections/Media";
 import { Offices } from "./collections/Offices";
 import { Pages } from "./collections/Pages";
 import { PortTimeZones } from "./collections/PortTimeZones";
+import { ProductConcepts } from "./collections/ProductConcepts";
 import { Products } from "./collections/Products";
 import { Services } from "./collections/Services";
 import { SuccessStories } from "./collections/SuccessStories";
@@ -32,6 +35,7 @@ import { TrainingCosts } from "./globals/TrainingCosts";
 import { TrainingPlan } from "./globals/TrainingPlan";
 import { TrainingPreferences } from "./globals/TrainingPreferences";
 import { Home } from "./globals/Home";
+import { MAX_FILE_MB } from "./lib/concepts/files";
 import { privateBlobAdapter } from "./lib/receipts/private-blob";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -47,11 +51,13 @@ if (process.env.VERCEL && !process.env.BLOB_READ_WRITE_TOKEN) {
   throw new Error("BLOB_READ_WRITE_TOKEN is required on Vercel.");
 }
 
-// The private Blob store for expense receipts; connected to Production only.
+// The private Blob store for expense receipts and product concept files; connected to Production only.
 const receiptsStoreId = process.env.RECEIPTS_STORE_ID;
 if (process.env.VERCEL_ENV === "production" && !receiptsStoreId) {
   throw new Error("RECEIPTS_STORE_ID is required in production.");
 }
+
+const privateAdapter = receiptsStoreId ? privateBlobAdapter(receiptsStoreId) : null;
 
 const resendKey = process.env.RESEND_API_KEY;
 
@@ -110,8 +116,8 @@ export default buildConfig({
       ],
     },
   },
-  // Order sets the admin menu: Inbox, Website, Training, Expenses, then Settings.
-  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, ExpenseReports, Receipts, Users, ProfilePhotos, TrainingPlans],
+  // Order sets the admin menu: Inbox, Website, Training, Product Concepts, Expenses, then Settings.
+  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, ProductConcepts, ConceptFiles, ConceptQuotes, ExpenseReports, Receipts, Users, ProfilePhotos, TrainingPlans],
   globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences, ExpensePolicy],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),
@@ -132,6 +138,8 @@ export default buildConfig({
       })
     : undefined,
   sharp,
+  // Payload's own limit is 20 MB; a little over ours, so people see our message (lib/concepts/files.ts).
+  upload: { limits: { fileSize: (MAX_FILE_MB + 1) * 1024 * 1024 } },
   plugins: [
     // Disabled (local disk) when no token is set. alwaysInsertFields keeps the
     // database schema identical with and without Blob, so migrations match.
@@ -154,11 +162,15 @@ export default buildConfig({
       alwaysInsertFields: true,
       addRandomSuffix: true,
     }),
-    // Expense receipts: a separate private store (local disk without one).
+    // Expense receipts and product concept files: a separate private store (local disk without one).
     cloudStoragePlugin({
       enabled: Boolean(receiptsStoreId),
       alwaysInsertFields: true,
-      collections: { receipts: { adapter: receiptsStoreId ? privateBlobAdapter(receiptsStoreId) : null } },
+      collections: {
+        receipts: { adapter: privateAdapter },
+        "concept-files": { adapter: privateAdapter, prefix: "concept-files" },
+        "concept-quotes": { adapter: privateAdapter, prefix: "concept-quotes" },
+      },
     }),
   ],
 });

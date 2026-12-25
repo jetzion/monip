@@ -2559,7 +2559,7 @@ button.training-mini__line {
 
 // Section colours: each admin menu group has its own colour, used for its menu
 // heading, its dashboard cards and counts, and the stripe at the top of its pages.
-// Inbox gold, Website indigo, Training teal, Expenses purple, Settings red. --section is the
+// Inbox gold, Website indigo, Training teal, Product Concepts green, Expenses purple, Settings red. --section is the
 // accent (edges, stripes, dots); --section-text is the shade for text (4.5:1).
 :root {
   --section-inbox: #f5a524;
@@ -2568,6 +2568,8 @@ button.training-mini__line {
   --section-website-text: var(--monip-indigo);
   --section-training: var(--training-accent);
   --section-training-text: var(--training-accent);
+  --section-concepts: #4d7c0f;
+  --section-concepts-text: #446d0d;
   --section-expenses: #8b3f8f;
   --section-expenses-text: #8b3f8f;
   --section-settings: #e3260f;
@@ -2578,6 +2580,8 @@ html[data-theme="dark"] {
   --section-inbox-text: #f5c26b;
   --section-website: #7f91e0;
   --section-website-text: #9fb0ec;
+  --section-concepts: #a3cf5b;
+  --section-concepts-text: #bfe07f;
   --section-expenses: #c987cd;
   --section-expenses-text: #dcaadf;
   --section-settings: #f4694f;
@@ -2594,6 +2598,7 @@ $sections: (
   inbox: (label: Inbox, slugs: (inquiries)),
   website: (label: Website, slugs: (pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation)),
   training: (label: Training, slugs: (training-sessions, cruise-sailings, trainers, port-time-zones, training-costs)),
+  concepts: (label: "Product Concepts", slugs: (product-concepts)),
   expenses: (label: Expenses, slugs: (expense-reports, expense-policy)),
   settings: (label: Settings, slugs: (users, profile-photos)),
 );
@@ -2612,7 +2617,7 @@ $sections: (
     @include section($name);
   }
 
-  #nav-group-#{map-get($section, label)},
+  [id="nav-group-#{map-get($section, label)}"],
   .collections__group:has(#{$cards}),
   .dashboard-overview__stats [data-section="#{$name}"] {
     @include section($name);
@@ -3454,3 +3459,130 @@ html[data-theme="dark"] .dashboard-overview__banner {
 
 // The admin look, last so it wins over the rules above.
 @include meta.load-css("./admin-theme");
+
+// Product Concepts: the status panel beside a concept, and the statuses' colours.
+.concept-status {
+  display: grid;
+  gap: 12px;
+
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    margin: 12px 0 0;
+    font-size: 16px;
+  }
+}
+
+.concept-status__help {
+  color: var(--theme-elevation-650);
+}
+
+.concept-status__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.concept-status__ask {
+  display: grid;
+  gap: 8px;
+
+  .training-form__time {
+    width: 100%;
+  }
+
+  .concept-status__buttons {
+    margin-top: 4px;
+  }
+}
+
+// The conversation with the AI product manager.
+.concept-chat {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  ol {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.concept-chat__entry {
+  padding: 14px 16px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+}
+
+.concept-chat__entry--ai {
+  border-inline-start: 4px solid var(--section);
+}
+
+.concept-chat__entry--staff {
+  margin-inline-start: 10%;
+  background: var(--theme-elevation-50);
+}
+
+.concept-chat__by {
+  color: var(--theme-elevation-650);
+}
+
+.concept-chat__text {
+  margin-top: 6px !important;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.concept-chat__ready {
+  color: var(--section-text);
+  font-weight: 600;
+}
+
+.concept-row {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.concept-row__tag--blocking {
+  --pill-color: #b91c1c;
+}
+
+.concept-row__tag--decision {
+  --pill-color: #15803d;
+}
+
+.concept-row__tag--assumption {
+  --pill-color: #b45309;
+}
+
+.concept-row__tag--recommendation {
+  --pill-color: #2563eb;
+}
+
+.status-pill--inDiscovery {
+  --pill-color: #2563eb;
+}
+
+.status-pill--readyForApproval,
+.status-pill--onHold {
+  --pill-color: #b45309;
+}
+
+.status-pill--readyForFactory {
+  --pill-color: #15803d;
+}
+
+.status-pill--withFactory {
+  --pill-color: #0f766e;
+}

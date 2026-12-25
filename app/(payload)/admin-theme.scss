@@ -58,7 +58,7 @@ html[data-theme="dark"] {
 }
 
 $slugs: inquiries, pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation,
-  training-sessions, cruise-sailings, trainers, port-time-zones, training-costs, expense-reports, expense-policy, users, profile-photos;
+  training-sessions, cruise-sailings, trainers, port-time-zones, training-costs, product-concepts, expense-reports, expense-policy, users, profile-photos;
 
 @each $slug in $slugs {
   .nav #nav-#{$slug},

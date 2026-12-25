@@ -38,6 +38,9 @@ export const claimsExpenses = (req: PayloadRequest): boolean => {
   return role !== null && role !== "editor";
 };
 
+/** Everyone but editors uses Product Concepts. */
+export const usesConcepts = claimsExpenses;
+
 /**
  * Who sees expense reports and receipts, by the field holding whose they are: admins
  * all; supervisors also trainers' and employees' once submitted (not drafts);

@@ -80,6 +80,9 @@ export interface Config {
     'cruise-sailings': CruiseSailing;
     trainers: Trainer;
     'port-time-zones': PortTimeZone;
+    'product-concepts': ProductConcept;
+    'concept-files': ConceptFile;
+    'concept-quotes': ConceptQuote;
     'expense-reports': ExpenseReport;
     receipts: Receipt;
     users: User;
@@ -90,7 +93,11 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    'product-concepts': {
+      quotes: 'concept-quotes';
+    };
+  };
   collectionsSelect: {
     inquiries: InquiriesSelect<false> | InquiriesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -105,6 +112,9 @@ export interface Config {
     'cruise-sailings': CruiseSailingsSelect<false> | CruiseSailingsSelect<true>;
     trainers: TrainersSelect<false> | TrainersSelect<true>;
     'port-time-zones': PortTimeZonesSelect<false> | PortTimeZonesSelect<true>;
+    'product-concepts': ProductConceptsSelect<false> | ProductConceptsSelect<true>;
+    'concept-files': ConceptFilesSelect<false> | ConceptFilesSelect<true>;
+    'concept-quotes': ConceptQuotesSelect<false> | ConceptQuotesSelect<true>;
     'expense-reports': ExpenseReportsSelect<false> | ExpenseReportsSelect<true>;
     receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -818,6 +828,236 @@ export interface PortTimeZone {
   createdAt: string;
 }
 /**
+ * Product ideas, from the first submission to factory review.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-concepts".
+ */
+export interface ProductConcept {
+  id: number;
+  name: string;
+  /**
+   * What the product is, who it is for, and how it is used. Add images, a description, or both.
+   */
+  description?: string | null;
+  /**
+   * JPG, PNG, WebP, PDF, SVG, AI, EPS, STEP, DXF, or DWG, up to 25 MB each. Everyone who uses Product Concepts can open them: add factory quotes under Quotes instead.
+   */
+  files?:
+    | {
+        file: number | ConceptFile;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Questions still to answer. Blocking items must be resolved before approval. The AI keeps this list; remove or correct anything that is wrong.
+   */
+  openItems?:
+    | {
+        text: string;
+        askedOf: 'salesperson' | 'customer' | 'supplier' | 'specialist';
+        blocking?: boolean | null;
+        byStaff?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * What is agreed, assumed, and recommended so far. The AI keeps it up to date and never changes an entry you edited.
+   */
+  decisions?:
+    | {
+        kind: 'decision' | 'assumption' | 'recommendation';
+        text: string;
+        byStaff?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  customerName?: string | null;
+  targetCost?: number | null;
+  factoryName?: string | null;
+  sentOn?: string | null;
+  factoryQuestions?: string | null;
+  sampleResults?: string | null;
+  quotes?: {
+    docs?: (number | ConceptQuote)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  status: 'draft' | 'inDiscovery' | 'readyForApproval' | 'readyForFactory' | 'withFactory' | 'onHold' | 'closed';
+  revision: number;
+  submitter?: (number | null) | User;
+  submitterName?: string | null;
+  pausedFrom?: ('draft' | 'inDiscovery' | 'readyForApproval' | 'readyForFactory' | 'withFactory') | null;
+  conversation?:
+    | {
+        from: 'staff' | 'ai';
+        at: string;
+        byName?: string | null;
+        text: string;
+        ready?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  outcome?: ('production' | 'notGoingAhead') | null;
+  history?:
+    | {
+        action:
+          | 'start-review'
+          | 'request-approval'
+          | 'withdraw'
+          | 'approve'
+          | 'return'
+          | 'send'
+          | 'revise'
+          | 'hold'
+          | 'resume'
+          | 'close'
+          | 'reopen';
+        at: string;
+        by?: (number | null) | User;
+        byName?: string | null;
+        comment?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-files".
+ */
+export interface ConceptFile {
+  id: number;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-quotes".
+ */
+export interface ConceptQuote {
+  id: number;
+  concept: number | ProductConcept;
+  factoryName: string;
+  amount: number;
+  currency: 'USD' | 'CNY' | 'EUR' | 'HKD' | 'GBP';
+  quantity?: number | null;
+  quotedOn: string;
+  note?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  /**
+   * Job title, for example Training Manager.
+   */
+  title?: string | null;
+  /**
+   * For example +1 305 555 0100. Seen only by admins and this user.
+   */
+  phone?: string | null;
+  /**
+   * The MONIP office this person works from.
+   */
+  office?: (number | null) | Office;
+  /**
+   * Type a city to find it. Training session details then also show this time.
+   */
+  timeZone?: string | null;
+  role: 'admin' | 'editor' | 'trainer' | 'supervisor' | 'employee';
+  /**
+   * This person's record under Trainers.
+   */
+  trainer?: (number | null) | Trainer;
+  /**
+   * Turn off to sign this person out and stop them signing in. Nothing is deleted.
+   */
+  active?: boolean | null;
+  /**
+   * Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square.
+   */
+  photo?: (number | null) | ProfilePhoto;
+  /**
+   * Private: only admins see these notes.
+   */
+  adminNotes?: string | null;
+  name?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "profile-photos".
+ */
+export interface ProfilePhoto {
+  id: number;
+  /**
+   * Who uploaded the photo.
+   */
+  owner?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "expense-reports".
  */
@@ -955,92 +1195,6 @@ export interface ExpenseReport {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  firstName?: string | null;
-  lastName?: string | null;
-  /**
-   * Job title, for example Training Manager.
-   */
-  title?: string | null;
-  /**
-   * For example +1 305 555 0100. Seen only by admins and this user.
-   */
-  phone?: string | null;
-  /**
-   * The MONIP office this person works from.
-   */
-  office?: (number | null) | Office;
-  /**
-   * Type a city to find it. Training session details then also show this time.
-   */
-  timeZone?: string | null;
-  role: 'admin' | 'editor' | 'trainer' | 'supervisor' | 'employee';
-  /**
-   * This person's record under Trainers.
-   */
-  trainer?: (number | null) | Trainer;
-  /**
-   * Turn off to sign this person out and stop them signing in. Nothing is deleted.
-   */
-  active?: boolean | null;
-  /**
-   * Shown in the account menu instead of initials. JPEG, PNG, or WebP; cropped square.
-   */
-  photo?: (number | null) | ProfilePhoto;
-  /**
-   * Private: only admins see these notes.
-   */
-  adminNotes?: string | null;
-  name?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "profile-photos".
- */
-export interface ProfilePhoto {
-  id: number;
-  /**
-   * Who uploaded the photo.
-   */
-  owner?: (number | null) | User;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "receipts".
  */
 export interface Receipt {
@@ -1155,6 +1309,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'port-time-zones';
         value: number | PortTimeZone;
+      } | null)
+    | ({
+        relationTo: 'product-concepts';
+        value: number | ProductConcept;
+      } | null)
+    | ({
+        relationTo: 'concept-files';
+        value: number | ConceptFile;
+      } | null)
+    | ({
+        relationTo: 'concept-quotes';
+        value: number | ConceptQuote;
       } | null)
     | ({
         relationTo: 'expense-reports';
@@ -1534,6 +1700,118 @@ export interface PortTimeZonesSelect<T extends boolean = true> {
   rideshareFare?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-concepts_select".
+ */
+export interface ProductConceptsSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  files?:
+    | T
+    | {
+        file?: T;
+        note?: T;
+        id?: T;
+      };
+  openItems?:
+    | T
+    | {
+        text?: T;
+        askedOf?: T;
+        blocking?: T;
+        byStaff?: T;
+        id?: T;
+      };
+  decisions?:
+    | T
+    | {
+        kind?: T;
+        text?: T;
+        byStaff?: T;
+        id?: T;
+      };
+  customerName?: T;
+  targetCost?: T;
+  factoryName?: T;
+  sentOn?: T;
+  factoryQuestions?: T;
+  sampleResults?: T;
+  quotes?: T;
+  status?: T;
+  revision?: T;
+  submitter?: T;
+  submitterName?: T;
+  pausedFrom?: T;
+  conversation?:
+    | T
+    | {
+        from?: T;
+        at?: T;
+        byName?: T;
+        text?: T;
+        ready?: T;
+        id?: T;
+      };
+  outcome?: T;
+  history?:
+    | T
+    | {
+        action?: T;
+        at?: T;
+        by?: T;
+        byName?: T;
+        comment?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-files_select".
+ */
+export interface ConceptFilesSelect<T extends boolean = true> {
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-quotes_select".
+ */
+export interface ConceptQuotesSelect<T extends boolean = true> {
+  concept?: T;
+  factoryName?: T;
+  amount?: T;
+  currency?: T;
+  quantity?: T;
+  quotedOn?: T;
+  note?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

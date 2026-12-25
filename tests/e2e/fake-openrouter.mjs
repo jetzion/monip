@@ -1,7 +1,8 @@
 /**
  * Stands in for OpenRouter in the e2e tests (playwright.config.ts), so no test calls the
- * real AI. Reads every receipt photo as the same meal and cannot read PDFs; anything else
- * is unavailable.
+ * real AI. Reads every receipt photo as the same meal and cannot read PDFs. As the product
+ * manager for concepts, it asks for the size, then is satisfied; "fail" makes it unavailable,
+ * and it repeats in its reply what it was sent. Anything else is unavailable.
  */
 import { createServer } from "node:http";
 
@@ -18,13 +19,36 @@ const MEAL = {
 };
 const UNREADABLE = { merchant: null, date: null, currency: null, total: null, category: null, items: [] };
 
+const words = ({ content }) => (Array.isArray(content) ? content.map((part) => part.text ?? `[${part.type}]`).join("\n") : content);
+
+function discovery(messages) {
+  const sent = messages.slice(1).map(words).join("\n---\n");
+  const last = words(messages.at(-1));
+  if (last === "fail") return null;
+  const isAnswered = messages.length > 2;
+  return {
+    reply: `${isAnswered ? "Thank you. This looks ready." : "What size is it?"}\n\nSENT:\n${sent}`,
+    decisions: [{ kind: "decision", text: "It is a bag." }, ...(isAnswered ? [{ kind: "decision", text: last.slice(0, 100) }] : [])],
+    openItems: isAnswered ? [{ text: "Exact color code", blocking: false, askedOf: "supplier" }] : [{ text: "Size of the bag", blocking: true, askedOf: "salesperson" }],
+    ready: isAnswered,
+  };
+}
+
 createServer(async (request, response) => {
   if (request.method === "GET") return response.end("ok");
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const body = JSON.parse(Buffer.concat(chunks).toString());
-  if (body.response_format?.json_schema?.name !== "receipt") return response.writeHead(503).end();
+  const reply = (content) => {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ model: "fake", choices: [{ message: { content: JSON.stringify(content) } }] }));
+  };
+  const asked = body.response_format?.json_schema?.name;
+  if (asked === "concept_discovery") {
+    const answer = discovery(body.messages);
+    return answer ? reply(answer) : response.writeHead(503).end();
+  }
+  if (asked !== "receipt") return response.writeHead(503).end();
   const isPdf = body.messages.some(({ content }) => Array.isArray(content) && content.some((part) => part.type === "file"));
-  response.writeHead(200, { "Content-Type": "application/json" });
-  response.end(JSON.stringify({ model: "fake", choices: [{ message: { content: JSON.stringify(isPdf ? UNREADABLE : MEAL) } }] }));
+  reply(isPdf ? UNREADABLE : MEAL);
 }).listen(Number(process.argv[2]));

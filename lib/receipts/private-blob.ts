@@ -6,6 +6,17 @@ import { getVercelOidcToken } from "@vercel/oidc";
 /** Keeps receipts out of browser and CDN caches. */
 export const PRIVATE_CACHE_CONTROL = "private, no-store";
 
+/** Files a browser shows; anything else (such as an SVG, which can hold scripts) is only downloaded. */
+const SHOWN = /^(image\/(jpeg|png|webp)|application\/pdf)\b/;
+
+/** Headers for a private file, from its Content-Type. */
+export function privateFileHeaders(headers: Headers): Headers {
+  headers.set("Cache-Control", PRIVATE_CACHE_CONTROL);
+  headers.set("X-Content-Type-Options", "nosniff");
+  if (!SHOWN.test(headers.get("Content-Type") ?? "")) headers.set("Content-Disposition", "attachment");
+  return headers;
+}
+
 /**
  * Stores uploads in a private Vercel Blob store; Payload's own adapter supports only
  * public ones. Files have no public address: they are read back only through Payload's
@@ -37,9 +48,7 @@ export function privateBlobAdapter(storeId: string): Adapter {
       const headers = new Headers(incoming);
       headers.set("Content-Type", file.blob.contentType);
       headers.set("Content-Length", String(file.blob.size));
-      headers.set("Cache-Control", PRIVATE_CACHE_CONTROL);
-      headers.set("X-Content-Type-Options", "nosniff");
-      return new Response(file.stream, { headers });
+      return new Response(file.stream, { headers: privateFileHeaders(headers) });
     },
   });
 }
