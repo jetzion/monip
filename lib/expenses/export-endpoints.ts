@@ -10,7 +10,7 @@ import { expensesWorkbook } from "./workbook";
 const CHUNK = 256 * 1024;
 
 /** Sent in parts: Vercel limits a response sent whole to 4.5 MB, and receipts can come to more. */
-function download(bytes: Uint8Array, type: string, filename: string) {
+export function download(bytes: Uint8Array, type: string, filename: string) {
   let sent = 0;
   const body = new ReadableStream<Uint8Array>({
     pull(controller) {

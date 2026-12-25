@@ -25,3 +25,8 @@ export function OpenItemLabel() {
   const who = ASKED_OF.find(({ value }) => value === data.askedOf)?.label;
   return <Label tag={data.blocking ? `Blocking: ${who}` : who} tone={data.blocking ? "blocking" : "open"} text={data.text} byStaff={data.byStaff} />;
 }
+
+export function SectionLabel() {
+  const { data, rowNumber } = useRowLabel<{ title?: string }>();
+  return <span className="concept-row">{`${(rowNumber ?? 0) + 1}. ${data.title || "New section"}`}</span>;
+}

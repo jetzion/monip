@@ -6,7 +6,7 @@ A new admin section where MONIP staff turn a product idea into a specification t
 - **Part 2** holds the instructions for the AI product manager.
 - **Part 3** covers testing and build order.
 
-**Status:** steps 1 (Concepts) and 2 (AI discovery) are built locally on the branch `product-concepts`, 2026-12-25. Not deployed.
+**Status:** steps 1 (Concepts), 2 (AI discovery), and 3 (Specification) are built locally on the branch `product-concepts`, 2026-12-25. Not deployed.
 
 ---
 
@@ -101,6 +101,9 @@ Staff can correct the decision record and open items by hand. The AI cannot chan
 - Before approval, a preview is marked **Draft: not approved**. The final PDF shows the revision, approver, and approval date.
 - It never includes the customer name, the internal conversation, or internal comments.
 - It leaves out the target cost unless the person downloading ticks **Include target cost**.
+- Staff can correct the draft before asking for approval. If the concept changes after drafting, it must be drafted again; the AI keeps corrections that still agree with the record.
+- Staff choose which files go in it and label each one **Illustrative** or **Approved look**. Pictures are printed; other files are listed and sent separately.
+- The customer's and factory's names are removed from its text automatically. Names inside a picture are not: leave that picture out.
 - Staff send it to the factory themselves. The app does not contact factories, and factories do not get accounts.
 
 ## 9. Emails

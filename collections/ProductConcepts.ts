@@ -3,10 +3,13 @@ import type { Access, CollectionConfig, FieldAccess } from "payload";
 import { isAdmin, isAdminField, usesConcepts } from "../access/roles";
 import { conceptActionEndpoints } from "../lib/concepts/action-endpoint";
 import { discussEndpoint } from "../lib/concepts/discuss-endpoint";
+import { draftEndpoint } from "../lib/concepts/draft-endpoint";
 import { MAX_FILE_MB, MAX_FILES } from "../lib/concepts/files";
-import { deleteFiles, deleteQuotes, prepareConcept } from "../lib/concepts/hooks";
+import { deleteFiles, deleteParts, prepareConcept } from "../lib/concepts/hooks";
 import { CONCEPT_ACTIONS, CONCEPT_STATUSES, type ConceptStatus, DETAIL_STATUSES, OUTCOMES, PROGRESS_STATUSES } from "../lib/concepts/options";
 import { ASKED_OF, DECISION_KINDS } from "../lib/concepts/record";
+import { MAX_NOTE, MAX_SECTION, MAX_SECTIONS, STANDINGS } from "../lib/concepts/spec";
+import { specEndpoint } from "../lib/concepts/spec-endpoint";
 
 const never: FieldAccess = () => false;
 /** Set by the server (lib/concepts), never by the person saving. */
@@ -28,6 +31,7 @@ const canEdit: Access = ({ req }) => {
 
 /** Once the review has started. */
 const isReviewed = (data: Partial<{ status: string }>) => Boolean(data?.status) && data.status !== "draft";
+const hasSpec = (data: Partial<{ spec: { sections?: unknown[] | null } | null }>) => Boolean(data?.spec?.sections?.length);
 const isAfterApproval = (data: Partial<{ sentOn: string | null }>) => Boolean(data?.sentOn);
 
 /**
@@ -49,8 +53,8 @@ export const ProductConcepts: CollectionConfig = {
   defaultSort: "-updatedAt",
   disableDuplicate: true,
   access: { read: ({ req }) => usesConcepts(req), create: ({ req }) => usesConcepts(req), update: canEdit, delete: isAdmin },
-  endpoints: [...conceptActionEndpoints, discussEndpoint],
-  hooks: { beforeChange: [prepareConcept], beforeDelete: [deleteQuotes], afterDelete: [deleteFiles] },
+  endpoints: [...conceptActionEndpoints, discussEndpoint, draftEndpoint, specEndpoint],
+  hooks: { beforeChange: [prepareConcept], beforeDelete: [deleteParts], afterDelete: [deleteFiles] },
   fields: [
     {
       // Status, the buttons this person can use, and the history.
@@ -59,6 +63,31 @@ export const ProductConcepts: CollectionConfig = {
       admin: { position: "sidebar", components: { Field: "/components/admin/ConceptStatus#ConceptStatus" } },
     },
     { name: "conversationPanel", type: "ui", admin: { components: { Field: "/components/admin/ConceptConversation#ConceptConversation" } } },
+    { name: "specPanel", type: "ui", admin: { components: { Field: "/components/admin/ConceptSpecification#ConceptSpecification" } } },
+    {
+      name: "spec",
+      label: "Draft specification",
+      type: "group",
+      access: details,
+      admin: { condition: hasSpec, description: "Written by the AI for the factory. Correct anything that is wrong, then save." },
+      fields: [
+        { name: "changes", label: "Changes since the last revision", type: "textarea", maxLength: MAX_NOTE, admin: { condition: (data) => data?.revision > 1 } },
+        {
+          name: "sections",
+          labels: { singular: "Section", plural: "Sections" },
+          type: "array",
+          maxRows: MAX_SECTIONS,
+          admin: { initCollapsed: true, components: { RowLabel: "/components/admin/ConceptRowLabel#SectionLabel" } },
+          fields: [
+            { name: "title", type: "text", required: true, maxLength: 200 },
+            { name: "text", type: "textarea", required: true, maxLength: MAX_SECTION, admin: { rows: 10, description: 'Start a line with "- " to make a list.' } },
+          ],
+        },
+        { name: "readiness", label: "Readiness note", type: "textarea", maxLength: MAX_NOTE },
+      ],
+    },
+    // Whether nothing it was drafted from has changed since.
+    { name: "specIsCurrent", type: "checkbox", ...setByServer },
     { name: "name", type: "text", required: true, maxLength: 200, access: details },
     {
       name: "description",
@@ -80,6 +109,19 @@ export const ProductConcepts: CollectionConfig = {
       fields: [
         { name: "file", type: "upload", relationTo: "concept-files", required: true },
         { name: "note", label: "What it shows", type: "text", maxLength: 300 },
+        {
+          type: "row",
+          fields: [
+            { name: "standing", label: "Label for the factory", type: "select", required: true, defaultValue: "illustrative", options: [...STANDINGS] },
+            {
+              name: "inSpec",
+              label: "Include in the specification",
+              type: "checkbox",
+              defaultValue: true,
+              admin: { description: "Leave out anything that names the customer." },
+            },
+          ],
+        },
       ],
     },
     {

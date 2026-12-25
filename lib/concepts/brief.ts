@@ -1,15 +1,13 @@
 import type { PayloadRequest } from "payload";
-import sharp from "sharp";
 
 import type { ConceptFile, ProductConcept } from "../../payload-types";
 import type { ContentPart, ModelMessage } from "../chat/openrouter";
 import { privateFileBytes } from "../receipts/file";
+import { IMAGE_TYPES, toJpeg } from "./image";
 
 /** Files shown to the AI each time; more cost more and rarely add anything. */
 const MAX_SHOWN = 12;
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
-const MAX_SIDE = 1568;
-const IMAGES = ["image/jpeg", "image/png", "image/webp"];
 
 const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -20,19 +18,18 @@ export function withoutNames(text: string, { customerName, factoryName }: Pick<P
   return hide(hide(text, customerName, "[customer]"), factoryName, "[factory]");
 }
 
-const shown = ({ mimeType, filesize }: ConceptFile) => IMAGES.includes(mimeType ?? "") || (mimeType === "application/pdf" && (filesize ?? 0) <= MAX_PDF_BYTES);
+/** The concept's name for those outside MONIP: "Acme bag" becomes "bag". */
+export const publicName = (concept: Pick<ProductConcept, "name" | "customerName" | "factoryName">) =>
+  withoutNames(concept.name, concept).replace(/\[(customer|factory)\]/g, " ").replace(/\s+/g, " ").trim() || "Product";
+
+const shown = ({ mimeType, filesize }: ConceptFile) => IMAGE_TYPES.includes(mimeType ?? "") || (mimeType === "application/pdf" && (filesize ?? 0) <= MAX_PDF_BYTES);
 
 async function filePart(file: ConceptFile, name: string, req: PayloadRequest): Promise<ContentPart> {
   const bytes = await privateFileBytes("concept-files", file, req);
   if (file.mimeType === "application/pdf") {
     return { type: "file", file: { filename: `${name}.pdf`, file_data: `data:application/pdf;base64,${bytes.toString("base64")}` } };
   }
-  const jpeg = await sharp(bytes)
-    .rotate()
-    .resize(MAX_SIDE, MAX_SIDE, { fit: "inside", withoutEnlargement: true })
-    .flatten({ background: "#ffffff" })
-    .jpeg({ quality: 85 })
-    .toBuffer();
+  const jpeg = await toJpeg(bytes);
   return { type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpeg.toString("base64")}` } };
 }
 
@@ -40,10 +37,11 @@ async function filePart(file: ConceptFile, name: string, req: PayloadRequest): P
 async function fileParts(concept: ProductConcept, req: PayloadRequest): Promise<ContentPart[]> {
   let count = 0;
   const parts: ContentPart[] = [];
-  for (const [index, { file, note }] of (concept.files ?? []).entries()) {
+  for (const [index, { file, note, standing, inSpec }] of (concept.files ?? []).entries()) {
     if (typeof file !== "object") continue;
     const name = `File ${index + 1}`;
-    const about = `${name}${note ? `, described as: ${withoutNames(note, concept)}` : ""}`;
+    const use = inSpec === false ? "left out of the specification" : standing === "approved" ? "approved look" : "illustrative";
+    const about = `${name} (${use})${note ? `, described as: ${withoutNames(note, concept)}` : ""}`;
     const part = shown(file) && count < MAX_SHOWN ? await filePart(file, name, req).catch(() => null) : null;
     if (part) {
       count += 1;

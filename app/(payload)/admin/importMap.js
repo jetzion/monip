@@ -48,6 +48,8 @@ import { TimeZoneField as TimeZoneField_5046baf4a3e2373e016c89ecb0fda7fe } from 
 import { RateCell as RateCell_f6f87838229c7ffd73599936a0b803d2 } from '../../../components/admin/RateCell'
 import { ConceptStatus as ConceptStatus_b898b984e20a3ec54794ff6d3805f0e5 } from '../../../components/admin/ConceptStatus'
 import { ConceptConversation as ConceptConversation_18cfe09a584476d56fcd3077040b6e16 } from '../../../components/admin/ConceptConversation'
+import { ConceptSpecification as ConceptSpecification_d5e2383a07a3669a64fc11e71cef43d9 } from '../../../components/admin/ConceptSpecification'
+import { SectionLabel as SectionLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
 import { OpenItemLabel as OpenItemLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
 import { DecisionLabel as DecisionLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
 import { ConceptStatusCell as ConceptStatusCell_add94c5d2dc4d4e730b772cc7e7efc61 } from '../../../components/admin/ConceptStatusCell'
@@ -124,6 +126,8 @@ export const importMap = {
   "/components/admin/RateCell#RateCell": RateCell_f6f87838229c7ffd73599936a0b803d2,
   "/components/admin/ConceptStatus#ConceptStatus": ConceptStatus_b898b984e20a3ec54794ff6d3805f0e5,
   "/components/admin/ConceptConversation#ConceptConversation": ConceptConversation_18cfe09a584476d56fcd3077040b6e16,
+  "/components/admin/ConceptSpecification#ConceptSpecification": ConceptSpecification_d5e2383a07a3669a64fc11e71cef43d9,
+  "/components/admin/ConceptRowLabel#SectionLabel": SectionLabel_4f108c763091e2928adb8f346c441935,
   "/components/admin/ConceptRowLabel#OpenItemLabel": OpenItemLabel_4f108c763091e2928adb8f346c441935,
   "/components/admin/ConceptRowLabel#DecisionLabel": DecisionLabel_4f108c763091e2928adb8f346c441935,
   "/components/admin/ConceptStatusCell#ConceptStatusCell": ConceptStatusCell_add94c5d2dc4d4e730b772cc7e7efc61,

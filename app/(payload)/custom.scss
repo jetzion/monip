@@ -3499,7 +3499,8 @@ html[data-theme="dark"] .dashboard-overview__banner {
 }
 
 // The conversation with the AI product manager.
-.concept-chat {
+.concept-chat,
+.concept-spec {
   display: grid;
   gap: 12px;
   margin-bottom: 32px;
@@ -3547,6 +3548,20 @@ html[data-theme="dark"] .dashboard-overview__banner {
 .concept-chat__ready {
   color: var(--section-text);
   font-weight: 600;
+}
+
+.concept-spec ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.concept-spec__cost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .concept-row {

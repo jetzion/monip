@@ -12,6 +12,7 @@ import { Categories } from "./collections/Categories";
 import { Clients } from "./collections/Clients";
 import { ConceptFiles } from "./collections/ConceptFiles";
 import { ConceptQuotes } from "./collections/ConceptQuotes";
+import { ConceptRevisions } from "./collections/ConceptRevisions";
 import { CruiseSailings } from "./collections/CruiseSailings";
 import { ExpenseReports } from "./collections/ExpenseReports";
 import { Inquiries } from "./collections/Inquiries";
@@ -117,7 +118,7 @@ export default buildConfig({
     },
   },
   // Order sets the admin menu: Inbox, Website, Training, Product Concepts, Expenses, then Settings.
-  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, ProductConcepts, ConceptFiles, ConceptQuotes, ExpenseReports, Receipts, Users, ProfilePhotos, TrainingPlans],
+  collections: [Inquiries, Pages, Products, Categories, Services, SuccessStories, Clients, Offices, Media, TrainingSessions, CruiseSailings, Trainers, PortTimeZones, ProductConcepts, ConceptFiles, ConceptQuotes, ConceptRevisions, ExpenseReports, Receipts, Users, ProfilePhotos, TrainingPlans],
   globals: [Home, ChatInvitation, TrainingCosts, TrainingPlan, TrainingPreferences, ExpensePolicy],
   editor: lexicalEditor(),
   secret: requireEnv("PAYLOAD_SECRET"),

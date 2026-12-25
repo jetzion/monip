@@ -2,7 +2,7 @@
  * Stands in for OpenRouter in the e2e tests (playwright.config.ts), so no test calls the
  * real AI. Reads every receipt photo as the same meal and cannot read PDFs. As the product
  * manager for concepts, it asks for the size, then is satisfied; "fail" makes it unavailable,
- * and it repeats in its reply what it was sent. Anything else is unavailable.
+ * and it repeats in its reply, and in the specification it drafts, what it was sent. Anything else is unavailable.
  */
 import { createServer } from "node:http";
 
@@ -34,6 +34,16 @@ function discovery(messages) {
   };
 }
 
+/** The specification repeats the last request, which holds the drafts it was sent. */
+const specification = (messages) => ({
+  changes: "A wider lid.",
+  sections: [
+    { title: "Purpose", text: "A bag for shopping." },
+    { title: "Sent", text: messages.slice(1).map(words).join("\n---\n") },
+  ],
+  readiness: "The supplier must confirm the color.",
+});
+
 createServer(async (request, response) => {
   if (request.method === "GET") return response.end("ok");
   const chunks = [];
@@ -48,6 +58,7 @@ createServer(async (request, response) => {
     const answer = discovery(body.messages);
     return answer ? reply(answer) : response.writeHead(503).end();
   }
+  if (asked === "concept_specification") return reply(specification(body.messages));
   if (asked !== "receipt") return response.writeHead(503).end();
   const isPdf = body.messages.some(({ content }) => Array.isArray(content) && content.some((part) => part.type === "file"));
   reply(isPdf ? UNREADABLE : MEAL);

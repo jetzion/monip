@@ -83,6 +83,7 @@ export interface Config {
     'product-concepts': ProductConcept;
     'concept-files': ConceptFile;
     'concept-quotes': ConceptQuote;
+    'concept-revisions': ConceptRevision;
     'expense-reports': ExpenseReport;
     receipts: Receipt;
     users: User;
@@ -115,6 +116,7 @@ export interface Config {
     'product-concepts': ProductConceptsSelect<false> | ProductConceptsSelect<true>;
     'concept-files': ConceptFilesSelect<false> | ConceptFilesSelect<true>;
     'concept-quotes': ConceptQuotesSelect<false> | ConceptQuotesSelect<true>;
+    'concept-revisions': ConceptRevisionsSelect<false> | ConceptRevisionsSelect<true>;
     'expense-reports': ExpenseReportsSelect<false> | ExpenseReportsSelect<true>;
     receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
@@ -835,6 +837,24 @@ export interface PortTimeZone {
  */
 export interface ProductConcept {
   id: number;
+  /**
+   * Written by the AI for the factory. Correct anything that is wrong, then save.
+   */
+  spec?: {
+    changes?: string | null;
+    sections?:
+      | {
+          title: string;
+          /**
+           * Start a line with "- " to make a list.
+           */
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    readiness?: string | null;
+  };
+  specIsCurrent?: boolean | null;
   name: string;
   /**
    * What the product is, who it is for, and how it is used. Add images, a description, or both.
@@ -847,6 +867,11 @@ export interface ProductConcept {
     | {
         file: number | ConceptFile;
         note?: string | null;
+        standing: 'illustrative' | 'approved';
+        /**
+         * Leave out anything that names the customer.
+         */
+        inSpec?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -1056,6 +1081,38 @@ export interface ProfilePhoto {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-revisions".
+ */
+export interface ConceptRevision {
+  id: number;
+  concept: number | ProductConcept;
+  revision: number;
+  name: string;
+  changes?: string | null;
+  sections: {
+    title: string;
+    text: string;
+    id?: string | null;
+  }[];
+  readiness?: string | null;
+  targetCost?: number | null;
+  files?:
+    | {
+        file: number | ConceptFile;
+        number: number;
+        note?: string | null;
+        standing: 'illustrative' | 'approved';
+        id?: string | null;
+      }[]
+    | null;
+  approvedBy?: (number | null) | User;
+  approvedByName: string;
+  approvedAt: string;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1321,6 +1378,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'concept-quotes';
         value: number | ConceptQuote;
+      } | null)
+    | ({
+        relationTo: 'concept-revisions';
+        value: number | ConceptRevision;
       } | null)
     | ({
         relationTo: 'expense-reports';
@@ -1706,6 +1767,20 @@ export interface PortTimeZonesSelect<T extends boolean = true> {
  * via the `definition` "product-concepts_select".
  */
 export interface ProductConceptsSelect<T extends boolean = true> {
+  spec?:
+    | T
+    | {
+        changes?: T;
+        sections?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+            };
+        readiness?: T;
+      };
+  specIsCurrent?: T;
   name?: T;
   description?: T;
   files?:
@@ -1713,6 +1788,8 @@ export interface ProductConceptsSelect<T extends boolean = true> {
     | {
         file?: T;
         note?: T;
+        standing?: T;
+        inSpec?: T;
         id?: T;
       };
   openItems?:
@@ -1812,6 +1889,39 @@ export interface ConceptQuotesSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-revisions_select".
+ */
+export interface ConceptRevisionsSelect<T extends boolean = true> {
+  concept?: T;
+  revision?: T;
+  name?: T;
+  changes?: T;
+  sections?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  readiness?: T;
+  targetCost?: T;
+  files?:
+    | T
+    | {
+        file?: T;
+        number?: T;
+        note?: T;
+        standing?: T;
+        id?: T;
+      };
+  approvedBy?: T;
+  approvedByName?: T;
+  approvedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

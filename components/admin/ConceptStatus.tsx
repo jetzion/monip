@@ -22,9 +22,9 @@ const actionOf = (value: string) => CONCEPT_ACTIONS.find((action) => action.valu
 
 const HELP: Record<Status, string> = {
   draft: "Add a description or images, save, then start the review: the AI product manager gives feedback and asks questions.",
-  inDiscovery: "Answer the AI product manager's questions. Ask for approval when no blocking items are left.",
-  readyForApproval: "Waiting for an admin. Nothing can be changed until it is approved, returned, or withdrawn.",
-  readyForFactory: "Approved. Record when it was sent to the factory. A change starts a new revision.",
+  inDiscovery: "Answer the AI product manager's questions. When no blocking items are left, have it draft the specification, check it, and ask for approval.",
+  readyForApproval: "Waiting for an admin to check the specification. Nothing can be changed until it is approved, returned, or withdrawn.",
+  readyForFactory: "Approved. Download the PDF and send it yourself, then record when it was sent. A change starts a new revision.",
   withFactory: "Record the factory's questions and sample results below. A change to the product starts a new revision.",
   onHold: "Paused. Resume it to continue where it was.",
   closed: "Finished. An admin can reopen it.",

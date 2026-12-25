@@ -293,7 +293,7 @@ If credentials, content, access, or a business decision is missing:
     never hard-code product, category, or story slugs.
 -   OpenRouter is called only on the server (`lib/chat/openrouter.ts`):
     the chat (`app/api/chat`), the chat invitation pick, AI product
-    descriptions, the product manager for concepts (`lib/concepts/discuss-endpoint.ts`;
+    descriptions, the product manager for concepts (`lib/concepts/discuss-endpoint.ts`, `draft-endpoint.ts`;
     only `OPENROUTER_MODEL`), receipt reading (`lib/receipts/read.ts`; only
     `OPENROUTER_MODEL`, never the free models), and the training planner
     (`interpret` and `summarize` endpoints, `lib/training/planner/ai.ts`);
@@ -339,7 +339,9 @@ If credentials, content, access, or a business decision is missing:
     and credential: without them it falls back to that public store.
 -   Product concepts (`monip-group-product-manager-prompt.md`) are confidential: for everyone
     but editors, never public pages, search, the sitemap, or the chat. Their status changes
-    only through `lib/concepts/action-endpoint.ts`. Factory quotes are a separate, admin-only
+    only through `lib/concepts/action-endpoint.ts`. Approved specifications (`concept-revisions`) are
+    written only on approval and never changed; anything a factory or an email gets goes
+    through `snapshotOf` or `publicName`, which remove names. Factory quotes are a separate, admin-only
     collection: never copy them into the concept, its history or files, the AI, the PDF, or
     emails. Concept files and quotes use the private store, like receipts.
 -   Expense emails go only through `emailStaff` (`lib/expenses/notify.ts`), after

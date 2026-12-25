@@ -46,11 +46,19 @@ const read = async (request: APIRequestContext, role: Role, id: number) =>
   (await (await request.get(`${CONCEPTS}/${id}`, { headers: headers[role] })).json()) as Concept;
 const upload = (request: APIRequestContext, role: Role, name: string, buffer: Buffer, mimeType = "application/octet-stream") =>
   request.post(FILES, { headers: headers[role], multipart: { file: { name, mimeType, buffer }, _payload: "{}" } });
-const approved = async (request: APIRequestContext, role: Role) => {
-  const { id } = await create(request, role);
-  for (const [who, action] of [[role, "start-review"], [role, "request-approval"], ["admin", "approve"]] as [Role, string][]) {
-    expect((await act(request, who, id, action)).ok(), action).toBe(true);
+/** A concept the AI has reviewed and drafted a specification for. */
+const drafted = async (request: APIRequestContext, role: Role, data: object = {}) => {
+  const { id } = await create(request, role, data);
+  for (const [action, body] of [["start-review"], ["discuss"], ["discuss", { message: "20 cm tall" }], ["draft"]] as [string, object?][]) {
+    const response = await act(request, role, id, action, body);
+    expect(response.ok(), `${action}: ${await response.text()}`).toBe(true);
   }
+  return id;
+};
+const approved = async (request: APIRequestContext, role: Role, data: object = {}) => {
+  const id = await drafted(request, role, data);
+  expect((await act(request, role, id, "request-approval")).ok()).toBe(true);
+  expect((await act(request, "admin", id, "approve")).ok()).toBe(true);
   return id;
 };
 const png = () => sharp({ create: { width: 40, height: 30, channels: 3, background: "#336699" } }).png().toBuffer();
@@ -99,9 +107,8 @@ test("nobody sets the status, revision, submitter, or history themselves", async
 });
 
 test("only an admin approves, what is approved is locked, and a change starts a new revision", async ({ request }) => {
-  const { id } = await create(request, "employee");
+  const id = await drafted(request, "employee");
   expect((await act(request, "admin", id, "approve")).status()).toBe(400);
-  await act(request, "employee", id, "start-review");
   await act(request, "employee", id, "request-approval");
   expect((await request.patch(`${CONCEPTS}/${id}`, { headers: headers.admin, data: { name: "Changed" } })).ok()).toBe(false);
   for (const role of ["employee", "supervisor"] as Role[]) expect((await act(request, role, id, "approve")).status(), role).toBe(403);
@@ -136,14 +143,15 @@ test("a hold and a closing keep the status to go back to", async ({ request }) =
 
 test("a status change and an edit made together never change a locked concept", async ({ request }) => {
   for (let round = 0; round < 6; round++) {
-    const { id } = await create(request, "employee");
-    await act(request, "employee", id, "start-review");
+    // In turns: each person's calls to the AI are limited.
+    const role = (["employee", "trainer", "supervisor"] as const)[round % 3];
+    const id = await drafted(request, role);
     const [edit, ask] = await Promise.all([
-      request.patch(`${CONCEPTS}/${id}`, { headers: headers.employee, data: { name: "Edited" } }),
-      act(request, "employee", id, "request-approval"),
+      request.patch(`${CONCEPTS}/${id}`, { headers: headers[role], data: { customerName: "Edited" } }),
+      act(request, role, id, "request-approval"),
     ]);
     expect(ask.ok()).toBe(true);
-    expect(await read(request, "employee", id)).toMatchObject({ status: "readyForApproval", name: edit.ok() ? "Edited" : "E2E bottle" });
+    expect(await read(request, role, id)).toMatchObject({ status: "readyForApproval", customerName: edit.ok() ? "Edited" : null });
   }
 });
 
@@ -276,10 +284,94 @@ test("the AI reviews, asks, and keeps the record; blocking items stop approval; 
   expect(await failed.text()).toContain("Your message is saved");
   expect((await discovery(request, id)).conversation.at(-1)).toMatchObject({ from: "staff", text: "fail" });
 
+  // After a change, the specification has to be drafted before approval.
+  expect((await act(request, "employee", id, "draft")).status()).toBe(400);
+  await discuss(request, "employee", id, "Blue");
+  expect((await act(request, "employee", id, "request-approval")).status()).toBe(400);
+  expect((await act(request, "employee", id, "draft")).ok()).toBe(true);
   expect((await act(request, "employee", id, "request-approval")).ok()).toBe(true);
   expect((await discuss(request, "employee", id, "More")).status()).toBe(400);
   await act(request, "admin", id, "return", { comment: "Check the handle." });
   expect((await discovery(request, id)).conversation.at(-1)).toMatchObject({ from: "staff", text: "Check the handle." });
+});
+
+type Spec = { sections: { title: string; text: string }[]; changes: string | null; readiness: string | null };
+type Specified = Concept & { spec: Spec; specIsCurrent: boolean };
+const specified = async (request: APIRequestContext, id: number) => (await read(request, "admin", id)) as Specified;
+const pdf = (request: APIRequestContext, role: Role, id: number, query = "") => request.get(`${CONCEPTS}/${id}/specification${query}`, { headers: headers[role] });
+
+test("the specification is drafted, corrected, approved, and kept, without names or costs", async ({ request, playwright, baseURL }) => {
+  const { doc: image } = (await (await upload(request, "employee", "front.png", await png(), "image/png")).json()) as { doc: { id: number } };
+  const { doc: hidden } = (await (await upload(request, "employee", "brief.png", await png(), "image/png")).json()) as { doc: { id: number } };
+  const id = await drafted(request, "employee", {
+    name: "Acme Cruises bag",
+    customerName: "Acme Cruises",
+    targetCost: 77.25,
+    files: [{ file: hidden.id, inSpec: false }, { file: image.id, note: "Front for Acme Cruises", standing: "approved" }],
+  });
+  let concept = await specified(request, id);
+  expect(concept.specIsCurrent).toBe(true);
+  const sent = concept.spec.sections[1].text;
+  expect(sent).toContain("File 1 (left out of the specification)");
+  expect(sent).toContain("File 2 (approved look), described as: Front for [customer]");
+  expect(sent).not.toMatch(/acme|77\.25|E2E employee/i);
+
+  // Staff correct the text; that alone does not outdate it, a changed description does.
+  const sections = [{ title: "Purpose", text: "A strong bag for Acme Cruises." }];
+  const patch = (data: object, role: Role = "employee") => request.patch(`${CONCEPTS}/${id}`, { headers: headers[role], data });
+  expect((await patch({ spec: { ...concept.spec, sections } }, "trainer")).ok()).toBe(false);
+  expect((await patch({ spec: { ...concept.spec, sections } })).ok()).toBe(true);
+  expect((await specified(request, id)).specIsCurrent).toBe(true);
+  await patch({ description: "A larger bag.", specIsCurrent: true });
+  expect((await specified(request, id)).specIsCurrent).toBe(false);
+  expect(await (await act(request, "employee", id, "request-approval")).text()).toContain("Draft it again");
+  expect((await act(request, "trainer", id, "draft")).status()).toBe(403);
+  expect((await act(request, "employee", id, "draft")).ok()).toBe(true);
+  // The AI saw the correction.
+  expect((await specified(request, id)).spec.sections[1].text).toContain("A strong bag for [customer].");
+  await patch({ spec: { ...concept.spec, sections } });
+
+  const draft = await pdf(request, "trainer", id);
+  expect(draft.headers()["content-type"]).toBe("application/pdf");
+  expect(draft.headers()["content-disposition"]).toBe('attachment; filename="specification-bag-r1-draft.pdf"');
+  expect((await draft.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  expect((await pdf(request, "admin", id, "?revision=1")).status()).toBe(404);
+  await act(request, "employee", id, "request-approval");
+  expect((await act(request, "admin", id, "approve")).ok()).toBe(true);
+
+  // The approved copy: cleaned of names, and out of everyone's reach to change.
+  const where = `where[concept][equals]=${id}`;
+  const revisions = async (role: Role) => request.get(`/api/concept-revisions?${where}&depth=0`, { headers: headers[role] });
+  const { docs } = (await (await revisions("employee")).json()) as { docs: (Spec & { id: number; name: string; approvedByName: string; files: { number: number }[] })[] };
+  expect(docs).toMatchObject([{ revision: 1, name: "bag", approvedByName: "E2E admin", files: [{ number: 2, standing: "approved", note: "Front for the customer" }] }]);
+  expect(docs[0].sections).toMatchObject([{ text: "A strong bag for the customer." }]);
+  expect((await request.patch(`/api/concept-revisions/${docs[0].id}`, { headers: headers.admin, data: { name: "No" } })).status()).toBe(403);
+  expect((await request.delete(`/api/concept-revisions/${docs[0].id}`, { headers: headers.admin })).status()).toBe(403);
+  const visitor = await playwright.request.newContext({ baseURL });
+  for (const path of [`${CONCEPTS}/${id}/specification?revision=1`, "/api/concept-revisions"]) {
+    expect((await visitor.get(path)).status(), path).toBe(403);
+    expect((await request.get(path, { headers: headers.editor })).status(), path).toBe(403);
+  }
+  await visitor.dispose();
+
+  // A new revision leaves the first as it was; the AI is given it to say what changed.
+  await act(request, "employee", id, "revise", { comment: "Wider" });
+  await patch({ files: [] });
+  await discuss(request, "employee", id);
+  expect((await act(request, "employee", id, "draft")).ok()).toBe(true);
+  concept = await specified(request, id);
+  expect(concept.spec.sections[1].text).toContain("Earlier approved specification, revision 1:");
+  await act(request, "employee", id, "request-approval");
+  expect((await act(request, "admin", id, "approve")).ok()).toBe(true);
+  const kept = ((await (await revisions("admin")).json()) as { docs: { revision: number; changes: string | null; sections: unknown[]; files: unknown[] }[] }).docs;
+  expect(kept.map(({ revision, changes, sections: text, files }) => [revision, changes, text.length, files.length]).sort()).toEqual([[1, null, 1, 1], [2, "A wider lid.", 2, 0]]);
+  for (const query of ["?revision=1", "?revision=2&cost=1"]) expect((await pdf(request, "employee", id, query)).ok(), query).toBe(true);
+
+  // All of it goes with the concept, files of earlier revisions too.
+  expect((await request.delete(`${CONCEPTS}/${id}`, { headers: headers.admin })).ok()).toBe(true);
+  expect(((await (await revisions("admin")).json()) as { docs: unknown[] }).docs).toEqual([]);
+  expect((await request.get(`${FILES}/${image.id}`, { headers: headers.admin })).status()).toBe(404);
+  await request.delete(`${FILES}/${hidden.id}`, { headers: headers.admin });
 });
 
 const login = async (page: Page, role: Role) => {
@@ -314,6 +406,12 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   await expect(chat).toContainText("The AI thinks this is ready.");
   const chatAxe = await new AxeBuilder({ page }).include(".concept-chat").analyze();
   expect(chatAxe.violations).toEqual([]);
+  const spec = page.locator(".concept-spec");
+  await spec.getByRole("button", { name: "Draft the specification" }).click();
+  await expect(spec).toContainText("Check the draft below");
+  await expect(page.locator(".concept-row", { hasText: "1. Purpose" })).toBeVisible();
+  const specAxe = await new AxeBuilder({ page }).include(".concept-spec").analyze();
+  expect(specAxe.violations).toEqual([]);
   await panel.getByRole("button", { name: "Ask for approval" }).click();
   await panel.getByLabel("Comment (optional)").fill("Please check the size.");
   await panel.getByRole("button", { name: "Ask for approval" }).click();
@@ -335,6 +433,11 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   await adminPage.context().close();
 
   await page.reload();
+  const file = page.waitForEvent("download");
+  await spec.getByRole("link", { name: "Download revision 1 (PDF)" }).click();
+  expect((await file).suggestedFilename()).toBe("specification-e2e-screen-lamp-r1.pdf");
+  await expect(spec).toContainText("Approved by E2E admin");
+  await expect(spec.getByRole("link", { name: /draft/ })).toHaveCount(0);
   await panel.getByRole("button", { name: "Record as sent to factory" }).click();
   await panel.getByLabel("Factory").fill("Ningbo Test");
   await panel.getByRole("button", { name: "Record as sent to factory" }).click();

@@ -58,6 +58,7 @@ import * as migration_20261223_131205_expense_details from './20261223_131205_ex
 import * as migration_20261223_202751_expense_emails from './20261223_202751_expense_emails';
 import * as migration_20261225_163935_product_concepts from './20261225_163935_product_concepts';
 import * as migration_20261225_165800_concept_discovery from './20261225_165800_concept_discovery';
+import * as migration_20261225_171528_concept_specification from './20261225_171528_concept_specification';
 
 export const migrations = [
   {
@@ -358,6 +359,11 @@ export const migrations = [
   {
     up: migration_20261225_165800_concept_discovery.up,
     down: migration_20261225_165800_concept_discovery.down,
-    name: '20261225_165800_concept_discovery'
+    name: '20261225_165800_concept_discovery',
+  },
+  {
+    up: migration_20261225_171528_concept_specification.up,
+    down: migration_20261225_171528_concept_specification.down,
+    name: '20261225_171528_concept_specification'
   },
 ];

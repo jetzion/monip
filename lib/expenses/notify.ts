@@ -11,13 +11,13 @@ export async function emailStaff(payload: Payload, to: string[], email: { subjec
   if (!to.length) return;
   // Without Resend, Payload only logs emails; in production that is not delivery.
   if (process.env.NODE_ENV === "production" && !process.env.RESEND_API_KEY) {
-    payload.logger.warn("RESEND_API_KEY is not set; an expense email was not sent.");
+    payload.logger.warn("RESEND_API_KEY is not set; a staff email was not sent.");
     return;
   }
   try {
     await payload.sendEmail({ to, ...email });
   } catch (error) {
-    payload.logger.error({ err: error }, "An expense email failed.");
+    payload.logger.error({ err: error }, "A staff email failed.");
   }
 }
 

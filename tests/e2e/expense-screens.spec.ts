@@ -30,6 +30,8 @@ async function signIn(browser: Browser, role: Role, viewport?: typeof PHONE): Pr
 }
 
 const accessible = async (page: Page) => {
+  // A button that was just enabled fades to its colors; halfway, its contrast is too low.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map(({ finished }) => finished)));
   const { violations } = await new AxeBuilder({ page }).include(".expense-page").analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target).join(", ")}`)).toEqual([]);
 };

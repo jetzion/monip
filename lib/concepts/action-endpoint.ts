@@ -6,7 +6,8 @@ import { idOf, refusal } from "../expenses/hooks";
 import { lockUntilSaved } from "../expenses/lock";
 import { inTransaction } from "../expenses/transaction";
 import { CONCEPT_ACTIONS, OUTCOMES, type ConceptAction, type ConceptStatus, type Outcome } from "./options";
-import { blockingCount } from "./record";
+import { notifyConcept } from "./notify";
+import { notReady, snapshotOf } from "./spec";
 import { NEEDS_COMMENT, nextStatus } from "./workflow";
 
 type Body = { comment?: unknown; factoryName?: unknown; sentOn?: unknown; outcome?: unknown };
@@ -25,8 +26,8 @@ function changes(action: ConceptAction, concept: ProductConcept, body: Body): Pa
     throw refusal("Add a description or an image first.", 400);
   }
   if (action === "request-approval") {
-    const blocking = blockingCount(concept.openItems);
-    if (blocking) throw refusal(`${blocking === 1 ? "1 blocking item is" : `${blocking} blocking items are`} still open. Resolve them first.`, 400);
+    const missing = notReady(concept);
+    if (missing) throw refusal(missing, 400);
   }
   if (action === "send") {
     const factoryName = text(body.factoryName);
@@ -75,7 +76,17 @@ async function act(action: ConceptAction, id: number, req: PayloadRequest) {
   // Why it is being changed is the AI's next thing to look at.
   if (NEEDS_COMMENT.includes(action)) {
     const message = { from: "staff" as const, at: new Date().toISOString(), byName: user.name || user.email, text: comment! };
+    set.specIsCurrent = false;
     set.conversation = [...(concept.conversation ?? []), message];
+  }
+  if (action === "approve") {
+    // What was approved, kept as it is now: later revisions change only the concept.
+    await req.payload.create({
+      collection: "concept-revisions",
+      data: { concept: id, ...snapshotOf(concept), approvedBy: user.id, approvedByName: user.name || user.email, approvedAt: new Date().toISOString() },
+      depth: 0,
+      req,
+    });
   }
   const event = { action, at: new Date().toISOString(), by: user.id, byName: user.name || user.email, comment: note(action, set, comment) };
   return req.payload.update({
@@ -95,6 +106,7 @@ export const conceptActionEndpoints: Endpoint[] = CONCEPT_ACTIONS.map(({ value: 
   handler: async (req) => {
     if (!usesConcepts(req)) throw refusal("You are not allowed to do this.", 403);
     const doc = await inTransaction(req, () => act(action, Number(req.routeParams?.id), req));
+    await notifyConcept(req.payload, action, doc, req.user!.id);
     return Response.json({ doc: { id: doc.id, status: doc.status, revision: doc.revision } });
   },
 }));

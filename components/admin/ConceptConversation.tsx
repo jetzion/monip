@@ -70,7 +70,7 @@ export function ConceptConversation() {
         )}
       </ol>
       {isOpen && last?.ready && blocking === 0 && (
-        <p className="concept-chat__ready">The AI thinks this is ready. Check the record below, then ask for approval.</p>
+        <p className="concept-chat__ready">The AI thinks this is ready. Check the record below, then have it draft the specification.</p>
       )}
       <p role="status" className="concept-status__help">
         {asking && "The AI is reviewing the concept. This can take a minute; keep this page open."}
