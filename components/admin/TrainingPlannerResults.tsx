@@ -12,10 +12,13 @@ import type { TrainerOption } from "@/lib/training/trainer-options";
 import { colorDotProps } from "./ColorDotLabel";
 import { TrainingPlannerCalendars } from "./TrainingPlannerCalendars";
 import { type Option, TrainingPlannerEdit } from "./TrainingPlannerEdit";
+import { LOOKING_UP, useLookup } from "./TrainingPlannerLookup";
 import { errorOf } from "./TrainingPlannerSettings";
 
 type Props = {
   proposals: ProposalRow[];
+  /** Each proposal's route (see tripKey), by its index in the plan; null without travel. */
+  routes: (string | null)[];
   moves: MoveRow[];
   /** Each planned ship's cruises in the plan's dates, for editing. */
   cruises: Record<string, Option[]>;
@@ -47,7 +50,7 @@ const toggle = (set: Set<number>, index: number) => {
  * Proposed sessions and moves with tick boxes; Accept selected saves the ticked ones.
  * The Trainer dropdown shows one trainer's proposed sessions; ticks on hidden rows are kept.
  */
-export function TrainingPlannerResults({ proposals, moves, cruises, trainers, plannable, months, from, to, scheduled }: Props) {
+export function TrainingPlannerResults({ proposals, routes, moves, cruises, trainers, plannable, months, from, to, scheduled }: Props) {
   const router = useRouter();
   const open = (rows: { index: number; status: ItemStatus | null }[]) =>
     rows.filter((row) => row.status?.status !== "accepted").map((row) => row.index);
@@ -67,6 +70,8 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers, pl
   const hidden = [...pickedProposals].filter((index) => !shown.some((row) => row.index === index)).length;
   const [shownRow, setShownRow] = useState<{ key: string } | null>(null);
 
+  const lookup = useLookup();
+  const costOf = (row: ProposalRow) => (row.cost === "Unknown" && lookup.routes.includes(routes[row.index] ?? "") ? LOOKING_UP : row.cost);
   const colorOf = (trainerId: number) => trainers.find((option) => option.value === String(trainerId))?.color ?? "var(--theme-elevation-400)";
   const marks: CalendarMark[] = [
     ...proposals
@@ -307,7 +312,7 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers, pl
                     </td>
                     <td>{row.trainer}</td>
                     <td className={row.travel === "None" ? "is-muted" : undefined}>{row.travel}</td>
-                    <td className="is-number">{row.cost}</td>
+                    <td className="is-number">{costOf(row)}</td>
                     <td className="is-reason">
                       {row.reason} <Status status={row.status} />
                     </td>
@@ -332,6 +337,7 @@ export function TrainingPlannerResults({ proposals, moves, cruises, trainers, pl
                           index={row.index}
                           ship={row.ship}
                           values={row.values}
+                          cost={costOf(row)}
                           cruises={cruises[row.shipName] ?? []}
                           trainers={plannable}
                           onClose={() => setEditing(null)}

@@ -307,9 +307,21 @@ test("looks up travel prices online for trips without one, and never uses the ra
   await login(page, ADMIN);
   await page.goto("/admin/training-planner");
   await expect(page.getByText("1 trip has no complete price found online yet.")).toBeVisible();
-  const lookup = page.waitForRequest("**/api/globals/training-plan/prices");
+  const row = page.getByRole("region", { name: "Proposed sessions" }).getByRole("row", { name: /Barcelona, Spain/ });
+  await expect(row).toContainText("Unknown");
+
+  // While the lookup runs, the row and the total say so; nothing found leaves the cost unknown.
+  let finish = () => {};
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  await page.route("**/api/globals/training-plan/prices", async (route) => {
+    await finished;
+    await route.fulfill({ json: { remaining: 0 } });
+  });
   await page.getByRole("button", { name: "Look up travel prices" }).click();
-  await lookup;
+  await expect(row).toContainText("Looking up…");
+  await expect(row).not.toContainText("Unknown");
+  finish();
+  await expect(row).toContainText("Unknown");
   await storePlan(request, original);
   await page.reload();
   await expect(page.getByRole("button", { name: "Look up travel prices" })).toHaveCount(0);

@@ -8,7 +8,7 @@ import { sessionDays, shiftMonth } from "@/lib/training/calendar";
 import { upcomingCruiseCombos } from "@/lib/training/cruise-options";
 import { cruiseOptions } from "@/lib/training/planner/cruise-options";
 import { monthsFrom, type CalendarMark } from "@/lib/training/planner/mini-calendar";
-import { tripsToPrice } from "@/lib/training/planner/prices";
+import { tripKey, tripsToPrice } from "@/lib/training/planner/prices";
 import { planRows } from "@/lib/training/planner/rows";
 import { loadOwnPlan } from "@/lib/training/planner/stored";
 import { changesAllSessions, ownTrainerId } from "@/lib/training/session-rules";
@@ -18,6 +18,7 @@ import { addDays } from "@/lib/training/time";
 import { trainerOption } from "@/lib/training/trainer-options";
 
 import { TrainingNav } from "./TrainingNav";
+import { PlanLine, TrainingPlannerLookup } from "./TrainingPlannerLookup";
 import { TrainingPlannerPanel } from "./TrainingPlannerPanel";
 import { TrainingPlannerPrices } from "./TrainingPlannerPrices";
 import { TrainingPlannerResults } from "./TrainingPlannerResults";
@@ -172,7 +173,8 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
   const plannable = ownTrainer === null ? trainerOptions : trainerOptions.filter((option) => Number(option.value) === ownTrainer);
   const rows = stored ? planRows(stored, new Map(trainers.docs.map((trainer) => [trainer.id, trainer.name ?? ""]))) : null;
   const homeBases = new Map(trainers.docs.map((trainer) => [trainer.id, typeof trainer.homeBase === "object" ? (trainer.homeBase?.port ?? null) : null]));
-  const unpriced = stored ? tripsToPrice(stored.plan.proposals, homeBases, stored.prices ?? {}, Date.parse(today)).length : 0;
+  const unpriced = stored ? tripsToPrice(stored.plan.proposals, homeBases, stored.prices ?? {}, Date.parse(today)).map((trip) => trip.key) : [];
+  const routes = stored?.plan.proposals.map((proposal) => tripKey(proposal, homeBases.get(proposal.trainerId) ?? null)) ?? [];
   const calendar = rows && stored ? await calendarData(req, stored.settings, rows, new Map(trainers.docs.map((t) => [t.id, t.name ?? ""]))) : null;
   const ships = [...new Set(combos.map((combo) => combo.ship))].sort((a, b) => a.localeCompare(b));
   const ports = [...new Set(combos.map((combo) => combo.port))].sort((a, b) => a.localeCompare(b));
@@ -221,72 +223,77 @@ export async function TrainingPlannerView({ initPageResult, params, searchParams
           />
 
           {rows && (
-            <section aria-labelledby="planner-plan-title">
-              <h2 id="planner-plan-title">{rows.title}</h2>
-              <p className="training-form__check">{rows.made}</p>
-              {stored!.instruction && (
-                <div className="training-planner__ai">
-                  <p>
-                    <strong>Instruction:</strong> {stored!.instruction}
-                  </p>
-                  {stored!.understood && (
+            <TrainingPlannerLookup key={`plan-${stored!.createdAt}`}>
+              <section aria-labelledby="planner-plan-title">
+                <h2 id="planner-plan-title">{rows.title}</h2>
+                <p className="training-form__check">{rows.made}</p>
+                {stored!.instruction && (
+                  <div className="training-planner__ai">
                     <p>
-                      <strong>The AI applied:</strong> {stored!.understood}
+                      <strong>Instruction:</strong> {stored!.instruction}
                     </p>
-                  )}
-                  {stored!.notApplied && stored!.notApplied.length > 0 && (
-                    <>
+                    {stored!.understood && (
                       <p>
-                        <strong>Not applied</strong> (change the settings by hand if needed):
+                        <strong>The AI applied:</strong> {stored!.understood}
                       </p>
-                      <ul>
-                        {stored!.notApplied.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </div>
-              )}
-              <TrainingPlannerPanel id="planner-summary" title="Plan summary" className="training-planner__overview">
-                {stored!.aiSummary && (
-                  <p className="training-planner__ai-summary">
-                    <strong>AI summary:</strong> {stored!.aiSummary}
-                  </p>
-                )}
-                <TrainingPlannerPrices key={stored!.createdAt} trips={unpriced} />
-                <ul className="training-planner__summary">
-                  {rows.lines.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-                {rows.load.length > 0 && (
-                  <div className="training-planner__load">
-                    <h3>Trainer days</h3>
-                    <ul>
-                      {rows.load.map((entry) => (
-                        <LoadBar
-                          key={`${entry.name}-${entry.month}`}
-                          {...entry}
-                          color={trainerOptions.find((option) => option.value === String(entry.trainerId))?.color ?? "var(--training-accent)"}
-                        />
-                      ))}
-                    </ul>
+                    )}
+                    {stored!.notApplied && stored!.notApplied.length > 0 && (
+                      <>
+                        <p>
+                          <strong>Not applied</strong> (change the settings by hand if needed):
+                        </p>
+                        <ul>
+                          {stored!.notApplied.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
                   </div>
                 )}
-              </TrainingPlannerPanel>
-              <TrainingPlannerResults
-                key={stored!.createdAt}
-                proposals={rows.proposals}
-                moves={rows.moves}
-                cruises={cruises}
-                trainers={trainerOptions}
-                plannable={plannable}
-                {...calendar!}
-              />
-              <ShipList title="Ships not planned" items={rows.unscheduled} />
-              <ShipList title="Ships skipped for missing data" items={rows.skipped} />
-            </section>
+                <TrainingPlannerPanel id="planner-summary" title="Plan summary" className="training-planner__overview">
+                  {stored!.aiSummary && (
+                    <p className="training-planner__ai-summary">
+                      <strong>AI summary:</strong> {stored!.aiSummary}
+                    </p>
+                  )}
+                  <TrainingPlannerPrices key={stored!.createdAt} routes={unpriced} />
+                  <ul className="training-planner__summary">
+                    {rows.lines.map((line) => (
+                      <li key={line}>
+                        <PlanLine text={line} />
+                      </li>
+                    ))}
+                  </ul>
+                  {rows.load.length > 0 && (
+                    <div className="training-planner__load">
+                      <h3>Trainer days</h3>
+                      <ul>
+                        {rows.load.map((entry) => (
+                          <LoadBar
+                            key={`${entry.name}-${entry.month}`}
+                            {...entry}
+                            color={trainerOptions.find((option) => option.value === String(entry.trainerId))?.color ?? "var(--training-accent)"}
+                          />
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </TrainingPlannerPanel>
+                <TrainingPlannerResults
+                  key={stored!.createdAt}
+                  proposals={rows.proposals}
+                  routes={routes}
+                  moves={rows.moves}
+                  cruises={cruises}
+                  trainers={trainerOptions}
+                  plannable={plannable}
+                  {...calendar!}
+                />
+                <ShipList title="Ships not planned" items={rows.unscheduled} />
+                <ShipList title="Ships skipped for missing data" items={rows.skipped} />
+              </section>
+            </TrainingPlannerLookup>
           )}
         </Gutter>
       </div>

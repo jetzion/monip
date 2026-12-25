@@ -9,11 +9,13 @@ import type { TravelDetail } from "@/lib/training/planner/travel-details";
 import { TRAINING_TYPES, type TrainingType } from "@/lib/training/schedule";
 
 import { colorDotProps } from "./ColorDotLabel";
+import { LOOKING_UP } from "./TrainingPlannerLookup";
 import { errorOf } from "./TrainingPlannerSettings";
 
 export type Option = { label: string; value: string };
 type Preview = { when: string; details: TravelDetail[]; warnings: string[] };
-type Props = { index: number; ship: string; values: ProposalValues; cruises: Option[]; trainers: Option[]; onClose: () => void };
+/** `cost` is the row's, as shown: when it changes (a price was found), the preview is checked again. */
+type Props = { index: number; ship: string; values: ProposalValues; cost: string; cruises: Option[]; trainers: Option[]; onClose: () => void };
 
 const TYPE_OPTIONS: Option[] = TRAINING_TYPES.map((type) => ({ label: type.label, value: type.value }));
 const pick = (option: unknown) => (option && !Array.isArray(option) ? (option as Option).value : "");
@@ -31,7 +33,7 @@ const post = (body: object) =>
  * dates), trainer, format, and an online start time. Each change is checked on
  * the server; planner rules show as warnings, conflicts as errors.
  */
-export function TrainingPlannerEdit({ index, ship, values, cruises, trainers, onClose }: Props) {
+export function TrainingPlannerEdit({ index, ship, values, cost, cruises, trainers, onClose }: Props) {
   const router = useRouter();
   const [form, setForm] = useState(values);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -61,7 +63,11 @@ export function TrainingPlannerEdit({ index, ship, values, cruises, trainers, on
       current = false;
       clearTimeout(timer);
     };
-  }, [index, form]);
+  }, [index, form, cost]);
+
+  const unchanged = form.cruise === values.cruise && form.trainer === values.trainer && form.type === values.type;
+  const shown = (label: string, text: string) =>
+    label === "Cost" && cost === LOOKING_UP && unchanged ? text.replace(/^Unknown/, LOOKING_UP) : text;
 
   const save = async () => {
     setBusy(true);
@@ -136,7 +142,7 @@ export function TrainingPlannerEdit({ index, ship, values, cruises, trainers, on
                       {text}
                     </a>
                   ) : (
-                    text
+                    shown(label, text)
                   )}
                 </li>
               ))}

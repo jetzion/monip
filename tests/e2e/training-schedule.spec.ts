@@ -305,7 +305,7 @@ test("a trainer away from home base gets a suggested trip and an acknowledged es
     await expect(check).toHaveText("Click Estimate cost to see the travel cost.");
 
     // Prices found online (a stand-in for the Firecrawl lookup) for flight and hotel;
-    // rideshare falls back to Miami's rate; car rental has neither, so it is entered.
+    // rideshare falls back to Miami's rate; car rental is entered.
     const lookups: string[] = [];
     await page.route("**/api/training-sessions/estimate", async (route) => {
       lookups.push(route.request().postData() ?? "");
@@ -334,13 +334,17 @@ test("a trainer away from home base gets a suggested trip and an acknowledged es
     await expect(flight).toContainText("Fares from $157 round trip.");
     await expect(flight.getByRole("link", { name: "Found online (aa.com)" })).toHaveAttribute("href", "https://www.aa.com/en-us/flights-from-orlando-to-miami");
     await expect(estimate.getByRole("row", { name: /Hotel/ })).toContainText("1 night × $135.50");
-    await expect(estimate.getByRole("row", { name: /Car rental/ })).toContainText("No price found or rate set: enter an amount");
+    // Car rental has no port rate: the default in Training planning costs, if staff set one, else an amount to enter.
+    const { carRentalPerDay } = (await (await request.get("/api/globals/training-costs", { headers })).json()) as { carRentalPerDay?: number | null };
+    await expect(estimate.getByRole("row", { name: /Car rental/ })).toContainText(
+      carRentalPerDay ? "Default rate" : "No price found or rate set: enter an amount",
+    );
     // Only the trip goes to the lookup: airports, dates, city, and port; never the trainer.
     expect(lookups).toHaveLength(1);
     expect(JSON.parse(lookups[0])).toMatchObject({ port: "Miami, Florida", travel: { departureAirport: "MCO", destinationAirport: "MIA" } });
     expect(lookups[0]).not.toContain(TRAVELLER_NAME);
     const acknowledge = page.getByLabel(/I acknowledge the estimated travel cost/);
-    await expect(acknowledge).toBeDisabled();
+    if (!carRentalPerDay) await expect(acknowledge).toBeDisabled();
     await page.getByLabel("Car rental amount").fill("70");
     await expect(estimate.getByRole("row", { name: "Total" })).toContainText("$362.50");
     await expect(check).toHaveText("Acknowledge the estimated travel cost.");
