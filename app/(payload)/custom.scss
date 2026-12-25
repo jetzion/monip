@@ -3558,6 +3558,12 @@ html[data-theme="dark"] .dashboard-overview__banner {
   list-style: none;
 }
 
+.concept-picture summary {
+  margin-bottom: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .concept-spec__cost {
   display: flex;
   align-items: center;
@@ -3571,6 +3577,10 @@ html[data-theme="dark"] .dashboard-overview__banner {
 
 .concept-row__tag--blocking {
   --pill-color: #b91c1c;
+}
+
+.concept-row__tag--ai {
+  --pill-color: #7c3aed;
 }
 
 .concept-row__tag--decision {

@@ -6,7 +6,7 @@ A new admin section where MONIP staff turn a product idea into a specification t
 - **Part 2** holds the instructions for the AI product manager.
 - **Part 3** covers testing and build order.
 
-**Status:** steps 1 (Concepts), 2 (AI discovery), and 3 (Specification) are built locally on the branch `product-concepts`, 2026-12-25. Not deployed.
+**Status:** all four steps (Concepts, AI discovery, Specification, AI images) are built locally on the branch `product-concepts`, 2026-12-25. Not deployed.
 
 ---
 
@@ -91,8 +91,9 @@ Staff can correct the decision record and open items by hand. The AI cannot chan
 ## 7. AI-created images
 
 - The AI may offer a concept image or sketch when it would settle a question. A person clicks to create it, which controls cost.
+- A person can change the AI's wording first, or ask for a picture without an offer, while the concept is in discovery: up to 10 an hour each. The concept's own pictures are used as references.
 - Every AI image is labeled **AI-generated, illustrative**, in the app and in the PDF.
-- An admin can approve an image as the concept's intended look. It is still not a production drawing.
+- Only an admin can approve an AI image as the concept's intended look. It is still not a production drawing.
 - Confirmed measurements come from the specification's text and tables, never from an AI image.
 
 ## 8. The specification PDF

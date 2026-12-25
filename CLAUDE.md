@@ -293,7 +293,8 @@ If credentials, content, access, or a business decision is missing:
     never hard-code product, category, or story slugs.
 -   OpenRouter is called only on the server (`lib/chat/openrouter.ts`):
     the chat (`app/api/chat`), the chat invitation pick, AI product
-    descriptions, the product manager for concepts (`lib/concepts/discuss-endpoint.ts`, `draft-endpoint.ts`;
+    descriptions, the product manager for concepts (`lib/concepts/discuss-endpoint.ts`, `draft-endpoint.ts`,
+    and pictures through `draw.ts`, which has its own model and must keep `zdr: true`;
     only `OPENROUTER_MODEL`), receipt reading (`lib/receipts/read.ts`; only
     `OPENROUTER_MODEL`, never the free models), and the training planner
     (`interpret` and `summarize` endpoints, `lib/training/planner/ai.ts`);

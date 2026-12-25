@@ -23,5 +23,6 @@ export const ConceptFiles: CollectionConfig = {
   },
   hooks: { beforeOperation: [checkConceptFile, uniqueName] },
   upload: { mimeTypes: CONCEPT_MIME_TYPES, pasteURL: false, modifyResponseHeaders: ({ headers }) => privateFileHeaders(headers) },
-  fields: [],
+  // Set only by the server, when the AI draws a picture (lib/concepts/picture-endpoint.ts).
+  fields: [{ name: "aiGenerated", type: "checkbox", access: { create: () => false, update: () => false }, admin: { hidden: true } }],
 };

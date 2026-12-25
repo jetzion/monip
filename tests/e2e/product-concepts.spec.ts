@@ -374,6 +374,32 @@ test("the specification is drafted, corrected, approved, and kept, without names
   await request.delete(`${FILES}/${hidden.id}`, { headers: headers.admin });
 });
 
+test("an AI picture is made on request, always labeled, and approved as the look only by an admin", async ({ request }) => {
+  const { id } = await create(request, "supervisor");
+  const picture = (role: Role, description?: string) => act(request, role, id, "picture", { description });
+  expect((await picture("supervisor", "The bag")).status()).toBe(400);
+  await act(request, "supervisor", id, "start-review");
+  for (const role of ["employee", "trainer", "editor"] as Role[]) expect((await picture(role, "The bag")).status(), role).toBe(403);
+  expect((await picture("supervisor", " ")).status()).toBe(400);
+  expect((await picture("supervisor", "fail")).status()).toBe(503);
+  const made = await picture("supervisor", "The bag, open");
+  expect(made.ok(), await made.text()).toBe(true);
+
+  type Row = { file: { id: number; aiGenerated: boolean; mimeType: string }; note: string; standing: string; aiGenerated: boolean };
+  const files = async () => ((await read(request, "admin", id)) as unknown as { files: Row[] }).files;
+  const [row] = await files();
+  expect(row).toMatchObject({ note: "The bag, open", standing: "illustrative", aiGenerated: true, file: { aiGenerated: true, mimeType: "image/jpeg" } });
+
+  // The label cannot be taken off, nor put on an uploaded file.
+  const patch = (role: Role, rows: object[]) => request.patch(`${CONCEPTS}/${id}`, { headers: headers[role], data: { files: rows } });
+  const { doc: own } = (await (await upload(request, "supervisor", "own.png", await png(), "image/png")).json()) as { doc: { id: number } };
+  expect((await patch("supervisor", [{ file: row.file.id, aiGenerated: false }, { file: own.id, standing: "approved", aiGenerated: true }])).ok()).toBe(true);
+  expect((await files()).map(({ aiGenerated }) => aiGenerated)).toEqual([true, false]);
+  expect((await patch("supervisor", [{ file: row.file.id, standing: "approved" }, { file: own.id }])).status()).toBe(403);
+  expect((await patch("admin", [{ file: row.file.id, standing: "approved" }, { file: own.id }])).ok()).toBe(true);
+  expect((await patch("supervisor", [{ file: row.file.id, standing: "approved", note: "Open" }, { file: own.id }])).ok()).toBe(true);
+});
+
 const login = async (page: Page, role: Role) => {
   await page.goto("/admin/login");
   await page.getByLabel("Email").fill(email(role));
@@ -461,6 +487,15 @@ test("a concept the AI has not seen offers a review, and only to who can work on
   await expect(chat).toContainText("The AI has not looked at this concept yet.");
   await chat.getByRole("button", { name: "Ask the AI to review this concept" }).click();
   await expect(chat).toContainText("What size is it?");
+  // The AI's idea can be changed before the picture is made.
+  await expect(chat.getByText("The AI suggests a picture")).toBeVisible();
+  await expect(chat.getByLabel("What should it show?")).toHaveValue("The bag with its handles up.");
+  await chat.getByLabel("What should it show?").fill("The bag from the side");
+  await chat.getByRole("button", { name: "Create picture" }).click();
+  const label = page.locator(".concept-row", { hasText: "The bag from the side" });
+  await expect(label).toContainText("AI-generated, illustrative");
+  const axe = await new AxeBuilder({ page }).include(".concept-chat").include(".concept-row").analyze();
+  expect(axe.violations).toEqual([]);
 
   const other = await (await browser.newContext()).newPage();
   await login(other, "trainer");

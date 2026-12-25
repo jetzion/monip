@@ -24,24 +24,27 @@ export const publicName = (concept: Pick<ProductConcept, "name" | "customerName"
 
 const shown = ({ mimeType, filesize }: ConceptFile) => IMAGE_TYPES.includes(mimeType ?? "") || (mimeType === "application/pdf" && (filesize ?? 0) <= MAX_PDF_BYTES);
 
-async function filePart(file: ConceptFile, name: string, req: PayloadRequest): Promise<ContentPart> {
-  const bytes = await privateFileBytes("concept-files", file, req);
-  if (file.mimeType === "application/pdf") {
-    return { type: "file", file: { filename: `${name}.pdf`, file_data: `data:application/pdf;base64,${bytes.toString("base64")}` } };
-  }
-  const jpeg = await toJpeg(bytes);
+/** A picture for the AI. */
+export async function imagePart(file: ConceptFile, req: PayloadRequest): Promise<ContentPart> {
+  const jpeg = await toJpeg(await privateFileBytes("concept-files", file, req));
   return { type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpeg.toString("base64")}` } };
+}
+
+async function filePart(file: ConceptFile, name: string, req: PayloadRequest): Promise<ContentPart> {
+  if (file.mimeType !== "application/pdf") return imagePart(file, req);
+  const bytes = await privateFileBytes("concept-files", file, req);
+  return { type: "file", file: { filename: `${name}.pdf`, file_data: `data:application/pdf;base64,${bytes.toString("base64")}` } };
 }
 
 /** Each file with what staff say it shows, or that the AI cannot see it. File names are left out: they may name a customer. */
 async function fileParts(concept: ProductConcept, req: PayloadRequest): Promise<ContentPart[]> {
   let count = 0;
   const parts: ContentPart[] = [];
-  for (const [index, { file, note, standing, inSpec }] of (concept.files ?? []).entries()) {
+  for (const [index, { file, note, standing, inSpec, aiGenerated }] of (concept.files ?? []).entries()) {
     if (typeof file !== "object") continue;
     const name = `File ${index + 1}`;
     const use = inSpec === false ? "left out of the specification" : standing === "approved" ? "approved look" : "illustrative";
-    const about = `${name} (${use})${note ? `, described as: ${withoutNames(note, concept)}` : ""}`;
+    const about = `${name} (${aiGenerated ? "AI-generated, " : ""}${use})${note ? `, described as: ${withoutNames(note, concept)}` : ""}`;
     const part = shown(file) && count < MAX_SHOWN ? await filePart(file, name, req).catch(() => null) : null;
     if (part) {
       count += 1;

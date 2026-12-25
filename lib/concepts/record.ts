@@ -20,6 +20,7 @@ export type Reading = {
   reply: string;
   decisions: Pick<Decision, "kind" | "text">[];
   openItems: Pick<OpenItem, "text" | "blocking" | "askedOf">[];
+  imageIdea: string;
   ready: boolean;
 };
 
@@ -52,6 +53,7 @@ export function parseReading(reply: string): Reading | null {
       .map((row) => ({ kind: oneOf(DECISION_KINDS, row?.kind, "assumption"), text: words(row?.text, MAX_ENTRY) }))
       .filter((row) => row.text),
     openItems,
+    imageIdea: words(data.imageIdea, 1000),
     ready: data.ready === true && !openItems.some(({ blocking }) => blocking),
   };
 }

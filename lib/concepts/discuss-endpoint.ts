@@ -27,12 +27,12 @@ const addMessage = (id: number, text: string, req: PayloadRequest) =>
   });
 
 /** Adds the AI's answer to the concept as it is now: staff may have corrected the record while it was thinking. */
-const addReading = (id: number, asked: number, { reply, decisions, openItems, ready }: Reading, req: PayloadRequest) =>
+const addReading = (id: number, asked: number, { reply, decisions, openItems, imageIdea, ready }: Reading, req: PayloadRequest) =>
   inTransaction(req, async () => {
     await lockUntilSaved(`concept-${id}`, req);
     const concept = await openConcept(id, req);
     if ((concept.conversation ?? []).length !== asked) throw refusal(CHANGED, 409);
-    const message = { from: "ai" as const, at: new Date().toISOString(), text: reply, ready };
+    const message = { from: "ai" as const, at: new Date().toISOString(), text: reply, imageIdea, ready };
     return saveConcept(
       id,
       {

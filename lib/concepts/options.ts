@@ -41,3 +41,15 @@ export const PROGRESS_STATUSES: ConceptStatus[] = ["withFactory"];
 export const QUOTE_CURRENCIES = ["USD", "CNY", "EUR", "HKD", "GBP"];
 
 export const statusLabel = (status: string) => CONCEPT_STATUSES.find(({ value }) => value === status)?.label ?? status;
+
+/** How a file is to be read by the factory. */
+export const STANDINGS = [
+  { label: "Illustrative", value: "illustrative" },
+  { label: "Approved look", value: "approved" },
+] as const;
+
+/** "AI-generated, illustrative", in the admin and in the PDF. */
+export function fileLabel(standing: string | null | undefined, aiGenerated: boolean | null | undefined): string {
+  const label = STANDINGS.find(({ value }) => value === standing)?.label ?? "Illustrative";
+  return aiGenerated ? `AI-generated, ${label.toLowerCase()}` : label;
+}

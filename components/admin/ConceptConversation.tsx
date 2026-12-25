@@ -9,6 +9,7 @@ import { dayLabel } from "@/lib/expenses/view";
 import type { ProductConcept, User } from "@/payload-types";
 
 import { ASK_AI, idOfUser, postConcept } from "./concept-client";
+import { ConceptPicture } from "./ConceptPicture";
 
 const MAX_MESSAGE = 4000;
 
@@ -101,6 +102,7 @@ export function ConceptConversation() {
               </div>
             </>
           )}
+          {!awaitsAi && <ConceptPicture conceptId={id} idea={last?.imageIdea ?? ""} disabled={modified} />}
           <p className="concept-status__help">The AI can be wrong. A supplier must confirm what it says about manufacturing, safety, and compliance.</p>
         </div>
       )}

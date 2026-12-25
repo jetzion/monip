@@ -6,6 +6,11 @@ import { markStaffEdits, mergeEntries, parseReading } from "./record";
 const reading = (data: object) => parseReading(JSON.stringify({ reply: "Hello", decisions: [], openItems: [], ready: false, ...data }));
 
 describe("parseReading", () => {
+  it("reads the picture the AI offers, or none", () => {
+    expect(reading({})?.imageIdea).toBe("");
+    expect(reading({ imageIdea: " The lid open " })?.imageIdea).toBe("The lid open");
+  });
+
   it("refuses what cannot be used", () => {
     expect(parseReading("not JSON")).toBeNull();
     expect(parseReading("null")).toBeNull();

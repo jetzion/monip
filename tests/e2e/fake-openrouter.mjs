@@ -19,6 +19,8 @@ const MEAL = {
 };
 const UNREADABLE = { merchant: null, date: null, currency: null, total: null, category: null, items: [] };
 
+const PICTURE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
 const words = ({ content }) => (Array.isArray(content) ? content.map((part) => part.text ?? `[${part.type}]`).join("\n") : content);
 
 function discovery(messages) {
@@ -30,6 +32,7 @@ function discovery(messages) {
     reply: `${isAnswered ? "Thank you. This looks ready." : "What size is it?"}\n\nSENT:\n${sent}`,
     decisions: [{ kind: "decision", text: "It is a bag." }, ...(isAnswered ? [{ kind: "decision", text: last.slice(0, 100) }] : [])],
     openItems: isAnswered ? [{ text: "Exact color code", blocking: false, askedOf: "supplier" }] : [{ text: "Size of the bag", blocking: true, askedOf: "salesperson" }],
+    imageIdea: isAnswered ? "" : "The bag with its handles up.",
     ready: isAnswered,
   };
 }
@@ -53,6 +56,11 @@ createServer(async (request, response) => {
     response.writeHead(200, { "Content-Type": "application/json" });
     response.end(JSON.stringify({ model: "fake", choices: [{ message: { content: JSON.stringify(content) } }] }));
   };
+  if (request.url.endsWith("/images")) {
+    if (body.prompt.includes("What to show: fail") || body.provider?.zdr !== true) return response.writeHead(503).end();
+    response.writeHead(200, { "Content-Type": "application/json" });
+    return response.end(JSON.stringify({ data: [{ b64_json: PICTURE, media_type: "image/png" }] }));
+  }
   const asked = body.response_format?.json_schema?.name;
   if (asked === "concept_discovery") {
     const answer = discovery(body.messages);

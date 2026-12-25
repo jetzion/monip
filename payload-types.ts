@@ -872,6 +872,7 @@ export interface ProductConcept {
          * Leave out anything that names the customer.
          */
         inSpec?: boolean | null;
+        aiGenerated?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -921,6 +922,7 @@ export interface ProductConcept {
         byName?: string | null;
         text: string;
         ready?: boolean | null;
+        imageIdea?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -955,6 +957,7 @@ export interface ProductConcept {
  */
 export interface ConceptFile {
   id: number;
+  aiGenerated?: boolean | null;
   prefix?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
@@ -1105,6 +1108,7 @@ export interface ConceptRevision {
         number: number;
         note?: string | null;
         standing: 'illustrative' | 'approved';
+        aiGenerated?: boolean | null;
         id?: string | null;
       }[]
     | null;
@@ -1790,6 +1794,7 @@ export interface ProductConceptsSelect<T extends boolean = true> {
         note?: T;
         standing?: T;
         inSpec?: T;
+        aiGenerated?: T;
         id?: T;
       };
   openItems?:
@@ -1829,6 +1834,7 @@ export interface ProductConceptsSelect<T extends boolean = true> {
         byName?: T;
         text?: T;
         ready?: T;
+        imageIdea?: T;
         id?: T;
       };
   outcome?: T;
@@ -1850,6 +1856,7 @@ export interface ProductConceptsSelect<T extends boolean = true> {
  * via the `definition` "concept-files_select".
  */
 export interface ConceptFilesSelect<T extends boolean = true> {
+  aiGenerated?: T;
   prefix?: T;
   _objectKey?: T;
   updatedAt?: T;
@@ -1915,6 +1922,7 @@ export interface ConceptRevisionsSelect<T extends boolean = true> {
         number?: T;
         note?: T;
         standing?: T;
+        aiGenerated?: T;
         id?: T;
       };
   approvedBy?: T;

@@ -6,9 +6,10 @@ import { discussEndpoint } from "../lib/concepts/discuss-endpoint";
 import { draftEndpoint } from "../lib/concepts/draft-endpoint";
 import { MAX_FILE_MB, MAX_FILES } from "../lib/concepts/files";
 import { deleteFiles, deleteParts, prepareConcept } from "../lib/concepts/hooks";
-import { CONCEPT_ACTIONS, CONCEPT_STATUSES, type ConceptStatus, DETAIL_STATUSES, OUTCOMES, PROGRESS_STATUSES } from "../lib/concepts/options";
+import { CONCEPT_ACTIONS, CONCEPT_STATUSES, type ConceptStatus, DETAIL_STATUSES, OUTCOMES, PROGRESS_STATUSES, STANDINGS } from "../lib/concepts/options";
+import { pictureEndpoint } from "../lib/concepts/picture-endpoint";
 import { ASKED_OF, DECISION_KINDS } from "../lib/concepts/record";
-import { MAX_NOTE, MAX_SECTION, MAX_SECTIONS, STANDINGS } from "../lib/concepts/spec";
+import { MAX_NOTE, MAX_SECTION, MAX_SECTIONS } from "../lib/concepts/spec";
 import { specEndpoint } from "../lib/concepts/spec-endpoint";
 
 const never: FieldAccess = () => false;
@@ -53,7 +54,7 @@ export const ProductConcepts: CollectionConfig = {
   defaultSort: "-updatedAt",
   disableDuplicate: true,
   access: { read: ({ req }) => usesConcepts(req), create: ({ req }) => usesConcepts(req), update: canEdit, delete: isAdmin },
-  endpoints: [...conceptActionEndpoints, discussEndpoint, draftEndpoint, specEndpoint],
+  endpoints: [...conceptActionEndpoints, discussEndpoint, draftEndpoint, specEndpoint, pictureEndpoint],
   hooks: { beforeChange: [prepareConcept], beforeDelete: [deleteParts], afterDelete: [deleteFiles] },
   fields: [
     {
@@ -105,6 +106,7 @@ export const ProductConcepts: CollectionConfig = {
       access: details,
       admin: {
         description: `JPG, PNG, WebP, PDF, SVG, AI, EPS, STEP, DXF, or DWG, up to ${MAX_FILE_MB} MB each. Everyone who uses Product Concepts can open them: add factory quotes under Quotes instead.`,
+        components: { RowLabel: "/components/admin/ConceptRowLabel#FileLabel" },
       },
       fields: [
         { name: "file", type: "upload", relationTo: "concept-files", required: true },
@@ -122,6 +124,7 @@ export const ProductConcepts: CollectionConfig = {
             },
           ],
         },
+        { name: "aiGenerated", type: "checkbox", ...setByServer },
       ],
     },
     {
@@ -232,6 +235,8 @@ export const ProductConcepts: CollectionConfig = {
         { name: "text", type: "textarea", required: true },
         // The AI found nothing left that blocks approval.
         { name: "ready", type: "checkbox" },
+        // A picture the AI offers to draw.
+        { name: "imageIdea", type: "textarea" },
       ],
     },
     { name: "outcome", type: "select", options: [...OUTCOMES], ...setByServer },

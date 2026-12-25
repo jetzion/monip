@@ -2,11 +2,12 @@ import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@
 
 import { printable } from "../expenses/report-pdf";
 import { dayLabel, dollars } from "../expenses/view";
-import { STANDINGS, type SpecSnapshot } from "./spec";
+import { fileLabel } from "./options";
+import type { SpecSnapshot } from "./spec";
 
 export type Approval = { by: string; at: string };
 /** A file as the PDF shows it: its picture, or what it is when it is sent separately. */
-export type SpecFile = { number: number; note?: string | null; standing: string; kind: string; image?: Buffer; isMissing?: boolean };
+export type SpecFile = { number: number; note?: string | null; standing: string; aiGenerated?: boolean | null; kind: string; image?: Buffer; isMissing?: boolean };
 
 const styles = StyleSheet.create({
   page: { padding: 44, paddingBottom: 56, fontFamily: "Helvetica", fontSize: 10, lineHeight: 1.4, color: "#141b3a" },
@@ -75,15 +76,14 @@ function Section({ title, text }: { title: string; text: string }) {
   );
 }
 
-const standingLabel = (standing: string) => STANDINGS.find(({ value }) => value === standing)?.label ?? "Illustrative";
 
 function Files({ files }: { files: SpecFile[] }) {
-  return files.map(({ number, note, standing, kind, image, isMissing }) => (
+  return files.map(({ number, note, standing, aiGenerated, kind, image, isMissing }) => (
     <View key={number} style={styles.file} wrap={false}>
       <Text style={styles.label}>{`File ${number}`}</Text>
       {note && <Text>{specWords(note)}</Text>}
       <Text style={styles.small}>
-        {`${standingLabel(standing)}. ${image ? "Not a production drawing." : isMissing ? "This picture could not be included." : `${kind} file, sent separately.`}`}
+        {`${fileLabel(standing, aiGenerated)}. ${image ? "Not a production drawing." : isMissing ? "This picture could not be included." : `${kind} file, sent separately.`}`}
       </Text>
       {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF image, not HTML */}
       {image && <Image style={styles.image} src={image} />}

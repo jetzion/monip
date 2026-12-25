@@ -11,9 +11,9 @@ import { type Approval, type SpecFile, specPdf } from "./spec-pdf";
 async function specFiles(spec: SpecSnapshot, req: PayloadRequest): Promise<SpecFile[]> {
   const files: SpecFile[] = [];
   // One at a time: large pictures opened together would need a lot of memory.
-  for (const { file, number, note, standing } of spec.files ?? []) {
+  for (const { file, number, note, standing, aiGenerated } of spec.files ?? []) {
     if (typeof file !== "object") continue;
-    const shown = { number, note, standing, kind: file.filename?.split(".").pop()?.toUpperCase() ?? "Unknown" };
+    const shown = { number, note, standing, aiGenerated, kind: file.filename?.split(".").pop()?.toUpperCase() ?? "Unknown" };
     if (!IMAGE_TYPES.includes(file.mimeType ?? "")) files.push(shown);
     else {
       // One damaged picture must not stop the document; it says so instead.

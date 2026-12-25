@@ -1,4 +1,4 @@
-import type { CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook } from "payload";
+import type { CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook, PayloadRequest } from "payload";
 
 import type { ConceptFile, ProductConcept } from "../../payload-types";
 import { idOf, refusal } from "../expenses/hooks";
@@ -9,11 +9,37 @@ import { outdatesSpec } from "./spec";
 const DECISION_FIELDS: (keyof Decision)[] = ["kind", "text"];
 const OPEN_ITEM_FIELDS: (keyof OpenItem)[] = ["text", "blocking", "askedOf"];
 
+type Rows = NonNullable<ProductConcept["files"]>;
+
+/** Labels the AI's pictures, whatever was sent. Only an admin makes one the approved look. */
+async function markAiFiles(rows: Rows | null | undefined, before: ProductConcept["files"], req: PayloadRequest) {
+  if (!rows?.length) return rows;
+  const { docs } = await req.payload.find({
+    collection: "concept-files",
+    where: { and: [{ id: { in: fileIds(rows) } }, { aiGenerated: { equals: true } }] },
+    select: { aiGenerated: true },
+    pagination: false,
+    depth: 0,
+    req,
+  });
+  const drawn = new Set(docs.map(({ id }) => id));
+  const approved = new Set((before ?? []).flatMap(({ file, standing }) => (standing === "approved" ? (idOf(file) ?? []) : [])));
+  return rows.map((row) => {
+    const file = idOf(row.file)!;
+    const aiGenerated = drawn.has(file);
+    if (aiGenerated && row.standing === "approved" && !approved.has(file) && req.user?.role !== "admin") {
+      throw refusal("Only an admin can make an AI-generated picture the approved look.", 403);
+    }
+    return { ...row, aiGenerated };
+  });
+}
+
 /** Sets what people cannot: whose concept it is, and where it starts; and refuses an edit made while its status changed. */
 export const prepareConcept: CollectionBeforeChangeHook<ProductConcept> = async ({ data, originalDoc, operation, req, context }) => {
   if (operation === "create") {
     return {
       ...data,
+      files: await markAiFiles(data.files, [], req),
       status: "draft",
       revision: 1,
       submitter: req.user?.id,
@@ -35,6 +61,7 @@ export const prepareConcept: CollectionBeforeChangeHook<ProductConcept> = async 
   if (status !== originalDoc.status) throw refusal("This concept's status has changed. Reload the page.", 400);
   return {
     ...data,
+    files: await markAiFiles(data.files, originalDoc.files, req),
     ...(outdatesSpec(data, originalDoc) && { specIsCurrent: false }),
     decisions: markStaffEdits(data.decisions, originalDoc.decisions, DECISION_FIELDS),
     openItems: markStaffEdits(data.openItems, originalDoc.openItems, OPEN_ITEM_FIELDS),

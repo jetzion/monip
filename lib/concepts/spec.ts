@@ -2,11 +2,6 @@ import type { ConceptRevision, ProductConcept } from "../../payload-types";
 import { idOf } from "../expenses/hooks";
 import { publicName, withoutNames } from "./brief";
 
-export const STANDINGS = [
-  { label: "Illustrative", value: "illustrative" },
-  { label: "Approved look", value: "approved" },
-] as const;
-
 export const MAX_SECTIONS = 30;
 export const MAX_SECTION = 10_000;
 export const MAX_NOTE = 5000;
@@ -44,8 +39,8 @@ export function snapshotOf(concept: ProductConcept): SpecSnapshot {
     readiness: clean(concept.spec?.readiness),
     targetCost: concept.targetCost,
     // Numbered as the AI saw them: its text says "File 2".
-    files: (concept.files ?? []).flatMap(({ file, note, standing, inSpec }, index) =>
-      inSpec === false ? [] : [{ file, number: index + 1, note: clean(note), standing: standing ?? "illustrative" }],
+    files: (concept.files ?? []).flatMap(({ file, note, standing, inSpec, aiGenerated }, index) =>
+      inSpec === false ? [] : [{ file, number: index + 1, note: clean(note), standing: standing ?? "illustrative", aiGenerated: Boolean(aiGenerated) }],
     ),
   };
 }

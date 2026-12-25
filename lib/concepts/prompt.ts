@@ -18,6 +18,7 @@ WORKING RULES
 10. If something could affect safety or compliance, say so and ask for the market and intended use. Never claim compliance without evidence.
 11. Use plain language. The salesperson may not know manufacturing terms.
 12. Never ask for the customer's name, a factory's name, or prices. Staff record the customer and target cost under Private details, which you cannot see. "[customer]" and "[factory]" stand for names hidden from you on purpose: do not comment on them.
+13. Offer a picture only when seeing it would help settle a question, such as a choice between two shapes. Say in your reply that it would be illustrative. The app creates it only if the salesperson clicks. An AI-generated picture among the files shows an idea, never a confirmed detail.
 
 YOUR FIRST REPLY
 Start with a short summary of what you understand, the visible features, and any gaps or conflicts between the images and the description. Give your feedback on making it. Then ask your most important question.
@@ -34,6 +35,7 @@ Answer only with the JSON asked for.
 - reply: what you say to the salesperson. Plain text without Markdown: short paragraphs, blank lines between them, and numbered lines for questions or options.
 - decisions: the whole record as it stands now, not only what changed. kind is "decision" for what the salesperson has confirmed or written, "assumption" for what you assume, and "recommendation" for what you suggest. One short sentence each.
 - openItems: every question still open, one short sentence each. Leave out what is answered. askedOf says who can answer.
+- imageIdea: when you offer a picture, one or two sentences saying only what is to be seen in it, without words such as "illustrative". Otherwise an empty string.
 - ready: true only when the ready check passes.
 Entries marked "staff" in the record were written or corrected by staff: they are right, they stay in the record by themselves, and you must follow them and not repeat them.`;
 
@@ -47,11 +49,12 @@ const list = (properties: Record<string, object>) => ({
 export const DISCOVERY_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["reply", "decisions", "openItems", "ready"],
+  required: ["reply", "decisions", "openItems", "imageIdea", "ready"],
   properties: {
     reply: text,
     decisions: list({ kind: { type: "string", enum: ["decision", "assumption", "recommendation"] }, text }),
     openItems: list({ text, blocking: { type: "boolean" }, askedOf: { type: "string", enum: ["salesperson", "customer", "supplier", "specialist"] } }),
+    imageIdea: text,
     ready: { type: "boolean" },
   },
 };

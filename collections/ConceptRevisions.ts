@@ -1,7 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { usesConcepts } from "../access/roles";
-import { STANDINGS } from "../lib/concepts/spec";
+import { STANDINGS } from "../lib/concepts/options";
 
 /**
  * Approved specifications of product concepts, one for each revision. Written once, on approval
@@ -38,6 +38,7 @@ export const ConceptRevisions: CollectionConfig = {
         { name: "number", type: "number", required: true },
         { name: "note", type: "text" },
         { name: "standing", type: "select", required: true, options: [...STANDINGS] },
+        { name: "aiGenerated", type: "checkbox" },
       ],
     },
     { name: "approvedBy", type: "relationship", relationTo: "users" },

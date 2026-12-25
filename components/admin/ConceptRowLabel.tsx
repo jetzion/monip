@@ -3,6 +3,7 @@
 import { useRowLabel } from "@payloadcms/ui";
 
 import type { Decision, OpenItem } from "@/lib/concepts/record";
+import { fileLabel } from "@/lib/concepts/options";
 import { ASKED_OF, DECISION_KINDS } from "@/lib/concepts/record";
 
 /** A folded row of the record, readable without opening it. */
@@ -29,4 +30,14 @@ export function OpenItemLabel() {
 export function SectionLabel() {
   const { data, rowNumber } = useRowLabel<{ title?: string }>();
   return <span className="concept-row">{`${(rowNumber ?? 0) + 1}. ${data.title || "New section"}`}</span>;
+}
+
+export function FileLabel() {
+  const { data, rowNumber } = useRowLabel<{ note?: string; standing?: string; aiGenerated?: boolean }>();
+  return (
+    <span className="concept-row">
+      {`File ${(rowNumber ?? 0) + 1} `}
+      <span className={`status-pill concept-row__tag concept-row__tag--${data.aiGenerated ? "ai" : "open"}`}>{fileLabel(data.standing, data.aiGenerated)}</span> {data.note}
+    </span>
+  );
 }
