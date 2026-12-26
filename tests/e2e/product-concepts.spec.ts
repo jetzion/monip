@@ -35,6 +35,13 @@ const users = (...args: string[]) =>
 const email = (role: Role) => `e2e-${USER_SET}-${role}@example.com`;
 const headers = {} as Record<Role, Record<string, string>>;
 
+/** An answer as the rich text editor saves it. */
+const answer = (text: string) => ({
+  root: {
+    type: "root", version: 1, format: "", indent: 0, direction: null,
+    children: [{ type: "paragraph", version: 1, format: "", indent: 0, direction: null, textFormat: 0, children: [{ type: "text", version: 1, text, format: 0, detail: 0, mode: "normal", style: "" }] }],
+  },
+});
 const act = (request: APIRequestContext, role: Role, id: number, action: string, data: object = {}) =>
   request.post(`${CONCEPTS}/${id}/${action}`, { headers: headers[role], data });
 const create = async (request: APIRequestContext, role: Role, data: object = {}) => {
@@ -49,7 +56,7 @@ const upload = (request: APIRequestContext, role: Role, name: string, buffer: Bu
 /** A concept the AI has reviewed and drafted a specification for. */
 const drafted = async (request: APIRequestContext, role: Role, data: object = {}) => {
   const { id } = await create(request, role, data);
-  for (const [action, body] of [["start-review"], ["discuss"], ["discuss", { message: "20 cm tall" }], ["draft"]] as [string, object?][]) {
+  for (const [action, body] of [["start-review"], ["discuss"], ["discuss", { answer: answer("20 cm tall") }], ["draft"]] as [string, object?][]) {
     const response = await act(request, role, id, action, body);
     expect(response.ok(), `${action}: ${await response.text()}`).toBe(true);
   }
@@ -238,7 +245,7 @@ type Discovery = Concept & {
   openItems: { id: string; text: string; blocking: boolean; byStaff: boolean }[];
 };
 const discuss = (request: APIRequestContext, role: Role, id: number, message?: string) =>
-  request.post(`${CONCEPTS}/${id}/discuss`, { headers: headers[role], data: { message } });
+  request.post(`${CONCEPTS}/${id}/discuss`, { headers: headers[role], data: message ? { answer: answer(message) } : {} });
 const discovery = async (request: APIRequestContext, id: number) => (await read(request, "admin", id)) as Discovery;
 
 test("the AI reviews, asks, and keeps the record; blocking items stop approval; staff's corrections stay", async ({ request }) => {
@@ -427,9 +434,24 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   await panel.getByRole("button", { name: "Ask for approval" }).click();
   await panel.getByRole("button", { name: "Ask for approval" }).click();
   await expect(panel.getByRole("alert")).toContainText("1 blocking item is still open");
-  await chat.getByLabel("Your answer").fill("20 cm tall");
+  const editor = chat.getByRole("textbox", { name: "Your answer" });
+  await expect(chat.getByRole("button", { name: "Send" })).toBeDisabled();
+  await editor.click();
+  await page.keyboard.type("1. 20 cm tall");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Blue");
+  await expect(editor.locator("ol li")).toHaveCount(2);
+  expect((await editor.boundingBox())!.height).toBeGreaterThan(200);
   await chat.getByRole("button", { name: "Send" }).click();
   await expect(chat).toContainText("The AI thinks this is ready.");
+  // The newest question is on top; the older one is collapsed, and opens with its answer.
+  expect(((await (await request.get(`${CONCEPTS}/${id}`, { headers: headers.admin })).json()) as Discovery).conversation[1].text).toBe("1. 20 cm tall\n2. Blue");
+  const older = chat.locator(".concept-chat__older details");
+  await expect(older).toHaveCount(1);
+  await expect(older.getByText("What size is it?")).toBeHidden();
+  await older.locator("summary").click();
+  await expect(older.getByText("What size is it?")).toBeVisible();
+  await expect(older.locator(".concept-chat__entry--staff li")).toHaveText(["20 cm tall", "Blue"]);
   const chatAxe = await new AxeBuilder({ page }).include(".concept-chat").analyze();
   expect(chatAxe.violations).toEqual([]);
   const spec = page.locator(".concept-spec");

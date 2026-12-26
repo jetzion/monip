@@ -3545,6 +3545,80 @@ html[data-theme="dark"] .dashboard-overview__banner {
   white-space: pre-wrap;
 }
 
+.concept-chat .concept-chat__rich {
+  margin-top: 6px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  p + p {
+    margin-top: 8px;
+  }
+
+  ol,
+  ul {
+    display: block;
+    margin: 4px 0;
+    padding-inline-start: 24px;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  ul {
+    list-style: disc;
+  }
+}
+
+.concept-chat .concept-status__ask[hidden] {
+  display: none;
+}
+
+.concept-chat .ContentEditable__root {
+  min-height: 220px;
+  border: 1px solid var(--theme-elevation-150);
+  border-top: 0;
+}
+
+.concept-chat .rich-text-lexical {
+  --font-serif: var(--font-body);
+}
+
+.concept-chat .LexicalEditorTheme__placeholder {
+  color: var(--theme-elevation-650);
+}
+
+.concept-chat__older {
+  display: grid;
+  gap: 8px;
+
+  h3 {
+    margin: 8px 0 0;
+    font-size: 15px;
+  }
+
+  details {
+    border: 1px solid var(--theme-elevation-150);
+    border-radius: 10px;
+  }
+
+  summary {
+    padding: 12px 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  summary span {
+    margin-inline-start: 8px;
+    color: var(--theme-elevation-650);
+    font-weight: 400;
+  }
+
+  ol {
+    padding: 0 12px 12px;
+  }
+}
+
 .concept-chat__ready {
   color: var(--section-text);
   font-weight: 600;

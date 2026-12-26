@@ -1,32 +1,51 @@
 "use client";
 
+import type { DefaultTypedEditorState } from "@payloadcms/richtext-lexical";
+import { RichText } from "@payloadcms/richtext-lexical/react";
 import { Button, useAuth, useDocumentInfo, useFormModified } from "@payloadcms/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { blockingCount } from "@/lib/concepts/record";
+import { rounds } from "@/lib/concepts/rounds";
 import { canWorkOn } from "@/lib/concepts/workflow";
 import { dayLabel } from "@/lib/expenses/view";
+import { richTextToPlain } from "@/lib/rich-text";
 import type { ProductConcept, User } from "@/payload-types";
 
 import { ASK_AI, idOfUser, postConcept } from "./concept-client";
+import { ConceptAnswer } from "./ConceptAnswer";
 import { ConceptPicture } from "./ConceptPicture";
 
-const MAX_MESSAGE = 4000;
+type Entry = NonNullable<ProductConcept["conversation"]>[number];
 
-/** The conversation with the AI product manager: its feedback and questions, and staff's answers. */
+/** A question from the AI, or what staff wrote. */
+const Messages = ({ entries }: { entries: Entry[] }) => (
+  <ol>
+    {entries.map((entry) => (
+      <li key={entry.id} className={`concept-chat__entry concept-chat__entry--${entry.from}`}>
+        <p className="concept-chat__by">
+          <strong>{entry.from === "ai" ? "AI product manager" : entry.byName}</strong> {dayLabel(entry.at)}
+        </p>
+        {entry.rich ? <RichText className="concept-chat__rich" data={entry.rich} /> : <p className="concept-chat__text">{entry.text}</p>}
+      </li>
+    ))}
+  </ol>
+);
+
+/** The conversation with the AI product manager: its newest question and the answer field first, older questions collapsed below. */
 export function ConceptConversation() {
   const { id, initialData, savedDocumentData } = useDocumentInfo();
   const { user } = useAuth<User>();
   const modified = useFormModified();
-  const [message, setMessage] = useState("");
+  const [answer, setAnswer] = useState<DefaultTypedEditorState>();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
   const asked = useRef(false);
 
-  async function ask(text: string) {
+  async function ask(withAnswer = false) {
     setAsking(true);
     setError("");
-    const failure = await postConcept(id!, "discuss", { message: text });
+    const failure = await postConcept(id!, "discuss", withAnswer ? { answer } : {});
     // The whole page: the record's fields changed too.
     if (!failure) return window.location.reload();
     setError(failure);
@@ -41,13 +60,14 @@ export function ConceptConversation() {
     if (!isOpen || asked.current || sessionStorage.getItem(ASK_AI) !== String(id)) return;
     asked.current = true;
     sessionStorage.removeItem(ASK_AI);
-    void ask("");
+    void ask();
   });
 
   if (!id || !concept || concept.status === "draft") return null;
   const messages = concept.conversation ?? [];
   if (!messages.length && !isOpen) return null;
   const last = messages.at(-1);
+  const [latest, ...older] = rounds(messages);
   const awaitsAi = last?.from !== "ai";
   const blocking = blockingCount(concept.openItems);
 
@@ -55,21 +75,7 @@ export function ConceptConversation() {
     <section className="concept-chat" aria-labelledby="concept-chat-title">
       <h2 id="concept-chat-title">AI product manager</h2>
       {messages.length === 0 && !asking && <p className="concept-status__help">The AI has not looked at this concept yet.</p>}
-      <ol>
-        {messages.map((entry) => (
-          <li key={entry.id} className={`concept-chat__entry concept-chat__entry--${entry.from}`}>
-            <p className="concept-chat__by">
-              <strong>{entry.from === "ai" ? "AI product manager" : entry.byName}</strong> {dayLabel(entry.at)}
-            </p>
-            <p className="concept-chat__text">{entry.text}</p>
-          </li>
-        ))}
-        {asking && message && (
-          <li className="concept-chat__entry concept-chat__entry--staff">
-            <p className="concept-chat__text">{message}</p>
-          </li>
-        )}
-      </ol>
+      {latest && <Messages entries={latest} />}
       {isOpen && last?.ready && blocking === 0 && (
         <p className="concept-chat__ready">The AI thinks this is ready. Check the record below, then have it draft the specification.</p>
       )}
@@ -81,22 +87,22 @@ export function ConceptConversation() {
           {error}
         </p>
       )}
-      {isOpen && !asking && (
-        <div className="concept-status__ask">
+      {isOpen && (
+        // Hidden, not removed, while the AI works: an answer that could not be sent stays in the editor.
+        <div className="concept-status__ask" hidden={asking}>
           {modified && <p className="concept-status__help">Save your changes to continue the conversation.</p>}
           {awaitsAi && (
             <div className="concept-status__buttons">
-              <Button size="medium" margin={false} disabled={modified} onClick={() => void ask("")}>
+              <Button size="medium" margin={false} disabled={modified} onClick={() => void ask()}>
                 {messages.length ? "Ask the AI again" : "Ask the AI to review this concept"}
               </Button>
             </div>
           )}
           {messages.length > 0 && (
             <>
-              <label htmlFor="concept-message">Your answer</label>
-              <textarea id="concept-message" className="training-form__time" rows={4} maxLength={MAX_MESSAGE} value={message} onChange={(event) => setMessage(event.target.value)} />
+              <ConceptAnswer value={answer} onChange={setAnswer} />
               <div className="concept-status__buttons">
-                <Button size="medium" margin={false} disabled={modified || !message.trim()} onClick={() => void ask(message)}>
+                <Button size="medium" margin={false} disabled={modified || !richTextToPlain(answer)} onClick={() => void ask(true)}>
                   Send
                 </Button>
               </div>
@@ -104,6 +110,19 @@ export function ConceptConversation() {
           )}
           {!awaitsAi && <ConceptPicture conceptId={id} idea={last?.imageIdea ?? ""} disabled={modified} />}
           <p className="concept-status__help">The AI can be wrong. A supplier must confirm what it says about manufacturing, safety, and compliance.</p>
+        </div>
+      )}
+      {older.length > 0 && (
+        <div className="concept-chat__older">
+          <h3>Earlier questions</h3>
+          {older.map((entries, index) => (
+            <details key={entries[0].id}>
+              <summary>
+                Question {older.length - index} <span>{dayLabel(entries[0].at)}</span>
+              </summary>
+              <Messages entries={entries} />
+            </details>
+          ))}
         </div>
       )}
     </section>

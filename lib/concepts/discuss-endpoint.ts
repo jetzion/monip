@@ -6,6 +6,7 @@ import { refusal } from "../expenses/hooks";
 import { lockUntilSaved } from "../expenses/lock";
 import { inTransaction } from "../expenses/transaction";
 import { siteUrl } from "../site";
+import { type Answer, answerConfig, answerText } from "./answer";
 import { conceptMessages } from "./brief";
 import { CHANGED, limitCalls, openConcept, saveConcept } from "./open";
 import { DISCOVERY_PROMPT, DISCOVERY_SCHEMA } from "./prompt";
@@ -17,12 +18,12 @@ const MAX_TOKENS = 12_000;
 const TIMEOUT_MS = 150_000;
 
 /** Saves what the person wrote first, so it is kept if the AI is unavailable. */
-const addMessage = (id: number, text: string, req: PayloadRequest) =>
+const addMessage = (id: number, text: string, rich: Answer, req: PayloadRequest) =>
   inTransaction(req, async () => {
     await lockUntilSaved(`concept-${id}`, req);
     const concept = await openConcept(id, req);
     const user = req.user!;
-    const message = { from: "staff" as const, at: new Date().toISOString(), byName: user.name || user.email, text };
+    const message = { from: "staff" as const, at: new Date().toISOString(), byName: user.name || user.email, text, rich };
     return saveConcept(id, { conversation: [...(concept.conversation ?? []), message], specIsCurrent: false }, req);
   });
 
@@ -46,8 +47,8 @@ const addReading = (id: number, asked: number, { reply, decisions, openItems, im
   });
 
 /**
- * POST /api/product-concepts/:id/discuss { message? }: adds the person's message and the AI product
- * manager's answer, and updates the record. Without a message it asks again, or for the first review.
+ * POST /api/product-concepts/:id/discuss { answer? }: adds the person's answer (rich text) and the AI product
+ * manager's answer, and updates the record. Without an answer it asks again, or for the first review.
  */
 export const discussEndpoint: Endpoint = {
   path: "/:id/discuss",
@@ -55,14 +56,15 @@ export const discussEndpoint: Endpoint = {
   handler: async (req) => {
     if (!usesConcepts(req)) throw refusal("You are not allowed to do this.", 403);
     const id = Number(req.routeParams?.id);
-    const body = ((await req.json?.().catch(() => null)) ?? {}) as { message?: unknown };
-    const message = typeof body.message === "string" ? body.message.trim() : "";
+    const body = ((await req.json?.().catch(() => null)) ?? {}) as { answer?: Answer };
+    const message = body.answer ? answerText(body.answer, answerConfig(req)) : "";
+    if (body.answer && !message) throw refusal("Write an answer first.", 400);
     if (message.length > MAX_MESSAGE) throw refusal(`Keep this to ${MAX_MESSAGE} characters or fewer.`, 400);
 
     let concept = await openConcept(id, req);
     if (!message && concept.conversation?.at(-1)?.from === "ai") throw refusal("Write an answer first.", 400);
     limitCalls(req);
-    if (message) concept = await addMessage(id, message, req);
+    if (message) concept = await addMessage(id, message, body.answer!, req);
 
     const completion = await completeChat({
       system: DISCOVERY_PROMPT,

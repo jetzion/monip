@@ -4,6 +4,7 @@ import { isAdmin, isAdminField, usesConcepts } from "../access/roles";
 import { conceptActionEndpoints } from "../lib/concepts/action-endpoint";
 import { discussEndpoint } from "../lib/concepts/discuss-endpoint";
 import { draftEndpoint } from "../lib/concepts/draft-endpoint";
+import { answerEditor } from "../fields/conceptAnswer";
 import { MAX_FILE_MB, MAX_FILES } from "../lib/concepts/files";
 import { deleteFiles, deleteParts, prepareConcept } from "../lib/concepts/hooks";
 import { CONCEPT_ACTIONS, CONCEPT_STATUSES, type ConceptStatus, DETAIL_STATUSES, OUTCOMES, PROGRESS_STATUSES, STANDINGS } from "../lib/concepts/options";
@@ -233,6 +234,8 @@ export const ProductConcepts: CollectionConfig = {
         { name: "at", type: "date", required: true },
         { name: "byName", type: "text" },
         { name: "text", type: "textarea", required: true },
+        // Staff's answer as they formatted it; `text` is the same for the AI.
+        { name: "rich", type: "richText", editor: answerEditor },
         // The AI found nothing left that blocks approval.
         { name: "ready", type: "checkbox" },
         // A picture the AI offers to draw.

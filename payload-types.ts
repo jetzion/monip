@@ -921,6 +921,21 @@ export interface ProductConcept {
         at: string;
         byName?: string | null;
         text: string;
+        rich?: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        } | null;
         ready?: boolean | null;
         imageIdea?: string | null;
         id?: string | null;
@@ -1833,6 +1848,7 @@ export interface ProductConceptsSelect<T extends boolean = true> {
         at?: T;
         byName?: T;
         text?: T;
+        rich?: T;
         ready?: T;
         imageIdea?: T;
         id?: T;
