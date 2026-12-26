@@ -560,6 +560,27 @@ test("a concept the AI has not seen offers a review, and only to who can work on
   await other.context().close();
 });
 
+// Patched in patches/@payloadcms__ui@*.patch: the row stayed empty, and its card closed.
+test("a file card opens and loads when it is added just before the server answers an earlier edit", async ({ page }) => {
+  await login(page, "employee");
+  await page.goto("/admin/collections/product-concepts/create");
+  await expect(page.locator('form[data-form-ready="true"]')).toBeVisible();
+  let clicked = () => {};
+  const click = new Promise<void>((resolve) => (clicked = resolve));
+  await page.route("**/product-concepts/create", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const response = await route.fetch();
+    await click;
+    await route.fulfill({ response });
+  });
+  const edit = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith("/create"));
+  await page.getByLabel("Name").fill("E2E bag");
+  await edit;
+  await page.getByRole("button", { name: "Add File" }).click();
+  clicked();
+  await expect(page.locator("#field-files").getByRole("button", { name: "Create New" })).toBeVisible();
+});
+
 test("editors have no Product Concepts page", async ({ page }) => {
   await login(page, "editor");
   await expect(page.locator("#nav-product-concepts")).toHaveCount(0);
