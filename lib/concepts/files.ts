@@ -29,11 +29,15 @@ const TYPES: Record<string, string> = {
 /** The types Payload may find in a file's content (EPS has its own), and the extensions, which the browser's file picker needs. */
 export const CONCEPT_MIME_TYPES = [...new Set(Object.values(TYPES)), "application/eps", ...Object.keys(TYPES)];
 
+export const WRONG_TYPE = "Use a JPG, PNG, WebP, PDF, SVG, AI, EPS, STEP, DXF, or DWG file.";
+/** The type a file is stored as, from its name; undefined when it is not accepted. */
+export const storedType = (filename: string): string | undefined => TYPES[path.extname(filename).toLowerCase()];
+
 /** Refuses other kinds of files, and files that are too large. */
 export const checkConceptFile: CollectionBeforeOperationHook = ({ args, req }) => {
   if (!req.file) return args;
-  const type = TYPES[path.extname(req.file.name).toLowerCase()];
-  if (!type) throw refusal("Use a JPG, PNG, WebP, PDF, SVG, AI, EPS, STEP, DXF, or DWG file.", 400);
+  const type = storedType(req.file.name);
+  if (!type) throw refusal(WRONG_TYPE, 400);
   if (req.file.size > MAX_FILE_MB * 1024 * 1024) throw refusal(`Files can be up to ${MAX_FILE_MB} MB.`, 400);
   req.file.mimetype = type;
   return args;

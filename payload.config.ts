@@ -2,6 +2,7 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { resendAdapter } from "@payloadcms/email-resend";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { cloudStoragePlugin } from "@payloadcms/plugin-cloud-storage";
+import { initClientUploads } from "@payloadcms/plugin-cloud-storage/utilities";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import path from "path";
 import { buildConfig } from "payload";
@@ -37,6 +38,7 @@ import { TrainingPlan } from "./globals/TrainingPlan";
 import { TrainingPreferences } from "./globals/TrainingPreferences";
 import { Home } from "./globals/Home";
 import { MAX_FILE_MB } from "./lib/concepts/files";
+import { DIRECT_UPLOADS, uploadEndpoint } from "./lib/concepts/upload-endpoint";
 import { privateBlobAdapter } from "./lib/receipts/private-blob";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -169,9 +171,21 @@ export default buildConfig({
       alwaysInsertFields: true,
       collections: {
         receipts: { adapter: privateAdapter },
-        "concept-files": { adapter: privateAdapter, prefix: "concept-files" },
-        "concept-quotes": { adapter: privateAdapter, prefix: "concept-quotes" },
+        "concept-files": { adapter: privateAdapter, ...DIRECT_UPLOADS["concept-files"] },
+        "concept-quotes": { adapter: privateAdapter, ...DIRECT_UPLOADS["concept-quotes"] },
       },
     }),
+    // Product concept files can be larger than Vercel passes on: the browser stores them directly.
+    (config) => {
+      initClientUploads({
+        clientHandler: "/components/admin/PrivateUploadHandler#PrivateUploadHandler",
+        collections: DIRECT_UPLOADS,
+        config,
+        enabled: Boolean(receiptsStoreId),
+        serverHandler: uploadEndpoint(receiptsStoreId ?? ""),
+        serverHandlerPath: "/private-upload",
+      });
+      return config;
+    },
   ],
 });

@@ -344,7 +344,9 @@ If credentials, content, access, or a business decision is missing:
     written only on approval and never changed; anything a factory or an email gets goes
     through `snapshotOf` or `publicName`, which remove names. Factory quotes are a separate, admin-only
     collection: never copy them into the concept, its history or files, the AI, the PDF, or
-    emails. Concept files and quotes use the private store, like receipts.
+    emails. Concept files and quotes use the private store, like receipts;
+    the browser uploads them there directly (`lib/concepts/upload-endpoint.ts`), only with a signed
+    receipt: keep `requiresClientUploadReceipt` on the private adapter.
 -   Expense emails go only through `emailStaff` (`lib/expenses/notify.ts`), after
     the step is saved; they name the report and total, never expenses or
     receipts. `app/api/expense-reminders` is private on Vercel only because of

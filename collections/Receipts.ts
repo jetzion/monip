@@ -22,7 +22,8 @@ const adminOrOwner: Access = ({ req }) => {
 
 /** Phones name every photo "image.jpg": a random ending keeps receipts saved at the same moment apart. */
 export const uniqueName: CollectionBeforeOperationHook = ({ args, operation, req }) => {
-  if (operation === "create" && req.file) {
+  // A file already stored by the browser got its name there (lib/concepts/upload-endpoint.ts).
+  if (operation === "create" && req.file && !req.file.clientUploadContext) {
     const { name, ext } = path.parse(req.file.name);
     req.file.name = `${name}-${randomBytes(4).toString("hex")}${ext}`;
   }

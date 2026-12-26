@@ -17,6 +17,9 @@ export function privateFileHeaders(headers: Headers): Headers {
   return headers;
 }
 
+/** The store and its short-lived credential, never the public store's token. */
+export const privateCredentials = async (storeId: string) => ({ storeId, oidcToken: await getVercelOidcToken() });
+
 /**
  * Stores uploads in a private Vercel Blob store; Payload's own adapter supports only
  * public ones. Files have no public address: they are read back only through Payload's
@@ -26,10 +29,12 @@ export function privateFileHeaders(headers: Headers): Headers {
  * the SDK would fall back to BLOB_READ_WRITE_TOKEN, the public Media store.
  */
 export function privateBlobAdapter(storeId: string): Adapter {
-  const credentials = async () => ({ storeId, oidcToken: await getVercelOidcToken() });
+  const credentials = () => privateCredentials(storeId);
 
   return ({ collection, prefix = "" }) => ({
     name: "vercel-blob-private",
+    // A file the browser stored itself is accepted only with our signed receipt for it.
+    requiresClientUploadReceipt: true,
     async handleUpload({ file, storageFilePath }) {
       await put(storageFilePath, file.buffer, {
         ...(await credentials()),
@@ -41,8 +46,8 @@ export function privateBlobAdapter(storeId: string): Adapter {
     async handleDelete({ storageFilePath }) {
       await del(storageFilePath, await credentials());
     },
-    async staticHandler(req, { doc, headers: incoming, params: { filename } }) {
-      const key = await getStorageFilePath({ collection, collectionPrefix: prefix, doc, filename, req });
+    async staticHandler(req, { doc, headers: incoming, params: { clientUploadContext, filename } }) {
+      const key = await getStorageFilePath({ clientUploadContext, collection, collectionPrefix: prefix, doc, filename, req });
       const file = await get(key, { ...(await credentials()), access: "private", useCache: false });
       if (file?.statusCode !== 200) return new Response(null, { status: 404 });
       const headers = new Headers(incoming);

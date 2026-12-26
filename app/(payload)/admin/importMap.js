@@ -74,6 +74,7 @@ import { TrainingPreferencesView as TrainingPreferencesView_a9939abbe485a54febef
 import { ExpenseSummaryView as ExpenseSummaryView_6d9decca410e3d717bb0720f68393010 } from '../../../components/admin/ExpenseSummaryView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VercelBlobClientUploadHandler as VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e } from '@payloadcms/storage-vercel-blob/client'
+import { PrivateUploadHandler as PrivateUploadHandler_96dc728b5c80add2ed104fb8f670e074 } from '../../../components/admin/PrivateUploadHandler'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -152,5 +153,6 @@ export const importMap = {
   "/components/admin/TrainingPreferencesView#TrainingPreferencesView": TrainingPreferencesView_a9939abbe485a54febefe75dacbc1cab,
   "/components/admin/ExpenseSummaryView#ExpenseSummaryView": ExpenseSummaryView_6d9decca410e3d717bb0720f68393010,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
-  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e
+  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler": VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
+  "/components/admin/PrivateUploadHandler#PrivateUploadHandler": PrivateUploadHandler_96dc728b5c80add2ed104fb8f670e074
 }
