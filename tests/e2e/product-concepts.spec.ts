@@ -249,7 +249,7 @@ const discuss = (request: APIRequestContext, role: Role, id: number, message?: s
 const discovery = async (request: APIRequestContext, id: number) => (await read(request, "admin", id)) as Discovery;
 
 test("the AI reviews, asks, and keeps the record; blocking items stop approval; staff's corrections stay", async ({ request }) => {
-  const { doc: file } = (await (await upload(request, "employee", "acme-secret.png", await png(), "image/png")).json()) as { doc: { id: number } };
+  const { doc: file } = (await (await upload(request, "employee", "acme-secret.png", await png(), "image/png")).json()) as { doc: { id: number; filename: string } };
   const { doc: cad } = (await (await upload(request, "employee", "bag.dxf", Buffer.from("  0\nSECTION\n".padEnd(200)))).json()) as { doc: { id: number } };
   const { id } = await create(request, "employee", {
     description: "A bag for Acme Cruises.",
@@ -293,7 +293,11 @@ test("the AI reviews, asks, and keeps the record; blocking items stop approval; 
 
   // After a change, the specification has to be drafted before approval.
   expect((await act(request, "employee", id, "draft")).status()).toBe(400);
-  await discuss(request, "employee", id, "Blue");
+  await discuss(request, "employee", id, `Blue, as in ${file.filename}`);
+  // The AI is told which file is meant, never its name.
+  const answered = (await discovery(request, id)).conversation.at(-1)!.text;
+  expect(answered).toContain("Blue, as in File 1");
+  expect(answered).not.toMatch(/acme/i);
   expect((await act(request, "employee", id, "request-approval")).status()).toBe(400);
   expect((await act(request, "employee", id, "draft")).ok()).toBe(true);
   expect((await act(request, "employee", id, "request-approval")).ok()).toBe(true);

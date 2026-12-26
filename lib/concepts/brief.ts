@@ -11,12 +11,31 @@ const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
 const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Replaces a name or file name, in any case, but not as part of a longer word. */
+const swap = (text: string, name: string, instead: string) =>
+  text.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(name)}(?![\\p{L}\\p{N}])`, "giu"), instead);
+
 /** Takes the customer's and factory's names out of text that staff typed. */
 export function withoutNames(text: string, { customerName, factoryName }: Pick<ProductConcept, "customerName" | "factoryName">): string {
   const hide = (value: string, name: string | null | undefined, instead: string) =>
-    name && name.trim().length > 1 ? value.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped(name.trim())}(?![\\p{L}\\p{N}])`, "giu"), instead) : value;
+    name && name.trim().length > 1 ? swap(value, name.trim(), instead) : value;
   return hide(hide(text, customerName, "[customer]"), factoryName, "[factory]");
 }
+
+/** Turns file names into "File 2", as the AI and the page call them: "logo-1a2b3c4d.png", or "logo.png" as it was before its upload. */
+export function withFileNumbers(text: string, files: ProductConcept["files"]): string {
+  const names = (files ?? []).map(({ file }) => (typeof file === "object" && file.filename) || "");
+  const originals = names.map((name) => name.replace(/-[0-9a-f]{8}(?=\.[^.]+$)/, ""));
+  const isOnly = (name: string) => originals.filter((other) => other.toLowerCase() === name.toLowerCase()).length === 1;
+  return names.reduce((result, name, index) => {
+    if (!name) return result;
+    const stored = swap(result, name, `File ${index + 1}`);
+    return isOnly(originals[index]) ? swap(stored, originals[index], `File ${index + 1}`) : stored;
+  }, text);
+}
+
+/** Text as the AI may read it. File names first: they may hold a customer's name. */
+export const forAi = (text: string, concept: ProductConcept) => withoutNames(withFileNumbers(text, concept.files), concept);
 
 /** The concept's name for those outside MONIP: "Acme bag" becomes "bag". */
 export const publicName = (concept: Pick<ProductConcept, "name" | "customerName" | "factoryName">) =>
@@ -44,7 +63,7 @@ async function fileParts(concept: ProductConcept, req: PayloadRequest): Promise<
     if (typeof file !== "object") continue;
     const name = `File ${index + 1}`;
     const use = inSpec === false ? "left out of the specification" : standing === "approved" ? "approved look" : "illustrative";
-    const about = `${name} (${aiGenerated ? "AI-generated, " : ""}${use})${note ? `, described as: ${withoutNames(note, concept)}` : ""}`;
+    const about = `${name} (${aiGenerated ? "AI-generated, " : ""}${use})${note ? `, described as: ${forAi(note, concept)}` : ""}`;
     const part = shown(file) && count < MAX_SHOWN ? await filePart(file, name, req).catch(() => null) : null;
     if (part) {
       count += 1;
@@ -74,7 +93,7 @@ export async function conceptMessages(concept: ProductConcept, req: PayloadReque
     recordText(concept),
   ].join("\n\n");
   return [
-    { role: "user", content: [...(await fileParts(concept, req)), { type: "text", text: withoutNames(about, concept) }] },
-    ...(concept.conversation ?? []).map(({ from, text }): ModelMessage => ({ role: from === "ai" ? "assistant" : "user", content: withoutNames(text, concept) })),
+    { role: "user", content: [...(await fileParts(concept, req)), { type: "text", text: forAi(about, concept) }] },
+    ...(concept.conversation ?? []).map(({ from, text }): ModelMessage => ({ role: from === "ai" ? "assistant" : "user", content: forAi(text, concept) })),
   ];
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { withoutNames } from "./brief";
+import { forAi, withFileNumbers, withoutNames } from "./brief";
 import { markStaffEdits, mergeEntries, parseReading } from "./record";
 
 const reading = (data: object) => parseReading(JSON.stringify({ reply: "Hello", decisions: [], openItems: [], ready: false, ...data }));
@@ -43,5 +43,23 @@ describe("withoutNames", () => {
     const names = { customerName: "Acme (UK)", factoryName: "Bo" };
     expect(withoutNames("For ACME (uk), made at Bo. A box.", names)).toBe("For [customer], made at [factory]. A box.");
     expect(withoutNames("A box", { customerName: null, factoryName: "" })).toBe("A box");
+  });
+});
+
+describe("withFileNumbers", () => {
+  const files = (...names: string[]) => names.map((filename) => ({ file: { filename } })) as never;
+
+  it("turns a file's name into its number, with or without what the upload added", () => {
+    const two = files("bugs-05a0e261.webp", "Ateed logo-95f93dab.png");
+    expect(withFileNumbers('The logo is "ateed logo-95F93DAB.png", not Bugs.webp.', two)).toBe('The logo is "File 2", not File 1.');
+    expect(withFileNumbers("Ateed logo, mybugs.webp", two)).toBe("Ateed logo, mybugs.webp");
+  });
+
+  it("does not guess between files that had the same name", () => {
+    expect(withFileNumbers("bag.png and bag-22222222.png", files("bag-11111111.png", "bag-22222222.png"))).toBe("bag.png and File 2");
+  });
+
+  it("finds a file whose name holds the customer's name", () => {
+    expect(forAi("See acme-front.png for Acme", { files: files("acme-front-1a2b3c4d.png"), customerName: "Acme" } as never)).toBe("See File 1 for [customer]");
   });
 });

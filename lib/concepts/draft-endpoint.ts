@@ -7,7 +7,7 @@ import { refusal } from "../expenses/hooks";
 import { lockUntilSaved } from "../expenses/lock";
 import { inTransaction } from "../expenses/transaction";
 import { siteUrl } from "../site";
-import { conceptMessages, withoutNames } from "./brief";
+import { conceptMessages, forAi } from "./brief";
 import { CHANGED, limitCalls, openConcept, saveConcept } from "./open";
 import { blockingCount } from "./record";
 import { parseSpec } from "./spec";
@@ -29,7 +29,7 @@ async function request(concept: ProductConcept, req: PayloadRequest): Promise<st
     docs[0] && `Earlier approved specification, revision ${docs[0].revision}:\n\n${specText(docs[0])}`,
     concept.spec?.sections?.length && `Current draft:\n\n${specText(concept.spec)}`,
   ];
-  return withoutNames(parts.filter(Boolean).join("\n\n"), concept);
+  return forAi(parts.filter(Boolean).join("\n\n"), concept);
 }
 
 /** POST /api/product-concepts/:id/draft: the AI writes the specification from the record; staff can then edit it. */
