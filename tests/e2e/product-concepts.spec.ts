@@ -443,10 +443,18 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   const editor = chat.getByRole("textbox", { name: "Your answer" });
   await expect(chat.getByRole("button", { name: "Send" })).toBeDisabled();
   await editor.click();
-  await page.keyboard.type("1. 20 cm tall");
+  await chat.getByRole("button", { name: "Numbered list" }).click();
+  await page.keyboard.type("20 cm tall");
   await page.keyboard.press("Enter");
   await page.keyboard.type("Blue");
   await expect(editor.locator("ol li")).toHaveCount(2);
+  // Its numbers show, and nothing beside them looks like part of the list.
+  await expect(editor.locator("ol")).toHaveCSS("list-style-type", "decimal");
+  await editor.locator("li").first().hover();
+  await expect(chat.locator(".add-block-menu, .draggable-block-menu")).toHaveCount(0);
+  await chat.getByRole("button", { name: "Bulleted list" }).click();
+  await expect(editor.locator("ul")).toHaveCSS("list-style-type", "disc");
+  await chat.getByRole("button", { name: "Numbered list" }).click();
   // An unsent answer is kept while another tab is open.
   await panel.getByRole("button", { name: "1 open item, 1 blocking" }).click();
   await expect(page.locator(".concept-row", { hasText: "Size of the bag" })).toContainText("Blocking: Salesperson");
@@ -533,6 +541,8 @@ test("a concept the AI has not seen offers a review, and only to who can work on
   // The AI's idea can be changed before the picture is made.
   await expect(chat.getByText("The AI suggests a picture")).toBeVisible();
   await expect(chat.getByLabel("What should it show?")).toHaveValue("The bag with its handles up.");
+  // The page has just loaded again: what is typed before it is ready is lost.
+  await expect(page.locator('form[data-form-ready="true"]')).toBeVisible();
   await chat.getByLabel("What should it show?").fill("The bag from the side");
   await chat.getByRole("button", { name: "Create picture" }).click();
   // The page opens on the files, with the picture on its card.

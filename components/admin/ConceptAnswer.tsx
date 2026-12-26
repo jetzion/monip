@@ -5,13 +5,16 @@ import { RenderLexical } from "@payloadcms/richtext-lexical/client";
 import { useEffect, useRef } from "react";
 
 const LABEL = "Your answer";
-const BUTTONS: Record<string, string> = { bold: "Bold", italic: "Italic", underline: "Underline" };
+const BUTTONS: Record<string, string> = { bold: "Bold", italic: "Italic", underline: "Underline", paragraph: "Plain text", unorderedList: "Bulleted list", orderedList: "Numbered list" };
 
 /** Payload's editor has no names for screen readers: this adds them. */
 function nameControls(editor: HTMLElement) {
   editor.querySelector('[contenteditable="true"]')?.setAttribute("aria-label", LABEL);
-  for (const [key, name] of Object.entries(BUTTONS)) editor.querySelector(`[data-button-key="${key}"]`)?.setAttribute("aria-label", name);
-  editor.querySelector("[data-dropdown-key]")?.setAttribute("aria-label", "Text or list");
+  for (const [key, name] of Object.entries(BUTTONS)) {
+    const button = editor.querySelector(`[data-button-key="${key}"]`);
+    button?.setAttribute("aria-label", name);
+    button?.setAttribute("title", name);
+  }
 }
 
 type Props = { value: DefaultTypedEditorState | undefined; onChange: (value: DefaultTypedEditorState) => void };
