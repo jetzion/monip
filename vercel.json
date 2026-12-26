@@ -8,6 +8,13 @@
           "type": "schedule/v1beta"
         }
       ]
+    },
+    "app/api/upload-cleanup/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "schedules": {
@@ -15,6 +22,11 @@
       "schedule": "0 9 * * *",
       "timezone": "America/New_York",
       "function": "api/expense-reminders"
+    },
+    "upload-cleanup": {
+      "schedule": "0 3 * * *",
+      "timezone": "America/New_York",
+      "function": "api/upload-cleanup"
     }
   }
 }

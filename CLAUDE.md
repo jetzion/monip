@@ -353,8 +353,8 @@ If credentials, content, access, or a business decision is missing:
     `SPEC_GUIDE`, so a later change to those texts in the code has no effect.
 -   Expense emails go only through `emailStaff` (`lib/expenses/notify.ts`), after
     the step is saved; they name the report and total, never expenses or
-    receipts. `app/api/expense-reminders` is private on Vercel only because of
-    its `schedule/v1beta` trigger in `vercel.json`: keep both together.
+    receipts. `app/api/expense-reminders` and `app/api/upload-cleanup` are private on Vercel only
+    because of their `schedule/v1beta` triggers in `vercel.json`: keep each pair together.
 -   An expense report's status changes only through its action endpoints
     (`lib/expenses/action-endpoint.ts`), never a plain update; saves of one
     report take turns through `lib/expenses/lock.ts`.
