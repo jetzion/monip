@@ -47,12 +47,12 @@ import { TimeZoneCell as TimeZoneCell_2cc30d12fe747966f39f67be801387c5 } from '.
 import { TimeZoneField as TimeZoneField_5046baf4a3e2373e016c89ecb0fda7fe } from '../../../components/admin/TimeZoneField'
 import { RateCell as RateCell_f6f87838229c7ffd73599936a0b803d2 } from '../../../components/admin/RateCell'
 import { ConceptStatus as ConceptStatus_b898b984e20a3ec54794ff6d3805f0e5 } from '../../../components/admin/ConceptStatus'
-import { ConceptConversation as ConceptConversation_18cfe09a584476d56fcd3077040b6e16 } from '../../../components/admin/ConceptConversation'
-import { ConceptSpecification as ConceptSpecification_d5e2383a07a3669a64fc11e71cef43d9 } from '../../../components/admin/ConceptSpecification'
-import { SectionLabel as SectionLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
 import { FileLabel as FileLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
 import { OpenItemLabel as OpenItemLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
 import { DecisionLabel as DecisionLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
+import { ConceptSpecification as ConceptSpecification_d5e2383a07a3669a64fc11e71cef43d9 } from '../../../components/admin/ConceptSpecification'
+import { SectionLabel as SectionLabel_4f108c763091e2928adb8f346c441935 } from '../../../components/admin/ConceptRowLabel'
+import { ConceptConversation as ConceptConversation_18cfe09a584476d56fcd3077040b6e16 } from '../../../components/admin/ConceptConversation'
 import { ConceptStatusCell as ConceptStatusCell_add94c5d2dc4d4e730b772cc7e7efc61 } from '../../../components/admin/ConceptStatusCell'
 import { ShownInPanel as ShownInPanel_b898b984e20a3ec54794ff6d3805f0e5 } from '../../../components/admin/ConceptStatus'
 import { ExpenseReportView as ExpenseReportView_38f455a3224f73620290933604f1d0bd } from '../../../components/admin/ExpenseReportView'
@@ -62,6 +62,7 @@ import { ColorPicker as ColorPicker_ac8d8918ba8653d4240c4de6aececaba } from '../
 import { DollarPrefix as DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb } from '../../../components/admin/DollarPrefix'
 import { TrainingNavDescription as TrainingNavDescription_8f0a8a1ab8575a25e6e561f865c5dd50 } from '../../../components/admin/TrainingNav'
 import { FixedInstructions as FixedInstructions_776373efa7ca5cc8c88882a31a49ad58 } from '../../../components/admin/FixedInstructions'
+import { TryInstructions as TryInstructions_d2dfdcb94e1bcea0698fac5cca0aa46e } from '../../../components/admin/TryInstructions'
 import { AdminIcon as AdminIcon_7be396d0766c6c490887ef074dd0ced4 } from '../../../components/admin/AdminIcon'
 import { AdminLogo as AdminLogo_27eed1898e8caadb2fd2266b54bb4509 } from '../../../components/admin/AdminLogo'
 import { AccountMenu as AccountMenu_b93c325b2a001186130a7950fae795ee } from '../../../components/admin/AccountMenu'
@@ -128,12 +129,12 @@ export const importMap = {
   "/components/admin/TimeZoneField#TimeZoneField": TimeZoneField_5046baf4a3e2373e016c89ecb0fda7fe,
   "/components/admin/RateCell#RateCell": RateCell_f6f87838229c7ffd73599936a0b803d2,
   "/components/admin/ConceptStatus#ConceptStatus": ConceptStatus_b898b984e20a3ec54794ff6d3805f0e5,
-  "/components/admin/ConceptConversation#ConceptConversation": ConceptConversation_18cfe09a584476d56fcd3077040b6e16,
-  "/components/admin/ConceptSpecification#ConceptSpecification": ConceptSpecification_d5e2383a07a3669a64fc11e71cef43d9,
-  "/components/admin/ConceptRowLabel#SectionLabel": SectionLabel_4f108c763091e2928adb8f346c441935,
   "/components/admin/ConceptRowLabel#FileLabel": FileLabel_4f108c763091e2928adb8f346c441935,
   "/components/admin/ConceptRowLabel#OpenItemLabel": OpenItemLabel_4f108c763091e2928adb8f346c441935,
   "/components/admin/ConceptRowLabel#DecisionLabel": DecisionLabel_4f108c763091e2928adb8f346c441935,
+  "/components/admin/ConceptSpecification#ConceptSpecification": ConceptSpecification_d5e2383a07a3669a64fc11e71cef43d9,
+  "/components/admin/ConceptRowLabel#SectionLabel": SectionLabel_4f108c763091e2928adb8f346c441935,
+  "/components/admin/ConceptConversation#ConceptConversation": ConceptConversation_18cfe09a584476d56fcd3077040b6e16,
   "/components/admin/ConceptStatusCell#ConceptStatusCell": ConceptStatusCell_add94c5d2dc4d4e730b772cc7e7efc61,
   "/components/admin/ConceptStatus#ShownInPanel": ShownInPanel_b898b984e20a3ec54794ff6d3805f0e5,
   "/components/admin/ExpenseReportView#ExpenseReportView": ExpenseReportView_38f455a3224f73620290933604f1d0bd,
@@ -143,6 +144,7 @@ export const importMap = {
   "/components/admin/DollarPrefix#DollarPrefix": DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb,
   "/components/admin/TrainingNav#TrainingNavDescription": TrainingNavDescription_8f0a8a1ab8575a25e6e561f865c5dd50,
   "/components/admin/FixedInstructions#FixedInstructions": FixedInstructions_776373efa7ca5cc8c88882a31a49ad58,
+  "/components/admin/TryInstructions#TryInstructions": TryInstructions_d2dfdcb94e1bcea0698fac5cca0aa46e,
   "/components/admin/AdminIcon#AdminIcon": AdminIcon_7be396d0766c6c490887ef074dd0ced4,
   "/components/admin/AdminLogo#AdminLogo": AdminLogo_27eed1898e8caadb2fd2266b54bb4509,
   "/components/admin/AccountMenu#AccountMenu": AccountMenu_b93c325b2a001186130a7950fae795ee,

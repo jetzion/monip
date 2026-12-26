@@ -839,24 +839,6 @@ export interface PortTimeZone {
  */
 export interface ProductConcept {
   id: number;
-  /**
-   * Written by the AI for the factory. Correct anything that is wrong, then save.
-   */
-  spec?: {
-    changes?: string | null;
-    sections?:
-      | {
-          title: string;
-          /**
-           * Start a line with "- " to make a list.
-           */
-          text: string;
-          id?: string | null;
-        }[]
-      | null;
-    readiness?: string | null;
-  };
-  specIsCurrent?: boolean | null;
   name: string;
   /**
    * What the product is, who it is for, and how it is used. Add images, a description, or both.
@@ -878,6 +860,8 @@ export interface ProductConcept {
         id?: string | null;
       }[]
     | null;
+  customerName?: string | null;
+  targetCost?: number | null;
   /**
    * Questions still to answer. Blocking items must be resolved before approval. The AI keeps this list; remove or correct anything that is wrong.
    */
@@ -901,8 +885,23 @@ export interface ProductConcept {
         id?: string | null;
       }[]
     | null;
-  customerName?: string | null;
-  targetCost?: number | null;
+  /**
+   * Written by the AI for the factory. Correct anything that is wrong, then save.
+   */
+  spec?: {
+    changes?: string | null;
+    sections?:
+      | {
+          title: string;
+          /**
+           * Start a line with "- " to make a list.
+           */
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    readiness?: string | null;
+  };
   factoryName?: string | null;
   sentOn?: string | null;
   factoryQuestions?: string | null;
@@ -912,6 +911,7 @@ export interface ProductConcept {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
+  specIsCurrent?: boolean | null;
   status: 'draft' | 'inDiscovery' | 'readyForApproval' | 'readyForFactory' | 'withFactory' | 'onHold' | 'closed';
   revision: number;
   submitter?: (number | null) | User;
@@ -1788,20 +1788,6 @@ export interface PortTimeZonesSelect<T extends boolean = true> {
  * via the `definition` "product-concepts_select".
  */
 export interface ProductConceptsSelect<T extends boolean = true> {
-  spec?:
-    | T
-    | {
-        changes?: T;
-        sections?:
-          | T
-          | {
-              title?: T;
-              text?: T;
-              id?: T;
-            };
-        readiness?: T;
-      };
-  specIsCurrent?: T;
   name?: T;
   description?: T;
   files?:
@@ -1814,6 +1800,8 @@ export interface ProductConceptsSelect<T extends boolean = true> {
         aiGenerated?: T;
         id?: T;
       };
+  customerName?: T;
+  targetCost?: T;
   openItems?:
     | T
     | {
@@ -1831,13 +1819,25 @@ export interface ProductConceptsSelect<T extends boolean = true> {
         byStaff?: T;
         id?: T;
       };
-  customerName?: T;
-  targetCost?: T;
+  spec?:
+    | T
+    | {
+        changes?: T;
+        sections?:
+          | T
+          | {
+              title?: T;
+              text?: T;
+              id?: T;
+            };
+        readiness?: T;
+      };
   factoryName?: T;
   sentOn?: T;
   factoryQuestions?: T;
   sampleResults?: T;
   quotes?: T;
+  specIsCurrent?: T;
   status?: T;
   revision?: T;
   submitter?: T;

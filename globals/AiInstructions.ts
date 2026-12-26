@@ -1,7 +1,8 @@
 import type { GlobalBeforeChangeHook, GlobalConfig, TextareaField, UIField } from "payload";
 
 import { isPromptOwner, promptOwnerOnly } from "../access/prompt-owner";
-import { INSTRUCTIONS, type InstructionsName } from "../lib/concepts/instructions";
+import { INSTRUCTIONS, type InstructionsName, MAX_INSTRUCTIONS } from "../lib/concepts/instructions";
+import { tryEndpoint } from "../lib/concepts/try-endpoint";
 import { refusal } from "../lib/expenses/hooks";
 
 const NAMES = Object.keys(INSTRUCTIONS) as InstructionsName[];
@@ -10,7 +11,7 @@ const instructions = (name: InstructionsName, label: string, description: string
   name,
   label,
   type: "textarea",
-  maxLength: 20_000,
+  maxLength: MAX_INSTRUCTIONS,
   admin: { rows: 28, description },
   // Empty means the original, so clearing the field brings it back.
   hooks: { afterRead: [({ value }) => (value?.trim() ? value : INSTRUCTIONS[name].original)] },
@@ -21,6 +22,13 @@ const fixedRules = (name: InstructionsName): UIField => ({
   name: `${name}Fixed`,
   type: "ui",
   admin: { components: { Field: { path: "/components/admin/FixedInstructions#FixedInstructions", serverProps: { name } } } },
+});
+
+/** Compares answers with the saved and the unsaved text. */
+const tryIt = (name: InstructionsName): UIField => ({
+  name: `${name}Try`,
+  type: "ui",
+  admin: { components: { Field: { path: "/components/admin/TryInstructions#TryInstructions", clientProps: { name } } } },
 });
 
 /** Every change says why, so the history can be followed. */
@@ -41,6 +49,7 @@ export const AiInstructions: GlobalConfig = {
       "Only you can see this page. What you save is used from the next AI answer. Never write customer names, prices, or passwords here. To go back, open Versions and restore one, or empty a field and save to bring back its original text.",
   },
   access: { read: promptOwnerOnly, readVersions: promptOwnerOnly, update: promptOwnerOnly },
+  endpoints: [tryEndpoint],
   // Only one person edits this, so there is nobody to lock out.
   lockDocuments: false,
   // Every saved version is kept.
@@ -56,7 +65,9 @@ export const AiInstructions: GlobalConfig = {
     },
     instructions("questions", "Questions and feedback", "How the AI reviews a concept, asks questions, and keeps the record."),
     fixedRules("questions"),
+    tryIt("questions"),
     instructions("specification", "Factory specification", "How the AI drafts the specification for the factory."),
     fixedRules("specification"),
+    tryIt("specification"),
   ],
 };

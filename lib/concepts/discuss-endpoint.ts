@@ -1,22 +1,17 @@
 import type { Endpoint, PayloadRequest } from "payload";
 
 import { usesConcepts } from "../../access/roles";
-import { completeChat } from "../chat/openrouter";
 import { refusal } from "../expenses/hooks";
 import { lockUntilSaved } from "../expenses/lock";
 import { inTransaction } from "../expenses/transaction";
-import { siteUrl } from "../site";
 import { type Answer, answerConfig, answerText } from "./answer";
+import { askReview } from "./ask";
 import { conceptMessages } from "./brief";
 import { instructionsFor } from "./instructions";
 import { CHANGED, limitCalls, openConcept, saveConcept } from "./open";
-import { DISCOVERY_SCHEMA } from "./prompt";
-import { mergeEntries, parseReading, type Reading } from "./record";
+import { mergeEntries, type Reading } from "./record";
 
 export const MAX_MESSAGE = 4000;
-/** Covers the model's reasoning, its reply, and the whole record. */
-const MAX_TOKENS = 12_000;
-const TIMEOUT_MS = 150_000;
 
 /** Saves what the person wrote first, so it is kept if the AI is unavailable. */
 const addMessage = (id: number, text: string, rich: Answer, req: PayloadRequest) =>
@@ -67,15 +62,7 @@ export const discussEndpoint: Endpoint = {
     limitCalls(req);
     if (message) concept = await addMessage(id, message, body.answer!, req);
 
-    const completion = await completeChat({
-      system: await instructionsFor("questions", req),
-      messages: await conceptMessages(concept, req),
-      siteUrl: siteUrl(),
-      maxTokens: MAX_TOKENS,
-      timeoutMs: TIMEOUT_MS,
-      schema: { name: "concept_discovery", schema: DISCOVERY_SCHEMA },
-    });
-    const reading = completion.ok ? parseReading(completion.reply) : null;
+    const reading = await askReview(await instructionsFor("questions", req), await conceptMessages(concept, req));
     if (!reading) throw refusal(`The AI product manager could not answer just now. ${message ? "Your message is saved. " : ""}Try again in a minute.`, 503);
     await addReading(id, (concept.conversation ?? []).length, reading, req);
     return Response.json({ ok: true });

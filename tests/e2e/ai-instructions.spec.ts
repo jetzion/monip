@@ -63,6 +63,7 @@ test("nobody but the owner sees or changes the instructions, not even another ad
   for (const [who, headers] of people) {
     for (const path of [GLOBAL, `${GLOBAL}/versions`]) expect((await fresh.get(path, { headers })).status(), `${who} ${path}`).toBe(403);
     expect((await fresh.post(GLOBAL, { headers, data: { questions: "Taken", note: "E2E-taken" } })).status(), who).toBe(403);
+    expect((await fresh.post(`${GLOBAL}/try`, { headers, data: { name: "questions", text: "Taken", concept: 1 } })).status(), who).toBe(403);
   }
   await visitor.dispose();
   await fresh.dispose();
@@ -145,5 +146,41 @@ test("the owner changes the instructions, the AI uses them, and an old version c
   expect((await response).status()).toBe(200);
   await page.reload();
   await expect(questions).toHaveValue(/manufacturing requirements lead/);
-  await page.screenshot({ path: process.env.SHOT ?? test.info().outputPath("page.png") });
+});
+
+test("the owner compares unsaved instructions with the saved ones, and nothing is saved", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const name = "E2E trial";
+  const { doc } = (await (await request.post("/api/product-concepts", { headers: owner, data: { name, description: "A bag." } })).json()) as { doc: { id: number } };
+  const url = `/api/product-concepts/${doc.id}`;
+  await request.post(`${url}/start-review`, { headers: owner });
+  await request.post(`${url}/discuss`, { headers: owner, data: {} });
+  const state = async () => [await (await request.get(`${url}?depth=0`, { headers: owner })).text(), await (await request.get(GLOBAL, { headers: owner })).text()];
+  const before = await state();
+
+  await login(page, OWNER);
+  await page.goto(PAGE);
+  for (const [field, title, answer] of [
+    ["questions", "The AI replies again", "What size is it?"],
+    ["specification", "The AI drafts", "A bag for shopping."],
+  ]) {
+    const trial = page.locator(".try-instructions", { hasText: title });
+    const compare = trial.getByRole("button", { name: "Compare answers" });
+    await expect(compare).toBeDisabled();
+    await trial.getByLabel("Concept").selectOption({ label: name });
+    await compare.click();
+    await expect(trial.getByRole("alert")).toHaveText("This text is the same as the saved one. Change it first.");
+    await page.locator(`#field-${field}`).fill(`Be brief. E2E-draft_${field}`);
+    await compare.click();
+    const saved = trial.locator(".try-instructions__answers > div", { hasText: "With the saved text" });
+    const changed = trial.locator(".try-instructions__answers > div", { hasText: "With your changes" });
+    await expect(changed).toContainText(`E2E-draft_${field}`);
+    await expect(changed).toContainText(answer);
+    await expect(saved).toContainText(answer);
+    await expect(saved).not.toContainText("E2E-draft");
+  }
+  const { violations } = await new AxeBuilder({ page }).include(".global-edit--ai-instructions").analyze();
+  expect(violations.map(({ id, nodes }) => `${id}: ${nodes[0].html}`)).toEqual([]);
+  if (process.env.SHOT) await page.locator(".try-instructions").first().screenshot({ path: process.env.SHOT });
+  expect(await state()).toEqual(before);
 });
