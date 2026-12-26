@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, useAuth, useDocumentInfo, useFormModified } from "@payloadcms/ui";
+import { useAuth, useDocumentInfo } from "@payloadcms/ui";
 import { useEffect, useState } from "react";
 
 import { blockingCount } from "@/lib/concepts/record";
@@ -8,18 +8,16 @@ import { canWorkOn } from "@/lib/concepts/workflow";
 import { dayLabel } from "@/lib/expenses/view";
 import type { ConceptRevision, ProductConcept, User } from "@/payload-types";
 
-import { idOfUser, postConcept } from "./concept-client";
+import { idOfUser } from "./concept-client";
 
 type Approved = Pick<ConceptRevision, "id" | "revision" | "approvedByName" | "approvedAt">;
 
-/** Drafting the specification, and its PDFs: the draft, and every approved revision. */
+/** Where the specification stands, and its PDFs: the draft, and every approved revision. */
 export function ConceptSpecification() {
   const { id, initialData, savedDocumentData } = useDocumentInfo();
   const { user } = useAuth<User>();
-  const modified = useFormModified();
   const [approved, setApproved] = useState<Approved[]>([]);
   const [withCost, setWithCost] = useState(false);
-  const [drafting, setDrafting] = useState(false);
   const [error, setError] = useState("");
 
   const concept = (savedDocumentData ?? initialData) as ProductConcept | undefined;
@@ -39,17 +37,6 @@ export function ConceptSpecification() {
   const isApproved = approved.some(({ revision }) => revision === concept.revision);
   const canDraft = concept.status === "inDiscovery" && canWorkOn(user, idOfUser(concept.submitter));
   const isBlocked = concept.conversation?.at(-1)?.from !== "ai" || blockingCount(concept.openItems) > 0;
-  if (!hasDraft && !canDraft && !approved.length) return null;
-
-  async function draft() {
-    setDrafting(true);
-    setError("");
-    const failure = await postConcept(id!, "draft", {});
-    // The whole page: the specification's fields changed too.
-    if (!failure) return window.location.reload();
-    setError(failure);
-    setDrafting(false);
-  }
 
   const pdf = (revision?: number) => {
     const params = new URLSearchParams({ ...(revision && { revision: String(revision) }), ...(withCost && { cost: "1" }) });
@@ -64,23 +51,13 @@ export function ConceptSpecification() {
           {isBlocked
             ? "The AI drafts it once it has reviewed the concept and no blocking items are left."
             : !hasDraft
-              ? "No blocking items are left. Have the AI draft the specification, then check it before asking for approval."
+              ? "No blocking items are left. Have the AI draft the specification with the button above, then check it before asking for approval."
               : concept.specIsCurrent
                 ? "Check the draft below and correct it if needed, then ask for approval."
                 : "The concept changed after this was drafted. Draft it again before asking for approval; your corrections are taken into account."}
         </p>
       )}
-      {canDraft && !drafting && !isBlocked && (
-        <div className="concept-status__buttons">
-          <Button buttonStyle={concept.specIsCurrent ? "secondary" : "primary"} size="medium" margin={false} disabled={modified} onClick={() => void draft()}>
-            {hasDraft ? "Draft it again" : "Draft the specification"}
-          </Button>
-        </div>
-      )}
-      {canDraft && !isBlocked && modified && <p className="concept-status__help">Save your changes first.</p>}
-      <p role="status" className="concept-status__help">
-        {drafting && "The AI is writing the specification. This can take a few minutes; keep this page open."}
-      </p>
+      {!canDraft && !hasDraft && approved.length === 0 && <p className="concept-status__help">There is no specification yet.</p>}
       {error && (
         <p role="alert" className="training-form__error">
           {error}

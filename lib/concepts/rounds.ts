@@ -7,3 +7,9 @@ export function rounds<T extends { from: string }>(messages: T[]): T[][] {
   }
   return result.reverse();
 }
+
+/** The first question in a message, to recognize it by; its first words when it asks nothing. */
+export function questionIn(text: string): string {
+  const found = text.match(/[^\n.?!]*\?/)?.[0].replace(/^[\s\d)-]+/, "") || text.trim().split("\n")[0];
+  return found.length > 90 ? `${found.slice(0, 90).trimEnd()}...` : found;
+}

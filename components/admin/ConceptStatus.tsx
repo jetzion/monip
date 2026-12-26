@@ -1,17 +1,18 @@
 "use client";
 
-import { Button, useAuth, useDocumentInfo, useFormModified } from "@payloadcms/ui";
-import { type ChangeEvent, useState } from "react";
+import { Button, Popup, PopupList, useAuth, useDocumentInfo, useFormModified, useTabsField } from "@payloadcms/ui";
+import { type ChangeEvent, useEffect, useState } from "react";
 
-import { CONCEPT_ACTIONS, type ConceptAction, type ConceptStatus as Status, OUTCOMES, statusLabel } from "@/lib/concepts/options";
+import { nextStep } from "@/lib/concepts/next-step";
+import { CONCEPT_ACTIONS, type ConceptAction, OUTCOMES, statusLabel } from "@/lib/concepts/options";
+import { blockingCount } from "@/lib/concepts/record";
+import { type ConceptTab, TABS, TABS_PATH } from "@/lib/concepts/tabs";
 import { availableActions, NEEDS_COMMENT } from "@/lib/concepts/workflow";
 import { dayLabel } from "@/lib/expenses/view";
 import type { ProductConcept, User } from "@/payload-types";
 
-import { ASK_AI, idOfUser, postConcept } from "./concept-client";
+import { ASK_AI, idOfUser, postConcept, showAfterReload, takeNextTab } from "./concept-client";
 
-/** The step that moves a concept forward is the main button. */
-const FORWARD: ConceptAction[] = ["start-review", "request-approval", "approve", "send", "resume"];
 /** These ask for something first; the others are done at once. */
 const ASKS: ConceptAction[] = ["request-approval", "approve", "return", "send", "revise", "hold", "close"];
 
@@ -20,79 +21,157 @@ const ASKS_AI: ConceptAction[] = ["start-review", "revise"];
 
 const actionOf = (value: string) => CONCEPT_ACTIONS.find((action) => action.value === value);
 
-const HELP: Record<Status, string> = {
-  draft: "Add a description or images, save, then start the review: the AI product manager gives feedback and asks questions.",
-  inDiscovery: "Answer the AI product manager's questions. When no blocking items are left, have it draft the specification, check it, and ask for approval.",
-  readyForApproval: "Waiting for an admin to check the specification. Nothing can be changed until it is approved, returned, or withdrawn.",
-  readyForFactory: "Approved. Download the PDF and send it yourself, then record when it was sent. A change starts a new revision.",
-  withFactory: "Record the factory's questions and sample results below. A change to the product starts a new revision.",
-  onHold: "Paused. Resume it to continue where it was.",
-  closed: "Finished. An admin can reopen it.",
-};
+/** Seldom needed, so in the More menu. */
+const IN_MENU: ConceptAction[] = ["hold", "close"];
 
 /** For fields the panel shows. */
 export const ShownInPanel = () => null;
 
-/** A concept's status, the buttons this person can use, and its history. */
+/** The bar above a concept: its status, what to do next, and its history. It stays in view. */
 export function ConceptStatus() {
   const { id, initialData, savedDocumentData } = useDocumentInfo();
   const { user } = useAuth<User>();
   const modified = useFormModified();
+  const { activeTab, setActiveTab } = useTabsField({ path: TABS_PATH });
   const [asking, setAsking] = useState<ConceptAction | null>(null);
   const [busy, setBusy] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [error, setError] = useState("");
+
+  // Later, not now: the form sets its fields after this effect, which would undo the tab.
+  useEffect(() => {
+    const tab = id ? takeNextTab(id) : null;
+    if (tab) setTimeout(() => setActiveTab(TABS[tab]));
+  }, [id, setActiveTab]);
 
   const concept = (savedDocumentData ?? initialData) as ProductConcept | undefined;
   if (!id || !user || !concept?.status) return <p className="concept-status__help">Save the concept to start working on it.</p>;
 
   const actions = availableActions({ status: concept.status, submitterId: idOfUser(concept.submitter) }, user);
+  const next = nextStep(concept, actions);
+  const others = actions.filter((action) => action !== next.action && action !== "request-approval" && !IN_MENU.includes(action));
+  const inMenu = actions.filter((action) => IN_MENU.includes(action));
+  const open = concept.openItems?.length ?? 0;
+  const blocking = blockingCount(concept.openItems);
+  const isDisabled = busy || modified;
 
-  async function run(action: ConceptAction, data: object = {}) {
+  /** Calls the server, then loads the whole page: which fields can be changed depends on the status. */
+  async function run(path: string, data: object = {}, tab?: ConceptTab) {
     setBusy(true);
     setError("");
-    const failure = await postConcept(id!, action, data);
+    const failure = await postConcept(id!, path, data);
     if (failure) {
       setError(failure);
       return setBusy(false);
     }
-    if (ASKS_AI.includes(action)) sessionStorage.setItem(ASK_AI, String(id));
-    // The whole page: which fields can be changed depends on the status.
+    if (tab) showAfterReload(id!, tab);
     window.location.reload();
   }
 
+  async function act(action: ConceptAction, data: object = {}) {
+    const asksAi = ASKS_AI.includes(action);
+    if (asksAi) sessionStorage.setItem(ASK_AI, String(id));
+    await run(action, data, asksAi ? "conversation" : action === "send" ? "factory" : undefined);
+  }
+
+  async function draft() {
+    setDrafting(true);
+    await run("draft", {}, "specification");
+    setDrafting(false);
+  }
+
+  const start = (action: ConceptAction) => (ASKS.includes(action) ? setAsking(action) : void act(action));
+
   return (
-    <div className="concept-status">
-      <p className="concept-status__now">
-        <span className={`status-pill status-pill--${concept.status}`}>{statusLabel(concept.status)}</span> Revision {concept.revision}
+    <section className="concept-status" aria-label="Status">
+      <div className="concept-status__bar">
+        <p className="concept-status__now">
+          <span className={`status-pill status-pill--${concept.status}`}>{statusLabel(concept.status)}</span>
+          <span>Revision {concept.revision}</span>
+          {concept.outcome && <span>Outcome: {OUTCOMES.find(({ value }) => value === concept.outcome)?.label}</span>}
+          {open > 0 && (
+            <button type="button" className="concept-status__link" onClick={() => setActiveTab(TABS.record)}>
+              {open} open {open === 1 ? "item" : "items"}
+              {blocking > 0 && `, ${blocking} blocking`}
+            </button>
+          )}
+          <button type="button" className="concept-status__link" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>
+            History
+          </button>
+        </p>
+        <p className="concept-status__help">{modified && actions.length > 0 ? "Save your changes to use these buttons." : next.text}</p>
+        {!asking && (
+          <div className="concept-status__buttons">
+            {next.action && (
+              <Button size="medium" margin={false} disabled={isDisabled} onClick={() => start(next.action!)}>
+                {actionOf(next.action)?.button}
+              </Button>
+            )}
+            {next.canDraft && (
+              <Button size="medium" margin={false} disabled={isDisabled} onClick={() => void draft()}>
+                {next.label}
+              </Button>
+            )}
+            {next.tab && (activeTab ?? TABS.conversation) !== TABS[next.tab] && (
+              <Button size="medium" margin={false} onClick={() => setActiveTab(TABS[next.tab!])}>
+                {next.label}
+              </Button>
+            )}
+            {others.map((action) => (
+              <Button key={action} buttonStyle="secondary" size="medium" margin={false} disabled={isDisabled} onClick={() => start(action)}>
+                {actionOf(action)?.button}
+              </Button>
+            ))}
+            {inMenu.length > 0 && (
+              <Popup
+                button={<span className="concept-status__more">More</span>}
+                buttonType="custom"
+                caret={false}
+                disabled={isDisabled}
+                horizontalAlign="right"
+                size="fit-content"
+                render={({ close }) => (
+                  <PopupList.ButtonGroup>
+                    {next.action === "request-approval" && (
+                      <PopupList.Button
+                        onClick={() => {
+                          close();
+                          void draft();
+                        }}
+                      >
+                        Draft the specification again
+                      </PopupList.Button>
+                    )}
+                    {inMenu.map((action) => (
+                      <PopupList.Button
+                        key={action}
+                        onClick={() => {
+                          close();
+                          start(action);
+                        }}
+                      >
+                        {actionOf(action)?.button}
+                      </PopupList.Button>
+                    ))}
+                  </PopupList.ButtonGroup>
+                )}
+              />
+            )}
+          </div>
+        )}
+      </div>
+      {asking && <Ask action={asking} busy={isDisabled} onCancel={() => setAsking(null)} onSubmit={(data) => act(asking, data)} />}
+      <p role="status" className="concept-status__help">
+        {drafting && "The AI is writing the specification. This can take a few minutes; keep this page open."}
       </p>
-      {concept.outcome && <p>Outcome: {OUTCOMES.find(({ value }) => value === concept.outcome)?.label}</p>}
-      <p className="concept-status__help">{HELP[concept.status]}</p>
-      {modified && actions.length > 0 && <p className="concept-status__help">Save your changes to use these buttons.</p>}
-      {asking ? (
-        <Ask action={asking} busy={busy || modified} onCancel={() => setAsking(null)} onSubmit={(data) => run(asking, data)} />
-      ) : (
-        <div className="concept-status__buttons">
-          {actions.map((action) => (
-            <Button
-              key={action}
-              buttonStyle={FORWARD.includes(action) ? "primary" : "secondary"}
-              size="medium"
-              margin={false}
-              disabled={busy || modified}
-              onClick={() => (ASKS.includes(action) ? setAsking(action) : void run(action))}
-            >
-              {actionOf(action)?.button}
-            </Button>
-          ))}
-        </div>
-      )}
       {error && (
         <p role="alert" className="training-form__error">
           {error}
         </p>
       )}
-      <History concept={concept} />
-    </div>
+      {showHistory && <History concept={concept} />}
+    </section>
   );
 }
 

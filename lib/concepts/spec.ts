@@ -57,15 +57,6 @@ const comparable = (concept: Partial<Details>, key: keyof Details): string => {
 export const outdatesSpec = (data: Partial<Details>, before: Details) =>
   (["name", "description", "files", "decisions", "openItems"] as const).some((key) => data[key] !== undefined && comparable(data, key) !== comparable(before, key));
 
-/** Why approval cannot be asked for yet, or null. */
-export function notReady(concept: Pick<ProductConcept, "openItems" | "spec" | "specIsCurrent">): string | null {
-  const blocking = (concept.openItems ?? []).filter((item) => item.blocking).length;
-  if (blocking) return `${blocking === 1 ? "1 blocking item is" : `${blocking} blocking items are`} still open. Resolve them first.`;
-  if (!concept.spec?.sections?.length) return "Draft the specification first.";
-  if (!concept.specIsCurrent) return "The concept changed after the specification was drafted. Draft it again first.";
-  return null;
-}
-
 /** "specification-e2e-bottle-r1.pdf"; the name is already without the customer's. */
 export function specFilename({ name, revision }: Pick<SpecSnapshot, "name" | "revision">, isApproved: boolean) {
   const slug = name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);

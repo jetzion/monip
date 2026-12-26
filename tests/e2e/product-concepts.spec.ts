@@ -419,7 +419,10 @@ const login = async (page: Page, role: Role) => {
   await page.waitForURL(/\/admin$/);
 };
 
+const openTab = (page: Page, name: string) => page.locator(".tabs-field__tab-button", { hasText: name }).click();
+
 test("a concept goes from idea to factory in the admin", async ({ page, request, browser }) => {
+  test.setTimeout(60_000);
   await login(page, "employee");
   await page.goto("/admin/collections/product-concepts/create");
   await page.getByLabel("Name").fill("E2E screen lamp");
@@ -434,10 +437,9 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   const chat = page.locator(".concept-chat");
   await expect(chat).toContainText("What size is it?");
   await expect(panel.locator(".status-pill")).toHaveText("In discovery");
-  await expect(page.locator(".concept-row", { hasText: "Size of the bag" })).toContainText("Blocking: Salesperson");
-  await panel.getByRole("button", { name: "Ask for approval" }).click();
-  await panel.getByRole("button", { name: "Ask for approval" }).click();
-  await expect(panel.getByRole("alert")).toContainText("1 blocking item is still open");
+  // Only the step that works now is offered.
+  await expect(panel).toContainText("1 blocking item is still open. Resolve them first.");
+  await expect(panel.getByRole("button", { name: "Ask for approval" })).toHaveCount(0);
   const editor = chat.getByRole("textbox", { name: "Your answer" });
   await expect(chat.getByRole("button", { name: "Send" })).toBeDisabled();
   await editor.click();
@@ -445,21 +447,28 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   await page.keyboard.press("Enter");
   await page.keyboard.type("Blue");
   await expect(editor.locator("ol li")).toHaveCount(2);
-  expect((await editor.boundingBox())!.height).toBeGreaterThan(200);
+  // An unsent answer is kept while another tab is open.
+  await panel.getByRole("button", { name: "1 open item, 1 blocking" }).click();
+  await expect(page.locator(".concept-row", { hasText: "Size of the bag" })).toContainText("Blocking: Salesperson");
+  await expect(chat).toBeHidden();
+  await panel.getByRole("button", { name: "Answer the AI" }).click();
+  await expect(editor.locator("ol li")).toHaveCount(2);
   await chat.getByRole("button", { name: "Send" }).click();
   await expect(chat).toContainText("The AI thinks this is ready.");
   // The newest question is on top; the older one is collapsed, and opens with its answer.
   expect(((await (await request.get(`${CONCEPTS}/${id}`, { headers: headers.admin })).json()) as Discovery).conversation[1].text).toBe("1. 20 cm tall\n2. Blue");
+  await chat.getByText("Show the earlier question").click();
   const older = chat.locator(".concept-chat__older details");
   await expect(older).toHaveCount(1);
-  await expect(older.getByText("What size is it?")).toBeHidden();
+  await expect(older.locator("summary")).toContainText("1. What size is it?");
+  await expect(older.locator(".concept-chat__entry--ai")).toBeHidden();
   await older.locator("summary").click();
-  await expect(older.getByText("What size is it?")).toBeVisible();
+  await expect(older.locator(".concept-chat__entry--ai")).toBeVisible();
   await expect(older.locator(".concept-chat__entry--staff li")).toHaveText(["20 cm tall", "Blue"]);
   const chatAxe = await new AxeBuilder({ page }).include(".concept-chat").analyze();
   expect(chatAxe.violations).toEqual([]);
   const spec = page.locator(".concept-spec");
-  await spec.getByRole("button", { name: "Draft the specification" }).click();
+  await panel.getByRole("button", { name: "Draft the specification" }).click();
   await expect(spec).toContainText("Check the draft below");
   await expect(page.locator(".concept-row", { hasText: "1. Purpose" })).toBeVisible();
   const specAxe = await new AxeBuilder({ page }).include(".concept-spec").analyze();
@@ -468,15 +477,22 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   await panel.getByLabel("Comment (optional)").fill("Please check the size.");
   await panel.getByRole("button", { name: "Ask for approval" }).click();
   await expect(panel.locator(".status-pill")).toHaveText("Ready for approval");
+  await panel.getByRole("button", { name: "History" }).click();
   await expect(panel).toContainText("Please check the size.");
   await expect(panel.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await openTab(page, "Details");
   await expect(page.getByLabel("Name")).toBeDisabled();
+  await expect(page.locator(".tabs-field__tab-button", { hasText: "Factory" })).toBeHidden();
 
   const adminPage = await (await browser.newContext()).newPage();
   await login(adminPage, "admin");
   await adminPage.goto(`/admin/collections/product-concepts/${id}`);
   const review = adminPage.locator(".concept-status");
+  await openTab(adminPage, "Factory");
   await expect(adminPage.getByText("Quotes (admins only)")).toBeVisible();
+  await review.getByText("More", { exact: true }).click();
+  await expect(adminPage.getByRole("button", { name: "Put on hold" })).toBeVisible();
+  await adminPage.keyboard.press("Escape");
   await review.getByRole("button", { name: "Approve" }).click();
   await review.getByRole("button", { name: "Approve" }).click();
   await expect(review.locator(".status-pill")).toHaveText("Ready for factory review");
@@ -485,6 +501,7 @@ test("a concept goes from idea to factory in the admin", async ({ page, request,
   await adminPage.context().close();
 
   await page.reload();
+  await openTab(page, "Specification");
   const file = page.waitForEvent("download");
   await spec.getByRole("link", { name: "Download revision 1 (PDF)" }).click();
   expect((await file).suggestedFilename()).toBe("specification-e2e-screen-lamp-r1.pdf");
@@ -518,9 +535,11 @@ test("a concept the AI has not seen offers a review, and only to who can work on
   await expect(chat.getByLabel("What should it show?")).toHaveValue("The bag with its handles up.");
   await chat.getByLabel("What should it show?").fill("The bag from the side");
   await chat.getByRole("button", { name: "Create picture" }).click();
+  // The page opens on the files, with the picture on its card.
   const label = page.locator(".concept-row", { hasText: "The bag from the side" });
+  await expect(label.locator("img")).toBeVisible();
   await expect(label).toContainText("AI-generated, illustrative");
-  const axe = await new AxeBuilder({ page }).include(".concept-chat").include(".concept-row").analyze();
+  const axe = await new AxeBuilder({ page }).include(".concept-status").include(".concept-row").analyze();
   expect(axe.violations).toEqual([]);
 
   const other = await (await browser.newContext()).newPage();

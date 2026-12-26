@@ -3460,10 +3460,44 @@ html[data-theme="dark"] .dashboard-overview__banner {
 // The admin look, last so it wins over the rules above.
 @include meta.load-css("./admin-theme");
 
-// Product Concepts: the status panel beside a concept, and the statuses' colours.
+@mixin concept-panel {
+  padding: 24px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-panel);
+
+  @media (max-width: 600px) {
+    padding: 16px;
+  }
+}
+
+// Product Concepts: the status bar above a concept, and the statuses' colours.
+.template-default:has(.collection-edit--product-concepts) .doc-header__after-header {
+  display: none;
+}
+
 .concept-status {
   display: grid;
   gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px 20px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  background: var(--admin-panel);
+
+  // Below the Save bar while the page scrolls; on a phone it would hide too much.
+  @media (min-width: 769px) {
+    position: sticky;
+    top: calc(var(--doc-controls-height) + 8px);
+    z-index: 4;
+    max-height: 70vh;
+    overflow-y: auto;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
+  }
+
+  > p:empty {
+    display: none;
+  }
 
   p {
     margin: 0;
@@ -3473,6 +3507,44 @@ html[data-theme="dark"] .dashboard-overview__banner {
     margin: 12px 0 0;
     font-size: 16px;
   }
+}
+
+.concept-status__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+
+  > .concept-status__help {
+    flex: 1 1 260px;
+  }
+}
+
+.concept-status__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.concept-status__link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--section-text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.concept-status__more {
+  display: block;
+  padding: 7px 14px;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 8px;
+  color: var(--theme-text);
+  line-height: 1.3;
 }
 
 .concept-status__help {
@@ -3496,6 +3568,15 @@ html[data-theme="dark"] .dashboard-overview__banner {
   .concept-status__buttons {
     margin-top: 4px;
   }
+}
+
+// The conversation stands beside the tabs, on a panel like theirs; its own tab is empty.
+.concept-chat {
+  @include concept-panel;
+}
+
+.collection-edit--product-concepts .tabs-field:has(~ .concept-chat:not([hidden])) .tabs-field__content-wrap {
+  display: none;
 }
 
 // The conversation with the AI product manager.
@@ -3538,6 +3619,11 @@ html[data-theme="dark"] .dashboard-overview__banner {
   color: var(--theme-elevation-650);
 }
 
+.concept-chat__text,
+.concept-chat__rich {
+  max-width: 90ch;
+}
+
 .concept-chat__text {
   margin-top: 6px !important;
   line-height: 1.55;
@@ -3570,12 +3656,14 @@ html[data-theme="dark"] .dashboard-overview__banner {
   }
 }
 
+.concept-chat[hidden],
 .concept-chat .concept-status__ask[hidden] {
   display: none;
 }
 
+// It grows with the answer.
 .concept-chat .ContentEditable__root {
-  min-height: 220px;
+  min-height: 110px;
   border: 1px solid var(--theme-elevation-150);
   border-top: 0;
 }
@@ -3589,23 +3677,21 @@ html[data-theme="dark"] .dashboard-overview__banner {
 }
 
 .concept-chat__older {
-  display: grid;
-  gap: 8px;
-
-  h3 {
-    margin: 8px 0 0;
-    font-size: 15px;
+  summary {
+    padding: 10px 0;
+    font-weight: 600;
+    cursor: pointer;
   }
 
   details {
+    margin-top: 8px;
     border: 1px solid var(--theme-elevation-150);
     border-radius: 10px;
   }
 
-  summary {
-    padding: 12px 16px;
-    font-weight: 600;
-    cursor: pointer;
+  details summary {
+    padding: 10px 16px;
+    font-weight: 500;
   }
 
   summary span {
@@ -3647,6 +3733,69 @@ html[data-theme="dark"] .dashboard-overview__banner {
 .concept-row {
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+// The record in slim rows, with a gap between decisions, assumptions, and recommendations.
+.collection-edit--product-concepts :is(#field-openItems, #field-decisions) {
+  .array-field__draggable-rows {
+    gap: 4px;
+  }
+
+  .collapsible__toggle-wrap {
+    padding-block: 4px;
+  }
+
+  .array-field__draggable-rows > :has(.concept-row__tag--decision) + :not(:has(.concept-row__tag--decision)),
+  .array-field__draggable-rows > :has(.concept-row__tag--assumption) + :not(:has(.concept-row__tag--assumption)) {
+    margin-top: 12px;
+  }
+}
+
+// Files as cards with a small picture; an open one takes the full width.
+.collection-edit--product-concepts #field-files .array-field__draggable-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+
+  > :not(:has(> .collapsible--collapsed, > * > .collapsible--collapsed)) {
+    grid-column: 1 / -1;
+  }
+}
+
+.concept-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .concept-row__tag {
+    white-space: normal;
+  }
+}
+
+.concept-file__preview {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+  background: #fff;
+  color: #4b5563;
+  font-size: 12px;
+  font-weight: 600;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.concept-file__note {
+  display: block;
+  margin-top: 4px;
 }
 
 .concept-row__tag--blocking {

@@ -2,17 +2,18 @@
 
 import type { DefaultTypedEditorState } from "@payloadcms/richtext-lexical";
 import { RichText } from "@payloadcms/richtext-lexical/react";
-import { Button, useAuth, useDocumentInfo, useFormModified } from "@payloadcms/ui";
+import { Button, useAuth, useDocumentInfo, useFormModified, useTabsField } from "@payloadcms/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { blockingCount } from "@/lib/concepts/record";
-import { rounds } from "@/lib/concepts/rounds";
+import { questionIn, rounds } from "@/lib/concepts/rounds";
+import { TABS, TABS_PATH } from "@/lib/concepts/tabs";
 import { canWorkOn } from "@/lib/concepts/workflow";
 import { dayLabel } from "@/lib/expenses/view";
 import { richTextToPlain } from "@/lib/rich-text";
 import type { ProductConcept, User } from "@/payload-types";
 
-import { ASK_AI, idOfUser, postConcept } from "./concept-client";
+import { ASK_AI, idOfUser, postConcept, showAfterReload } from "./concept-client";
 import { ConceptAnswer } from "./ConceptAnswer";
 import { ConceptPicture } from "./ConceptPicture";
 
@@ -32,11 +33,15 @@ const Messages = ({ entries }: { entries: Entry[] }) => (
   </ol>
 );
 
-/** The conversation with the AI product manager: its newest question and the answer field first, older questions collapsed below. */
+/**
+ * The conversation with the AI product manager: its newest question and the answer field first, older questions collapsed below.
+ * It stands beside the tabs and hides itself, since Payload removes a tab's content: an unsent answer would be lost.
+ */
 export function ConceptConversation() {
   const { id, initialData, savedDocumentData } = useDocumentInfo();
   const { user } = useAuth<User>();
   const modified = useFormModified();
+  const { activeTab } = useTabsField({ path: TABS_PATH });
   const [answer, setAnswer] = useState<DefaultTypedEditorState>();
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +52,10 @@ export function ConceptConversation() {
     setError("");
     const failure = await postConcept(id!, "discuss", withAnswer ? { answer } : {});
     // The whole page: the record's fields changed too.
-    if (!failure) return window.location.reload();
+    if (!failure) {
+      showAfterReload(id!, "conversation");
+      return window.location.reload();
+    }
     setError(failure);
     setAsking(false);
   }
@@ -65,14 +73,13 @@ export function ConceptConversation() {
 
   if (!id || !concept || concept.status === "draft") return null;
   const messages = concept.conversation ?? [];
-  if (!messages.length && !isOpen) return null;
   const last = messages.at(-1);
   const [latest, ...older] = rounds(messages);
   const awaitsAi = last?.from !== "ai";
   const blocking = blockingCount(concept.openItems);
 
   return (
-    <section className="concept-chat" aria-labelledby="concept-chat-title">
+    <section className="concept-chat" aria-labelledby="concept-chat-title" hidden={(activeTab ?? TABS.conversation) !== TABS.conversation}>
       <h2 id="concept-chat-title">AI product manager</h2>
       {messages.length === 0 && !asking && <p className="concept-status__help">The AI has not looked at this concept yet.</p>}
       {latest && <Messages entries={latest} />}
@@ -113,17 +120,17 @@ export function ConceptConversation() {
         </div>
       )}
       {older.length > 0 && (
-        <div className="concept-chat__older">
-          <h3>Earlier questions</h3>
+        <details className="concept-chat__older">
+          <summary>{older.length === 1 ? "Show the earlier question" : `Show ${older.length} earlier questions`}</summary>
           {older.map((entries, index) => (
             <details key={entries[0].id}>
               <summary>
-                Question {older.length - index} <span>{dayLabel(entries[0].at)}</span>
+                {older.length - index}. {questionIn(entries[0].text)} <span>{dayLabel(entries[0].at)}</span>
               </summary>
               <Messages entries={entries} />
             </details>
           ))}
-        </div>
+        </details>
       )}
     </section>
   );

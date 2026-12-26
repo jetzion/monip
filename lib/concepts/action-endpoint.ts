@@ -7,7 +7,8 @@ import { lockUntilSaved } from "../expenses/lock";
 import { inTransaction } from "../expenses/transaction";
 import { CONCEPT_ACTIONS, OUTCOMES, type ConceptAction, type ConceptStatus, type Outcome } from "./options";
 import { notifyConcept } from "./notify";
-import { notReady, snapshotOf } from "./spec";
+import { notReady } from "./record";
+import { snapshotOf } from "./spec";
 import { NEEDS_COMMENT, nextStatus } from "./workflow";
 
 type Body = { comment?: unknown; factoryName?: unknown; sentOn?: unknown; outcome?: unknown };

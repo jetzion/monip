@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ProductConcept } from "../../payload-types";
 import { picturePrompt } from "./picture-endpoint";
-import { notReady, outdatesSpec, parseSpec, snapshotOf, specFilename } from "./spec";
+import { notReady } from "./record";
+import { outdatesSpec, parseSpec, snapshotOf, specFilename } from "./spec";
 import { specPdf, specWords } from "./spec-pdf";
 
 const concept = (over: object = {}) =>

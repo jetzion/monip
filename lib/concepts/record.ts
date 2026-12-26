@@ -75,3 +75,18 @@ export function markStaffEdits<T extends { id?: string | null; byStaff?: boolean
 }
 
 export const blockingCount = (openItems: ProductConcept["openItems"]) => (openItems ?? []).filter(({ blocking }) => blocking).length;
+
+/** Why approval cannot be asked for yet, or null. */
+export function notReady(concept: Pick<ProductConcept, "openItems" | "spec" | "specIsCurrent">): string | null {
+  const blocking = blockingCount(concept.openItems);
+  if (blocking) return `${blocking === 1 ? "1 blocking item is" : `${blocking} blocking items are`} still open. Resolve them first.`;
+  if (!concept.spec?.sections?.length) return "Draft the specification first.";
+  if (!concept.specIsCurrent) return "The concept changed after the specification was drafted. Draft it again first.";
+  return null;
+}
+
+/** Decisions first, then assumptions, then recommendations; each group in its own order. */
+export const byKind = (decisions: Decision[] | null | undefined) => {
+  const place = ({ kind }: Decision) => DECISION_KINDS.findIndex(({ value }) => value === kind);
+  return decisions && [...decisions].sort((a, b) => place(a) - place(b));
+};

@@ -3,7 +3,7 @@
 import { Button } from "@payloadcms/ui";
 import { useState } from "react";
 
-import { postConcept } from "./concept-client";
+import { postConcept, showAfterReload } from "./concept-client";
 
 type Props = { conceptId: number | string; idea: string; disabled: boolean };
 
@@ -18,7 +18,10 @@ export function ConceptPicture({ conceptId, idea, disabled }: Props) {
     setError("");
     const failure = await postConcept(conceptId, "picture", { description });
     // The whole page: the picture is one of the concept's files.
-    if (!failure) return window.location.reload();
+    if (!failure) {
+      showAfterReload(conceptId, "details");
+      return window.location.reload();
+    }
     setError(failure);
     setDrawing(false);
   }
