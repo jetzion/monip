@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, TextFieldSingleValidation } from "payload";
 
+import { canDeleteUser, canUpdateUser, keepOwnerEmail } from "../access/prompt-owner";
 import { editTabsForAdminsAndEditors, hiddenUnlessContentUser, isAdmin, isAdminField, isAdminOrSelf } from "../access/roles";
 import { isTimeZone } from "../lib/training/time";
 import { blockInactiveLogin, phoneError, signOutWhenTurnedOff } from "../lib/users/account";
@@ -40,11 +41,11 @@ export const Users: CollectionConfig = {
   access: {
     create: isAdmin,
     read: isAdminOrSelf,
-    update: isAdminOrSelf,
-    delete: isAdmin,
+    update: canUpdateUser,
+    delete: canDeleteUser,
   },
   hooks: {
-    beforeChange: [ensureFirstUserIsAdmin, setName, signOutWhenTurnedOff],
+    beforeChange: [keepOwnerEmail, ensureFirstUserIsAdmin, setName, signOutWhenTurnedOff],
     beforeLogin: [blockInactiveLogin],
     // A person's Training Planner plan goes with them (its owner is required).
     beforeDelete: [

@@ -310,7 +310,7 @@ If credentials, content, access, or a business decision is missing:
     `e2e-<name>-admin@example.com` (the Training Schedule spec uses
     `training`, the training report spec `report`, the chat invitation spec
     `invite`, the training preferences spec `prefs`, the trainer role spec
-    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`, the roles spec `roles`, the receipts spec `receipts`, the expense reports spec `expenses`, the expense approval spec `approvals`, the expense screens spec `screens`, the receipt scan spec `scan`, the expense policy spec `policy`, the expense exports spec `exports`, the product concepts spec `concepts`). The script also makes `e2e-<name>-trainer@example.com`, `-supervisor`, and `-employee`. Deleting them leaves
+    `role`, the account menu spec `account`, the login password spec `login`, the How we work spec `process`, the media download spec `media`, the admin dashboard spec `dashboard`, the product slug spec `slug`, the AI copy spec `describe`, the user profile spec `profile`, the roles spec `roles`, the receipts spec `receipts`, the expense reports spec `expenses`, the expense approval spec `approvals`, the expense screens spec `screens`, the receipt scan spec `scan`, the expense policy spec `policy`, the expense exports spec `exports`, the product concepts spec `concepts`, the AI instructions spec `prompts`). The script also makes `e2e-<name>-trainer@example.com`, `-supervisor`, and `-employee`. Deleting them leaves
     their `payload_preferences` rows; remove rows no longer linked to an
     existing user.
 -   In development, `payload run` scripts sync the schema before running,
@@ -347,6 +347,10 @@ If credentials, content, access, or a business decision is missing:
     emails. Concept files and quotes use the private store, like receipts;
     the browser uploads them there directly (`lib/concepts/upload-endpoint.ts`), only with a signed
     receipt: keep `requiresClientUploadReceipt` on the private adapter.
+-   The AI instructions for concepts (global `ai-instructions`) are for one account only, `AI_PROMPT_OWNER_EMAIL`
+    (`access/prompt-owner.ts`): never show, log, or return them to anyone else, other admins included.
+    `instructionsFor` adds the fixed rules in code after them. Once saved, they replace `DISCOVERY_GUIDE` and
+    `SPEC_GUIDE`, so a later change to those texts in the code has no effect.
 -   Expense emails go only through `emailStaff` (`lib/expenses/notify.ts`), after
     the step is saved; they name the report and total, never expenses or
     receipts. `app/api/expense-reminders` is private on Vercel only because of

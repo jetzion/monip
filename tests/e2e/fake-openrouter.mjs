@@ -2,7 +2,7 @@
  * Stands in for OpenRouter in the e2e tests (playwright.config.ts), so no test calls the
  * real AI. Reads every receipt photo as the same meal and cannot read PDFs. As the product
  * manager for concepts, it asks for the size, then is satisfied; "fail" makes it unavailable,
- * and it repeats in its reply, and in the specification it drafts, what it was sent. Anything else is unavailable.
+ * and it repeats in its reply, and in the specification it drafts, what it was sent (and any "E2E-" words of its instructions). Anything else is unavailable.
  */
 import { createServer } from "node:http";
 
@@ -23,13 +23,16 @@ const PICTURE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9
 
 const words = ({ content }) => (Array.isArray(content) ? content.map((part) => part.text ?? `[${part.type}]`).join("\n") : content);
 
+/** The test's own words in the instructions, so a test sees which ones were used. */
+const marks = (messages) => (messages[0].content.match(/E2E-\w+/g) ?? []).join(" ");
+
 function discovery(messages) {
   const sent = messages.slice(1).map(words).join("\n---\n");
   const last = words(messages.at(-1));
   if (last === "fail") return null;
   const isAnswered = messages.length > 2;
   return {
-    reply: `${isAnswered ? "Thank you. This looks ready." : "What size is it?"}\n\nSENT:\n${sent}`,
+    reply: `${isAnswered ? "Thank you. This looks ready." : "What size is it?"}\n\nSENT:\n${sent}${marks(messages)}`,
     decisions: [{ kind: "decision", text: "It is a bag." }, ...(isAnswered ? [{ kind: "decision", text: last.slice(0, 100) }] : [])],
     openItems: isAnswered ? [{ text: "Exact color code", blocking: false, askedOf: "supplier" }] : [{ text: "Size of the bag", blocking: true, askedOf: "salesperson" }],
     imageIdea: isAnswered ? "" : "The bag with its handles up.",
@@ -42,7 +45,7 @@ const specification = (messages) => ({
   changes: "A wider lid.",
   sections: [
     { title: "Purpose", text: "A bag for shopping." },
-    { title: "Sent", text: messages.slice(1).map(words).join("\n---\n") },
+    { title: "Sent", text: messages.slice(1).map(words).join("\n---\n") + marks(messages) },
   ],
   readiness: "The supplier must confirm the color.",
 });

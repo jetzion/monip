@@ -61,6 +61,7 @@ import { RoleDescription as RoleDescription_2fa6affe116fdb26b0535002ce1a5380 } f
 import { ColorPicker as ColorPicker_ac8d8918ba8653d4240c4de6aececaba } from '../../../components/admin/ColorPicker'
 import { DollarPrefix as DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb } from '../../../components/admin/DollarPrefix'
 import { TrainingNavDescription as TrainingNavDescription_8f0a8a1ab8575a25e6e561f865c5dd50 } from '../../../components/admin/TrainingNav'
+import { FixedInstructions as FixedInstructions_776373efa7ca5cc8c88882a31a49ad58 } from '../../../components/admin/FixedInstructions'
 import { AdminIcon as AdminIcon_7be396d0766c6c490887ef074dd0ced4 } from '../../../components/admin/AdminIcon'
 import { AdminLogo as AdminLogo_27eed1898e8caadb2fd2266b54bb4509 } from '../../../components/admin/AdminLogo'
 import { AccountMenu as AccountMenu_b93c325b2a001186130a7950fae795ee } from '../../../components/admin/AccountMenu'
@@ -141,6 +142,7 @@ export const importMap = {
   "/components/admin/ColorPicker#ColorPicker": ColorPicker_ac8d8918ba8653d4240c4de6aececaba,
   "/components/admin/DollarPrefix#DollarPrefix": DollarPrefix_44380a9e6f4c4ce0f0c012cab65a0edb,
   "/components/admin/TrainingNav#TrainingNavDescription": TrainingNavDescription_8f0a8a1ab8575a25e6e561f865c5dd50,
+  "/components/admin/FixedInstructions#FixedInstructions": FixedInstructions_776373efa7ca5cc8c88882a31a49ad58,
   "/components/admin/AdminIcon#AdminIcon": AdminIcon_7be396d0766c6c490887ef074dd0ced4,
   "/components/admin/AdminLogo#AdminLogo": AdminLogo_27eed1898e8caadb2fd2266b54bb4509,
   "/components/admin/AccountMenu#AccountMenu": AccountMenu_b93c325b2a001186130a7950fae795ee,

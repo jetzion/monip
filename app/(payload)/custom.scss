@@ -2598,7 +2598,7 @@ $sections: (
   inbox: (label: Inbox, slugs: (inquiries)),
   website: (label: Website, slugs: (pages, products, categories, services, success-stories, clients, offices, media, home, chat-invitation)),
   training: (label: Training, slugs: (training-sessions, cruise-sailings, trainers, port-time-zones, training-costs)),
-  concepts: (label: "Product Concepts", slugs: (product-concepts)),
+  concepts: (label: "Product Concepts", slugs: (product-concepts, ai-instructions)),
   expenses: (label: Expenses, slugs: (expense-reports, expense-policy)),
   settings: (label: Settings, slugs: (users, profile-photos)),
 );
@@ -2633,7 +2633,7 @@ body:has(.expense-page, .global-edit--expense-policy) {
 }
 
 // The stripe across the top takes the page's section colour; elsewhere it stays indigo to azure.
-body:has(.collection-list, .collection-edit, .training-nav, .expense-page, .global-edit--expense-policy)::before {
+body:has(.collection-list, .collection-edit, .training-nav, .expense-page, .global-edit--expense-policy, .global-edit--ai-instructions)::before {
   background: var(--section, linear-gradient(90deg, var(--monip-indigo), var(--monip-azure)));
 }
 
@@ -3684,4 +3684,28 @@ html[data-theme="dark"] .dashboard-overview__banner {
 
 .status-pill--withFactory {
   --pill-color: #0f766e;
+}
+
+// AI instructions: the rules that cannot be edited there.
+.fixed-instructions {
+  margin-block-end: 32px;
+  padding: 12px 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 8px;
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 12px 0;
+    color: var(--theme-elevation-650);
+  }
+
+  pre {
+    margin: 0;
+    font-family: inherit;
+    white-space: pre-wrap;
+  }
 }

@@ -8,8 +8,9 @@ import { inTransaction } from "../expenses/transaction";
 import { siteUrl } from "../site";
 import { type Answer, answerConfig, answerText } from "./answer";
 import { conceptMessages } from "./brief";
+import { instructionsFor } from "./instructions";
 import { CHANGED, limitCalls, openConcept, saveConcept } from "./open";
-import { DISCOVERY_PROMPT, DISCOVERY_SCHEMA } from "./prompt";
+import { DISCOVERY_SCHEMA } from "./prompt";
 import { mergeEntries, parseReading, type Reading } from "./record";
 
 export const MAX_MESSAGE = 4000;
@@ -67,7 +68,7 @@ export const discussEndpoint: Endpoint = {
     if (message) concept = await addMessage(id, message, body.answer!, req);
 
     const completion = await completeChat({
-      system: DISCOVERY_PROMPT,
+      system: await instructionsFor("questions", req),
       messages: await conceptMessages(concept, req),
       siteUrl: siteUrl(),
       maxTokens: MAX_TOKENS,

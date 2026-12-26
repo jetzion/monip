@@ -8,10 +8,11 @@ import { lockUntilSaved } from "../expenses/lock";
 import { inTransaction } from "../expenses/transaction";
 import { siteUrl } from "../site";
 import { conceptMessages, forAi } from "./brief";
+import { instructionsFor } from "./instructions";
 import { CHANGED, limitCalls, openConcept, saveConcept } from "./open";
 import { blockingCount } from "./record";
 import { parseSpec } from "./spec";
-import { SPEC_PROMPT, SPEC_SCHEMA } from "./spec-prompt";
+import { SPEC_SCHEMA } from "./spec-prompt";
 
 /** Covers the model's reasoning and a long specification. */
 const MAX_TOKENS = 20_000;
@@ -45,7 +46,7 @@ export const draftEndpoint: Endpoint = {
     limitCalls(req);
 
     const completion = await completeChat({
-      system: SPEC_PROMPT,
+      system: await instructionsFor("specification", req),
       messages: [...(await conceptMessages(concept, req)), { role: "user", content: await request(concept, req) }],
       siteUrl: siteUrl(),
       maxTokens: MAX_TOKENS,

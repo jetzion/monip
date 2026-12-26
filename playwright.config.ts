@@ -33,7 +33,7 @@ export default defineConfig({
       url: `http://localhost:${PORT}/products`,
       reuseExistingServer: false,
       timeout: 300_000,
-      env: { OPENROUTER_BASE_URL: `http://localhost:${AI_PORT}`, OPENROUTER_API_KEY: "e2e", OPENROUTER_MODEL: "fake", FIRECRAWL_API_KEY: "" },
+      env: { OPENROUTER_BASE_URL: `http://localhost:${AI_PORT}`, OPENROUTER_API_KEY: "e2e", OPENROUTER_MODEL: "fake", FIRECRAWL_API_KEY: "", AI_PROMPT_OWNER_EMAIL: "e2e-prompts-admin@example.com" },
     },
   ],
 });

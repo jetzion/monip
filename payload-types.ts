@@ -137,6 +137,7 @@ export interface Config {
     'training-costs': TrainingCost;
     'training-plan': TrainingPlan1;
     'training-preferences': TrainingPreference;
+    'ai-instructions': AiInstruction;
     'expense-policy': ExpensePolicy;
   };
   globalsSelect: {
@@ -145,6 +146,7 @@ export interface Config {
     'training-costs': TrainingCostsSelect<false> | TrainingCostsSelect<true>;
     'training-plan': TrainingPlanSelect<false> | TrainingPlanSelect<true>;
     'training-preferences': TrainingPreferencesSelect<false> | TrainingPreferencesSelect<true>;
+    'ai-instructions': AiInstructionsSelect<false> | AiInstructionsSelect<true>;
     'expense-policy': ExpensePolicySelect<false> | ExpensePolicySelect<true>;
   };
   locale: null;
@@ -2452,6 +2454,29 @@ export interface TrainingPreference {
   createdAt?: string | null;
 }
 /**
+ * Only you can see this page. What you save is used from the next AI answer. Never write customer names, prices, or passwords here. To go back, open Versions and restore one, or empty a field and save to bring back its original text.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-instructions".
+ */
+export interface AiInstruction {
+  id: number;
+  /**
+   * Write a new note for each change. It is kept with that version.
+   */
+  note?: string | null;
+  /**
+   * How the AI reviews a concept, asks questions, and keeps the record.
+   */
+  questions?: string | null;
+  /**
+   * How the AI drafts the specification for the factory.
+   */
+  specification?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * The limits expense reports are checked against. A warning does not stop a report: the claimant explains it, and the reviewer sees both.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2709,6 +2734,18 @@ export interface TrainingPlanSelect<T extends boolean = true> {
 export interface TrainingPreferencesSelect<T extends boolean = true> {
   ships?: T;
   ports?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ai-instructions_select".
+ */
+export interface AiInstructionsSelect<T extends boolean = true> {
+  note?: T;
+  questions?: T;
+  specification?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
